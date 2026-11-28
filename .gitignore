@@ -48,3 +48,6 @@ __pycache__/
 # raw / intermediate 3D outputs
 assets/source/raw-3d/
 
+# Blender backup files
+*.blend1
+
