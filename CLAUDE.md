@@ -171,6 +171,8 @@ docs/         ドキュメント
   - 実行: `tools/stable-fast-3d` で `..\.venv-sf3d\Scripts\python.exe run.py <img> --output-dir <dir> --texture-resolution 1024`
   - 計測: 推論 8.1秒、torch ピーク 6.2GB、出力 約2万三角形（`assets/manifests/machine_001_body_sf3d.json`）
   - 結果: TripoSR より良いが形が溶けたように柔らかく、エッジ・開口部が失われ品質不足。ブロックアウト/参考用まで
+  - v2（穴なし・不透明キャノピー・マット・平坦照明の塊状ボディ画像）でも、まとまりは改善したがエッジは溶ける（`assets/manifests/machine_001_body_v2.json`）
+  - **結論（2026-11-29）: 単一画像→3D（SF3D/TripoSR）はこのマシンの外装品質に届かない。** 36.14 に従い、外装も Blender で作る方針を検討（AI画像はデザイン参考、AI 3D はプロポーション参考）
 - `tools/.venv-triposr`（同 torch）: TripoSR 動作確認済み。numpy<2, opencv-python-headless<4.12 に固定
 - Windows ビルドの注意（日本語ロケール）:
   - vcvars64 + `CUDA_HOME` 設定の cmd から `pip install --no-build-isolation`

@@ -1,0 +1,20 @@
+{
+  "reference_image": {
+    "file": "assets/source/references/machine_001_body_v2.png",
+    "kind": "3d-reference-image",
+    "generated_at": "2026-11-29",
+    "tool": "Codex CLI 0.172.0 codex exec + $imagegen (built-in image_gen, ChatGPT login, no API key)",
+    "prompt": "Solid, closed, chunky sculpted body cover of an original futuristic miniature 4WD racing car (die-cast/clay design model look). No wheels/chassis/rollers/stand. No see-through holes or cut-outs, short thick integrated spoiler, opaque dark gray canopy, bold faceted panels with crisp edges. Matte satin deep blue with silver panels. Pure white background, flat diffuse light, front three-quarter view ~20 deg above, centered, single object. No text/logos/watermark, original design.",
+    "license": "Generated with OpenAI image generation under the user's ChatGPT subscription; usage subject to OpenAI terms",
+    "notes": "Margins tighter than requested."
+  },
+  "raw_3d": {
+    "file": "assets/source/raw-3d/machine_001_body_v2/sf3d/0/mesh.glb",
+    "status": "insufficient-quality",
+    "tool": "Stable Fast 3D @ff21fc4 local, RTX 4060 Ti 8GB",
+    "command": "python run.py <image> --output-dir <dir> --texture-resolution 1024",
+    "mesh": { "vertices_after_remesh": 11820, "triangles": 23636 },
+    "measurements": { "inference_seconds": 3.5, "total_seconds": 31.8, "torch_peak_memory_mb": 6173 },
+    "quality": "Closed and cleaner than v1, overall proportions readable, but faceted panels and crisp edges are melted into a soft blob. Usable only as a proportion/blockout reference."
+  }
+}
