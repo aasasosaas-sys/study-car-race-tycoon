@@ -1,0 +1,13 @@
+{
+  "file": "assets/source/raw-3d/machine_001_body/sf3d/0/mesh.glb",
+  "kind": "raw-3d",
+  "status": "insufficient-quality",
+  "source_image": "assets/source/references/machine_001_body.png",
+  "generated_at": "2026-11-29",
+  "tool": "Stable Fast 3D (Stability-AI/stable-fast-3d @ff21fc4, model stabilityai/stable-fast-3d, Stability AI Community License) local, RTX 4060 Ti 8GB",
+  "command": "python run.py <image> --output-dir <dir> --texture-resolution 1024",
+  "mesh": { "vertices_after_remesh": 10260, "triangles": 20524, "texture": "1024", "file_bytes": 877340 },
+  "measurements": { "inference_seconds": 8.1, "total_seconds_first_run_including_model_download": 157.9, "torch_peak_memory_mb": 6173 },
+  "quality": "Smoother than TripoSR and the car silhouette (canopy, spoiler) is readable from the side, but the shape is soft/melted, sharp edges and openings are lost, thin parts are fused. Not usable as a final game asset; usable at most as a blockout/reference.",
+  "license": "Stable Fast 3D: Stability AI Community License (free under USD 1M annual revenue). Source image: see machine_001_body.json"
+}

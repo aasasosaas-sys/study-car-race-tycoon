@@ -167,8 +167,10 @@ docs/         ドキュメント
 
 ### ローカル3D生成環境（第36章、仕様原文は `docs/spec/36-local-3d-generation.md`）2026-11-29
 - 導入済み: VS 2022 Build Tools (C++)、CUDA Toolkit 12.8、Blender 5.3（`C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`）
-- `tools/.venv-sf3d`（Python 3.10, torch 2.9.1+cu128）: Stable Fast 3D 依存・拡張ビルド済み。**HF ログイン（gated モデル）が未実施**のため未実行。
-  ログイン: `tools\.venv-sf3d\Scripts\huggingface-cli.exe login`（ユーザーが PC で1回だけ）
+- `tools/.venv-sf3d`（Python 3.10, torch 2.9.1+cu128）: Stable Fast 3D 動作確認済み（2026-11-29）。HF トークンは `~/.cache/huggingface/token`、モデル利用許諾も同意済み
+  - 実行: `tools/stable-fast-3d` で `..\.venv-sf3d\Scripts\python.exe run.py <img> --output-dir <dir> --texture-resolution 1024`
+  - 計測: 推論 8.1秒、torch ピーク 6.2GB、出力 約2万三角形（`assets/manifests/machine_001_body_sf3d.json`）
+  - 結果: TripoSR より良いが形が溶けたように柔らかく、エッジ・開口部が失われ品質不足。ブロックアウト/参考用まで
 - `tools/.venv-triposr`（同 torch）: TripoSR 動作確認済み。numpy<2, opencv-python-headless<4.12 に固定
 - Windows ビルドの注意（日本語ロケール）:
   - vcvars64 + `CUDA_HOME` 設定の cmd から `pip install --no-build-isolation`
