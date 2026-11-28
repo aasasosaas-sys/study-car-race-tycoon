@@ -1,0 +1,14 @@
+{
+  "file": "assets/source/raw-3d/machine_001_body/triposr/0/mesh.glb",
+  "kind": "raw-3d",
+  "status": "rejected-quality",
+  "source_image": "assets/source/references/machine_001_body.png",
+  "generated_at": "2026-11-29",
+  "tool": "TripoSR (VAST-AI-Research/TripoSR @107cefd, model stabilityai/TripoSR, MIT) local, RTX 4060 Ti 8GB",
+  "command": "python run.py <image> --output-dir <dir> --model-save-format glb --bake-texture --texture-resolution 1024",
+  "post_process": "run.py with --bake-texture writes OBJ text into mesh.glb (xatlas.export); renamed to mesh.obj and converted to a real GLB with trimesh + texture.png as baseColor",
+  "mesh": { "vertices": 75958, "triangles": 96001, "texture": "1024x1024" },
+  "measurements": { "total_seconds": 48.2, "model_seconds": 2.1, "mesh_extract_seconds": 2.6, "texture_bake_seconds": 30.3, "vram_peak_mib_including_desktop": 6962, "vram_desktop_baseline_mib": 1279 },
+  "quality": "Lumpy surface with marching-cubes ribbing, sharp edges lost, orientation not normalized. Not usable as a game asset.",
+  "license": "TripoSR model: MIT. Source image: see machine_001_body.json"
+}

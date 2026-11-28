@@ -1,4 +1,4 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+﻿# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
 
 # dependencies
 /node_modules
@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local 3D generation tools (cloned repos, venvs, model caches)
+tools/stable-fast-3d/
+tools/triposr/
+.venv*/
+__pycache__/
+# raw / intermediate 3D outputs
+assets/source/raw-3d/
+

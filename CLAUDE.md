@@ -165,6 +165,20 @@ docs/         ドキュメント
 - 生成物は `~/.codex/generated_images/<session>/` に保存され、Codex がワークスペースへコピーする
 - 1枚目: `assets/source/concepts/machine_001.png`（1672×941 程度、品質良好）、記録は `assets/manifests/machine_001.json`
 
+### ローカル3D生成環境（第36章、仕様原文は `docs/spec/36-local-3d-generation.md`）2026-11-29
+- 導入済み: VS 2022 Build Tools (C++)、CUDA Toolkit 12.8、Blender 5.3（`C:\Program Files\Blender Foundation\Blender 5.3\blender.exe`）
+- `tools/.venv-sf3d`（Python 3.10, torch 2.9.1+cu128）: Stable Fast 3D 依存・拡張ビルド済み。**HF ログイン（gated モデル）が未実施**のため未実行。
+  ログイン: `tools\.venv-sf3d\Scripts\huggingface-cli.exe login`（ユーザーが PC で1回だけ）
+- `tools/.venv-triposr`（同 torch）: TripoSR 動作確認済み。numpy<2, opencv-python-headless<4.12 に固定
+- Windows ビルドの注意（日本語ロケール）:
+  - vcvars64 + `CUDA_HOME` 設定の cmd から `pip install --no-build-isolation`
+  - torch 2.9.1 の `torch/csrc/dynamo/compiled_autograd.h` 1134-1135行が MSVC+nvcc で C2872 → venv 内でコメントアウト（`.orig` に原本）
+  - CMake 系（torchmcubes）は `CMAKE_GENERATOR=Ninja`、`CUDAFLAGS=-Xcompiler=/utf-8`、`CXXFLAGS=/utf-8`、`VSLANG=1033` が必要
+  - TripoSR `tsr/bake_texture.py` にデバイス不一致のローカル修正。`--bake-texture` 時の `mesh.glb` は中身が OBJ なので trimesh で GLB 化する
+- 計測（TripoSR, 1枚）: 48秒、VRAM ピーク約7.0GB（うち画面表示等 1.3GB）
+- 結果: TripoSR の外装は表面がでこぼこでエッジが崩れ、品質不足（`assets/manifests/machine_001_body_triposr.json`）
+- 確認用レンダー: `blender --background --factory-startup --python scripts/blender/render_preview.py -- <in.glb> <out_prefix>`
+
 ### 未確定・保留
 - 3D 生成ツールの選定（無料手段優先。Meshy 等は有料クレジットの可能性があり、許可が必要）
 - 3D マシンは高品質モデルができるまで「仮モデル」と明記して使う

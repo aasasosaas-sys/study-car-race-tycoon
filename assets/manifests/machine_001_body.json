@@ -1,0 +1,12 @@
+{
+  "file": "assets/source/references/machine_001_body.png",
+  "kind": "3d-reference-image",
+  "purpose": "Stable Fast 3D input (body shell only, white background)",
+  "status": "ready-for-3d",
+  "generated_at": "2026-11-29",
+  "tool": "Codex CLI 0.172.0 codex exec + $imagegen (built-in image_gen, ChatGPT login, no API key)",
+  "resolution": "1536x1024",
+  "license": "Generated with OpenAI image generation under the user's ChatGPT subscription; usage subject to OpenAI terms",
+  "notes": "Rear spoiler came out larger than requested.",
+  "prompt": "3D-reconstruction reference of a detachable body shell for an original futuristic miniature 4WD racing car (toy scale, about 16cm long). ONLY the body shell, NO wheels/tires/chassis/rollers/motor/stand, open underside. Low, sleek, angular futuristic shape with canopy, side intakes, small integrated rear spoiler; metallic deep blue with silver accents. Plain pure white seamless background, no floor/reflections. Soft even studio lighting. Three-quarter front view from slightly above, centered, whole object visible, single object. No text/logos/watermark, original design."
+}
