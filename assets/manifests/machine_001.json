@@ -1,0 +1,10 @@
+{
+  "file": "assets/source/concepts/machine_001.png",
+  "kind": "concept-image",
+  "status": "test",
+  "generated_at": "2026-11-28",
+  "tool": "Codex CLI 0.172.0 codex exec + $imagegen (built-in image_gen, ChatGPT login, no API key)",
+  "size_bytes": 2486994,
+  "license": "Generated with OpenAI image generation under the user's ChatGPT subscription; usage subject to OpenAI terms",
+  "prompt": "Use case: stylized-concept. Asset type: game concept art for a miniature 4WD racing car (toy-scale, about 16cm long). Subject: futuristic miniature 4WD racing car, low-slung body, guide rollers on front and rear bumpers, exposed small motor and gearbox, four wheels. Scene/backdrop: dark high-tech garage workbench. Lighting/mood: blue and white accent lighting, precise, industrial, premium. Materials/textures: carbon fiber, machined aluminum, metallic paint. Composition/framing: 3/4 front view, whole car visible, centered. Constraints: no text, no logos, no watermark, original design (not based on any existing brand or product)."
+}

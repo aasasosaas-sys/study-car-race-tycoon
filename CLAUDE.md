@@ -125,7 +125,7 @@ docs/         ドキュメント
 ## 7. 開発ロードマップ
 
 0. 既存環境の調査 ✅（リポジトリは空から開始）
-1. AI画像生成環境の検証（Codex CLI）← **PC側で実施待ち**
+1. AI画像生成環境の検証（Codex CLI）✅（2026-11-28 PC側で確認）
 2. 高品質ビジュアル試作（マシン1台：コンセプト画像 → 3D → Blender → GLB → ガレージ表示）
 3. MVP（ホーム、勉強タイマー、報酬、保存、マシン選択、3D表示、勉強連動走行、休憩時ピットイン）
 4. 本格走行（モーター、ギア、重量、重心、バッテリー、発熱、消耗、充電、ピット整備、タイムアタック）
@@ -153,7 +153,17 @@ docs/         ドキュメント
 - [ ] 画面（ホーム、勉強、ガレージ 3D 表示）
 - [ ] Drizzle スキーマとセッション確定 API
 - [ ] `assets/STYLE_GUIDE.md`
-- [ ] **PC側**: Codex CLI での画像生成検証、マシン1台目のコンセプト画像
+- [x] **PC側**: Codex CLI での画像生成検証、マシン1台目のコンセプト画像（テスト1枚）
+- [ ] **PC側**: Node.js のインストール（PC に未インストール。`npm` 系の作業・テストを PC で行うなら必要）
+
+### PC 環境の確認結果（2026-11-28）
+- Codex CLI 0.172.0（`C:\Users\takum\AppData\Local\Programs\OpenAI\Codex\bin\codex.exe`、Node 不要のネイティブ版）
+- `codex login status` → ChatGPT ログイン。`OPENAI_API_KEY` は未設定（API 課金の経路なし）
+- `$imagegen` は組み込み `image_gen` ツールを使う（API キー不要）。`scripts/image_gen.py` の CLI フォールバックは API キー必須なので使わない
+- 動作確認済みの呼び出し方（PowerShell）: プロンプトをシングルクォートのヒアストリング `@'...'@` に入れて
+  `codex exec --sandbox workspace-write --color never $prompt`。プロンプト内で「組み込み image_gen のみ使用、CLI フォールバック禁止」「生成後 assets/... にコピー」と指示する
+- 生成物は `~/.codex/generated_images/<session>/` に保存され、Codex がワークスペースへコピーする
+- 1枚目: `assets/source/concepts/machine_001.png`（1672×941 程度、品質良好）、記録は `assets/manifests/machine_001.json`
 
 ### 未確定・保留
 - 3D 生成ツールの選定（無料手段優先。Meshy 等は有料クレジットの可能性があり、許可が必要）
