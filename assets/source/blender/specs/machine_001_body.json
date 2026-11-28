@@ -1,0 +1,54 @@
+﻿{
+  "id": "machine_001",
+  "standard": "assets/standards/chassis_standard.json",
+  "design_reference": "assets/source/references/machine_001_body.png",
+  "proportion_reference": "assets/source/raw-3d/machine_001_body_v2/sf3d/0/mesh.glb",
+  "materials": {
+    "paint":  { "color": [0.015, 0.06, 0.42], "metallic": 0.7, "roughness": 0.28, "coat": 1.0, "coat_roughness": 0.04 },
+    "silver": { "color": [0.75, 0.77, 0.80], "metallic": 1.0, "roughness": 0.22 },
+    "canopy": { "color": [0.010, 0.012, 0.016], "metallic": 0.0, "roughness": 0.05, "coat": 1.0, "coat_roughness": 0.02 },
+    "accent": { "color": [0.025, 0.027, 0.030], "metallic": 0.3, "roughness": 0.45 }
+  },
+  "stations_columns": "x, wb (bottom half-width), ws (shoulder half-width), zs (shoulder height), wi (deck valley half-width), zd (deck height), wc (canopy half-width), zc (centerline height)",
+  "stations": [
+    { "x": -0.074, "wb": 0.030, "ws": 0.0310, "zs": 0.0220, "wi": 0.022, "zd": 0.020, "wc": 0.010, "zc": 0.021, "canopy_drop": 0.0005 },
+    { "x": -0.062, "wb": 0.035, "ws": 0.0355, "zs": 0.0270, "wi": 0.023, "zd": 0.020, "wc": 0.010, "zc": 0.022, "canopy_drop": 0.0005 },
+    { "x": -0.040, "wb": 0.036, "ws": 0.0365, "zs": 0.0325, "wi": 0.023, "zd": 0.022, "wc": 0.010, "zc": 0.023, "canopy_drop": 0.0010 },
+    { "x": -0.024, "wb": 0.035, "ws": 0.0355, "zs": 0.0290, "wi": 0.021, "zd": 0.021, "wc": 0.012, "zc": 0.029 },
+    { "x": -0.010, "wb": 0.034, "ws": 0.0345, "zs": 0.0250, "wi": 0.020, "zd": 0.022, "wc": 0.013, "zc": 0.034 },
+    { "x":  0.006, "wb": 0.034, "ws": 0.0345, "zs": 0.0240, "wi": 0.020, "zd": 0.022, "wc": 0.013, "zc": 0.037 },
+    { "x":  0.022, "wb": 0.035, "ws": 0.0355, "zs": 0.0280, "wi": 0.020, "zd": 0.021, "wc": 0.012, "zc": 0.034 },
+    { "x":  0.040, "wb": 0.036, "ws": 0.0365, "zs": 0.0325, "wi": 0.021, "zd": 0.021, "wc": 0.010, "zc": 0.024 },
+    { "x":  0.054, "wb": 0.035, "ws": 0.0350, "zs": 0.0270, "wi": 0.019, "zd": 0.015, "wc": 0.008, "zc": 0.017, "canopy_drop": 0.0010 },
+    { "x":  0.066, "wb": 0.031, "ws": 0.0300, "zs": 0.0200, "wi": 0.016, "zd": 0.012, "wc": 0.007, "zc": 0.013, "canopy_drop": 0.0005 },
+    { "x":  0.075, "wb": 0.024, "ws": 0.0220, "zs": 0.0130, "wi": 0.012, "zd": 0.010, "wc": 0.005, "zc": 0.011, "canopy_drop": 0.0005 }
+  ],
+  "material_bands_doc": "bands: 0 lower side (P0-P1), 1 upper side (P1-P2), 2 shoulder (P2-P3), 3 fender inner slope (P3-P4), 4 deck (P4-P5), 5 canopy/top (P5-P6). First matching rule wins.",
+  "material_bands": [
+    { "material": "canopy", "bands": [5], "x": [-0.024, 0.040] },
+    { "material": "silver", "bands": [3], "x": [-0.062, -0.024] },
+    { "material": "silver", "bands": [3], "x": [0.022, 0.054] },
+    { "material": "silver", "bands": [2], "x": [-0.024, 0.022] },
+    { "material": "silver", "bands": [4], "x": [0.054, 0.076] },
+    { "material": "accent", "bands": [0, 1], "x": [-0.024, 0.022] }
+  ],
+  "bottom_material": "accent",
+  "arch_material": "accent",
+  "spoiler": {
+    "material": "paint",
+    "stay_material": "accent",
+    "tilt_deg": -8,
+    "wing_center": [-0.066, 0.0, 0.0365],
+    "wing_size": [0.016, 0.072, 0.0025],
+    "endplate_center": [-0.066, 0.0365, 0.0340],
+    "endplate_size": [0.017, 0.0020, 0.0120],
+    "stay_center": [-0.060, 0.014, 0.0285],
+    "stay_size": [0.007, 0.0025, 0.0160]
+  },
+  "edge_bevel": 0.0005,
+  "output": {
+    "blend": "assets/source/blender/machine_001_body.blend",
+    "glb": "public/models/machines/machine_001/body.glb",
+    "preview_prefix": "assets/source/blender/previews/machine_001_body"
+  }
+}

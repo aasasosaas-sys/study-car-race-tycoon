@@ -1,0 +1,23 @@
+﻿{
+  "name": "common-chassis-v1",
+  "status": "draft",
+  "units": "meters",
+  "axes": "Blender: +X forward, +Y left, +Z up. glTF export converts to +Y up (three.js): forward = +X, up = +Y.",
+  "origin": "Ground plane, midway between front and rear axles, on the centerline.",
+  "limits": { "length": 0.165, "width": 0.105, "height": 0.070 },
+  "wheelbase": 0.080,
+  "axles": { "front_x": 0.040, "rear_x": -0.040, "height_z": 0.013 },
+  "track": 0.070,
+  "tire": { "diameter": 0.026, "width": 0.009 },
+  "wheel_arch": { "radius": 0.0158, "inner_y": 0.030 },
+  "body": {
+    "bottom_z": 0.008,
+    "max_length": 0.150,
+    "max_half_width": 0.0375,
+    "mount_points": [
+      { "name": "front", "pos": [0.035, 0.0, 0.010] },
+      { "name": "rear", "pos": [-0.048, 0.0, 0.010] }
+    ]
+  },
+  "notes": "Draft values modeled on typical toy-scale miniature 4WD proportions. Chassis, tire, roller and bumper parts must follow this file so bodies and parts are interchangeable."
+}

@@ -1,0 +1,25 @@
+{
+  "id": "machine_001_body",
+  "kind": "machine-body",
+  "status": "provisional",
+  "status_note": "仮モデル: shape and materials OK for testing; lacks detail (intakes, panel lines, lights) and is not final quality.",
+  "file": "public/models/machines/machine_001/body.glb",
+  "source": "assets/source/blender/machine_001_body.blend",
+  "build": {
+    "script": "scripts/blender/build_body.py",
+    "spec": "assets/source/blender/specs/machine_001_body.json",
+    "standard": "assets/standards/chassis_standard.json",
+    "command": "blender --background --factory-startup --python scripts/blender/build_body.py -- assets/source/blender/specs/machine_001_body.json --render",
+    "blender": "5.3"
+  },
+  "references": {
+    "design": "assets/source/references/machine_001_body.png",
+    "proportions": "assets/source/raw-3d/machine_001_body_v2/sf3d/0/mesh.glb"
+  },
+  "mesh": { "triangles": 2086, "size_mm": [149.5, 75.0, 32.0], "materials": ["paint", "silver", "canopy", "accent"], "glb_bytes": 87344 },
+  "lod": { "lod0": "body.glb (2,086 tris; well under all LOD budgets, so no reduced LODs needed yet)" },
+  "license": "Original procedural model created in this project.",
+  "history": [
+    { "date": "2026-11-29", "change": "First procedural body: lofted cross-sections, wheel arch booleans, spoiler, smooth shading with sharp character lines." }
+  ]
+}

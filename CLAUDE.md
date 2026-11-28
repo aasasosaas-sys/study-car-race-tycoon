@@ -183,6 +183,14 @@ docs/         ドキュメント
 - 結果: TripoSR の外装は表面がでこぼこでエッジが崩れ、品質不足（`assets/manifests/machine_001_body_triposr.json`）
 - 確認用レンダー: `blender --background --factory-startup --python scripts/blender/render_preview.py -- <in.glb> <out_prefix>`
 
+### Blender 手続き生成ボディ（2026-11-29）
+- 共通規格（ドラフト）: `assets/standards/chassis_standard.json`（m 単位、+X 前、+Z 上、原点＝前後車軸の中点の地面。ホイールベース 80mm、トレッド 70mm、タイヤ径 26mm）
+- ボディ生成: `scripts/blender/build_body.py` + 仕様 `assets/source/blender/specs/machine_001_body.json`（断面ステーションをロフト → タイヤアーチをブーリアン → スポイラー結合 → 角度でシャープ線を付けたスムーズシェード）
+  - 実行: `blender --background --factory-startup --python scripts/blender/build_body.py -- <spec.json> --render`
+  - 出力: `public/models/machines/machine_001/body.glb`（2,086 三角形、149.5×75×32mm）、`.blend`、プレビュー `assets/source/blender/previews/`
+  - **仮モデル**: 形・色は良好だが、インテーク・パネルライン・ライト等のディテールは未実装
+- JSON は PowerShell 5.1 の `Set-Content -Encoding utf8` だと BOM が付く → スクリプト側は `utf-8-sig` で読む
+
 ### 未確定・保留
 - 3D 生成ツールの選定（無料手段優先。Meshy 等は有料クレジットの可能性があり、許可が必要）
 - 3D マシンは高品質モデルができるまで「仮モデル」と明記して使う
