@@ -35,7 +35,7 @@ def half_profile(st, zb):
 BLADE_SECTION = [(-0.5, 0.0), (-0.25, 0.7), (0.25, 1.0), (0.5, 0.15), (0.25, -0.25), (-0.25, -0.25)]
 
 
-def build_blade(spec_b, M, body=None, side=1):
+def build_blade(spec_b, M, body=None, side=1, subdiv=1):
     """Thin tapered panel lofted along a path. With "snap", each point is projected onto
     the body surface (ray cast from above) and oriented to the local surface normal, so
     the blade reads as a layered panel sitting on the bodywork."""
@@ -99,9 +99,10 @@ def build_blade(spec_b, M, body=None, side=1):
     bm.faces.new(rings[-1][::-1])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     o = L.mesh_obj(spec_b.get("name", "blade"), bm, M[spec_b.get("material", "paint")])
-    sub = o.modifiers.new("sub", "SUBSURF")
-    sub.levels = 1
-    L.apply_modifiers(o)
+    if subdiv:
+        sub = o.modifiers.new("sub", "SUBSURF")
+        sub.levels = subdiv
+        L.apply_modifiers(o)
     L.box_uv(o, 0.012)
     L.smooth_by_angle(o, 40)
     return o
@@ -111,7 +112,11 @@ def band_of(i, n_half):
     return i if i < n_half - 1 else (2 * (n_half - 1) - 1 - i)
 
 
-def build_body(spec, std, M):
+LOD_SETTINGS = {0: dict(subdiv=3, blades=True, blade_sub=1, canopy=(48, 24)), 1: dict(subdiv=2, blades=True, blade_sub=0, canopy=(32, 16)), 2: dict(subdiv=1, blades=False, blade_sub=0, canopy=(16, 8))}
+
+
+def build_body(spec, std, M, lod=0):
+    ls = LOD_SETTINGS[lod]
     b = spec["body"]
     zb = std["body"]["bottom_z"]
     stations = b["stations"]
@@ -177,7 +182,7 @@ def build_body(spec, std, M):
         body.data.materials.append(M[name])
 
     sub = body.modifiers.new("subsurf", "SUBSURF")
-    sub.levels = b.get("subdiv", 3)
+    sub.levels = min(b.get("subdiv", 3), ls["subdiv"])
     sub.render_levels = sub.levels
     sub.boundary_smooth = "PRESERVE_CORNERS"
     L.apply_modifiers(body)
@@ -203,14 +208,14 @@ def build_body(spec, std, M):
     parts = [body]
 
     # ---------------------------------------------------------------- layered blades
-    for bl in b.get("blades", []):
+    for bl in (b.get("blades", []) if ls["blades"] else []):
         for s in ((1, -1) if bl.get("mirror_y") else (1,)):
-            o = build_blade(bl, M, body=body, side=s)
+            o = build_blade(bl, M, body=body, side=s, subdiv=ls["blade_sub"])
             parts.append(o)
 
     # ---------------------------------------------------------------- canopy bubble
     cp = b["canopy"]
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=1.0, location=(0, 0, 0))
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=ls["canopy"][0], ring_count=ls["canopy"][1], radius=1.0, location=(0, 0, 0))
     can = bpy.context.active_object
     for v in can.data.vertices:
         x, y, z = v.co
@@ -227,6 +232,8 @@ def build_body(spec, std, M):
     # ---------------------------------------------------------------- aero + lights
     aero = []
     for a in b.get("aero", []):
+        if lod >= 2 and max(a["size"]) < 0.012:  # small details are invisible at LOD2 distances
+            continue
         sides = (1, -1) if a.get("mirror_y") else (1,)
         for s in sides:
             cx, cy, cz = a["center"]

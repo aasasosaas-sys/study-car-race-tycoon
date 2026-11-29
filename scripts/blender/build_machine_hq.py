@@ -133,7 +133,11 @@ def export(path):
     root.select_set(True)
     for o in root.children_recursive:
         o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_apply=True, export_extras=True, export_yup=True)
+    kw = dict(filepath=path, export_format="GLB", use_selection=True, export_apply=True, export_extras=True, export_yup=True)
+    try:
+        bpy.ops.export_scene.gltf(**kw, export_image_format="WEBP")
+    except TypeError:
+        bpy.ops.export_scene.gltf(**kw)
     return os.path.getsize(path)
 
 
@@ -152,20 +156,64 @@ if DO_RENDER:
 
 # ----------------------------------------------------------------------------- LODs
 if DO_LOD:
-    def decimate_all(target, skip_small=0):
-        meshes = all_meshes()
-        cur = total_tris()
-        ratio = min(1.0, target / max(cur, 1))
-        for o in meshes:
-            n = L.tri_count(o)
-            if skip_small and n < skip_small:
+    PROTECT = ("Wheel_", "Tire_", "Roller_")
+
+    def decimate_all(target, protect_ratio=0.4, skip_small=0):
+        """Round rotating parts keep `protect_ratio`; the rest absorbs the remaining budget."""
+        meshes = [o for o in all_meshes() if o.name not in ("Body", "Aero_Parts")]
+        prot = [o for o in meshes if o.name.startswith(PROTECT)]
+        others = [o for o in meshes if o not in prot]
+        p_tris = sum(L.tri_count(o) for o in prot)
+        o_tris = sum(L.tri_count(o) for o in others if L.tri_count(o) >= skip_small)
+        fixed = sum(L.tri_count(o) for o in all_meshes() if o.name in ("Body", "Aero_Parts"))
+        ro = max(0.08, min(1.0, (target - fixed - p_tris * protect_ratio) / max(o_tris, 1)))
+        for o, r in [(o, ro) for o in others] + [(o, protect_ratio) for o in prot]:
+            if r >= 0.999 or (skip_small and L.tri_count(o) < skip_small):
                 continue
             d = o.modifiers.new("dec", "DECIMATE")
-            d.ratio = max(ratio, 0.05)
+            d.ratio = r
             d.use_collapse_triangulate = True
             L.apply_modifiers(o)
 
-    decimate_all(spec["lod"]["lod1_target"], skip_small=300)
+    def rebuild_body(lod):
+        """Swap Body/Aero for a body rebuilt from the cage at lower subdivision (keeps the silhouette)."""
+        props = {}
+        for name in ("Body", "Aero_Parts"):
+            o = objs.pop(name, None)
+            if o:
+                props[name] = {k: o[k] for k in o.keys() if not k.startswith("_")}
+                bpy.data.objects.remove(o, do_unlink=True)
+        nb, na = B.build_body(spec, std, M, lod=lod)
+        for name, o in (("Body", nb), ("Aero_Parts", na)):
+            if o is None:
+                continue
+            o.parent = root
+            objs[name] = o
+            for k, v in props.get(name, {}).items():
+                o[k] = v
+    def swap_standins(kinds, segments):
+        for o in all_meshes():
+            n = o.name
+            kind = None
+            if n.startswith("Tire_"):
+                kind, axis = "tire", ("Y" if n[-1] == "L" else "-Y")
+            elif n.startswith("Wheel_"):
+                kind, axis = "wheel", ("Y" if n[-1] == "L" else "-Y")
+            elif n.startswith("Roller_") and (n.endswith("_lower") or n.endswith("_upper")):
+                kind, axis = "roller", "Z"
+            elif n.startswith("Roller_") and n.endswith("_mount"):
+                kind, axis = "mount", "Z"
+            if not kind or kind not in kinds:
+                continue
+            tmp = P.simple_rotating_mesh(kind, axis, M, segments=segments)
+            old = o.data
+            o.data = tmp.data
+            bpy.data.objects.remove(tmp, do_unlink=True)
+            bpy.data.meshes.remove(old)
+
+    rebuild_body(1)
+    swap_standins({"roller", "mount"}, 24)
+    decimate_all(spec["lod"]["lod1_target"], protect_ratio=0.45, skip_small=300)
     lod_info["lod1"] = {"file": "machine-lod1.glb", "triangles": total_tris(), "bytes": export(os.path.join(out_dir, "machine-lod1.glb"))}
     log(f"exported LOD1 {lod_info['lod1']}")
     # LOD2: drop fine detail parts, then decimate harder
@@ -175,7 +223,9 @@ if DO_LOD:
             for ch_ in list(o.children_recursive) + [o]:
                 bpy.data.objects.remove(ch_, do_unlink=True)
             objs.pop(name, None)
-    decimate_all(spec["lod"]["lod2_target"])
+    rebuild_body(2)
+    swap_standins({"roller", "mount", "wheel", "tire"}, 10)
+    decimate_all(spec["lod"]["lod2_target"], protect_ratio=1.0)
     lod_info["lod2"] = {"file": "machine-lod2.glb", "triangles": total_tris(), "bytes": export(os.path.join(out_dir, "machine-lod2.glb"))}
     log(f"exported LOD2 {lod_info['lod2']}")
 

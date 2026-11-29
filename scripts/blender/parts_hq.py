@@ -71,6 +71,25 @@ def build_wheel(tag, center, outward, M, spokes=8):
     return wheel, tire
 
 
+def simple_rotating_mesh(kind, axis, M, segments=20):
+    """Low-poly stand-ins for LOD2 (keep the round silhouette instead of decimating spokes/webs)."""
+    if kind == "tire":
+        prof = [(0.0086, -0.0041), (0.0122, -0.0044), (0.0130, -0.0030), (0.0130, 0.0030), (0.0122, 0.0044), (0.0086, 0.0041)]
+        mat = M["rubber"]
+    elif kind == "wheel":
+        prof = [(0.0003, 0.0010), (0.0030, 0.0018), (0.0086, 0.0036), (0.0091, 0.0043), (0.0086, 0.0045), (0.0030, 0.0030), (0.0003, 0.0026)]
+        mat = M["alu"]
+    elif kind == "mount":
+        prof = [(0.0003, 0.0), (0.0024, 0.0), (0.0024, 0.0006), (0.0010, 0.0007), (0.0010, 0.0118), (0.0019, 0.0118), (0.0019, 0.0135), (0.0003, 0.0135)]
+        mat = M["steel"]
+    else:  # roller body
+        prof = [(0.0013, -0.0021), (0.0085, -0.0021), (0.0082, 0.0), (0.0085, 0.0021), (0.0013, 0.0021)]
+        mat = M["alu"]
+    o = L.lathe(f"lod2_{kind}", prof, segments=segments, closed=True, mat=mat, axis=axis)
+    L.smooth_by_angle(o, 50)
+    return o
+
+
 # ----------------------------------------------------------------------------- rollers
 def _roller_body(name, r_out, M):
     h = 0.0021
@@ -213,13 +232,9 @@ def build_wing(spec, M):
     L.smooth_by_angle(main, 50)
 
     parts = [main]
-    # endplates (blue paint) – outline in XZ, thickness along Y
-    ep = w["endplate"]
-    for s in (1, -1):
+
+    def xz_plate(name, outline, yv, t, mat, bev=0.0003):
         bm = bmesh.new()
-        yv = s * (w["span"] / 2 + 0.0002)
-        t = 0.0014
-        outline = ep["outline"]
         f0 = [bm.verts.new((x, yv - t / 2, z)) for x, z in outline]
         f1 = [bm.verts.new((x, yv + t / 2, z)) for x, z in outline]
         bm.faces.new(f0)
@@ -228,11 +243,28 @@ def build_wing(spec, M):
             j = (i + 1) % len(outline)
             bm.faces.new((f0[i], f0[j], f1[j], f1[i]))
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        e = L.mesh_obj("endplate", bm, M["paint"])
-        L.bevel(e, 0.0003, 2, 30)
-        L.box_uv(e, 0.01)
-        L.smooth_by_angle(e, 35)
-        parts.append(e)
+        o = L.mesh_obj(name, bm, mat)
+        L.bevel(o, bev, 2, 30)
+        L.box_uv(o, 0.01)
+        L.smooth_by_angle(o, 35)
+        return o
+
+    # endplates: blue painted outer plate + inset carbon inner plate (layered)
+    ep = w["endplate"]
+    outline = ep["outline"]
+    cxo = sum(p[0] for p in outline) / len(outline)
+    czo = sum(p[1] for p in outline) / len(outline)
+    inner = [(cxo + (x - cxo) * 0.78, czo + (z - czo) * 0.70) for x, z in outline]
+    for s in (1, -1):
+        yv = s * (w["span"] / 2 + 0.0002)
+        parts.append(xz_plate("endplate", outline, yv, 0.0012, M["paint"]))
+        parts.append(xz_plate("endplate_inner", inner, yv - s * 0.0010, 0.0008, M["carbon"], 0.0002))
+    # gurney flap along the trailing edge
+    a = math.radians(w["aoa_deg"])
+    te_x = w["le_x"] - w["chord"] * math.cos(a)
+    te_z = w["z"] - w["chord"] * math.sin(a)
+    g = L.box("gurney", (te_x + 0.0003, 0, te_z + 0.0011), (0.0006, w["span"] * 0.98, 0.0022), M["satin"], bevel_w=0.0001)
+    parts.append(g)
     # swan-neck stays (carbon) with lightening hole + mount screws
     st = w["stay"]
     for s in (1, -1):

@@ -394,7 +394,7 @@ def build_materials(paint_color=(0.006, 0.035, 0.30)):
         "rubber": pbr("rubber_tire", (0.022, 0.022, 0.024), metallic=0.0, roughness=0.82, normal_tex=rub, normal_strength=0.4),
         "abs": pbr("abs_black", (0.022, 0.023, 0.026), metallic=0.0, roughness=0.5),
         "satin": pbr("satin_black_metal", (0.03, 0.031, 0.034), metallic=0.7, roughness=0.42),
-        "glass": pbr("canopy_smoke", (0.006, 0.008, 0.012), metallic=0.0, roughness=0.03, coat=1.0, coat_rough=0.0),
+        "glass": pbr("canopy_smoke", (0.05, 0.065, 0.09), metallic=0.0, roughness=0.02, coat=1.0, coat_rough=0.0, transmission=0.65, ior=1.5),
         "led": pbr("led_white_blue", (0.7, 0.85, 1.0), roughness=0.2, emission=(0.55, 0.8, 1.0), emission_strength=5.0),
         "brass": pbr("brass", (0.82, 0.62, 0.3), metallic=1.0, roughness=0.3),
         "gear": pbr("gear_pom_white", (0.86, 0.85, 0.8), roughness=0.45),
