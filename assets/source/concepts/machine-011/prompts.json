@@ -1,0 +1,9 @@
+{
+  "machine": "machine-011",
+  "generated_at": "2026-11-30",
+  "tool": "Codex CLI 0.172.0 codex exec + $imagegen (built-in image_gen, ChatGPT login, no API key)",
+  "brief": "docs/design/lineup-design-brief.md",
+  "prompt": "Emerald Viper: organic serpent S-curves, low and wide, scale pattern, slit snake-eye lights, emerald/gold, gold wheels, green rollers. Common: ORIGINAL 1/32 Mini 4WD style racing toy, no real brands; exposed chassis, wide front bumper, large exposed tires, colored rollers, abstract racing stickers + number; product photo, front 3/4 from slightly above, light gray studio background.",
+  "license": "Generated with OpenAI image generation under the user's ChatGPT subscription; usage subject to OpenAI terms",
+  "note": "Codex added the machine name as sticker text on some images (006, 008, 009, 010, 012). These are the project's own original names."
+}
