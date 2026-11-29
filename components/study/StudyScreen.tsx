@@ -1,0 +1,176 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { useGame } from "@/stores/gameStore";
+import { getCourse } from "@/game/catalog";
+import { useLiveRace } from "@/components/race/useLiveRace";
+import { DEFAULT_POMODORO, formatDuration, snapshot, type TimerMode } from "@/game/study/timer";
+import type { SimState } from "@/game/simulation/run";
+
+const RaceView = dynamic(() => import("@/components/race/RaceView"), { ssr: false });
+
+const MODE_LABEL: Record<SimState["mode"], string> = {
+  run: "走行中",
+  "course-out": "コースアウト！ 復帰中",
+  "pit-charge": "ピットで急速充電中",
+  "stopped-empty": "電池切れ — 休憩で充電されます",
+  "break-charge": "休憩中 — ピットで充電中",
+};
+
+function useNow(intervalMs: number) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), intervalMs);
+    return () => clearInterval(id);
+  }, [intervalMs]);
+  return now;
+}
+
+export default function StudyScreen() {
+  const { hydrated, profile, active, lastOutcome, start, pause, resume, end, dismissOutcome } = useGame();
+  const [mode, setMode] = useState<TimerMode>("pomodoro");
+  const [follow, setFollow] = useState(true);
+  const now = useNow(250);
+  const tick = useLiveRace(active, profile);
+  const course = useMemo(() => getCourse(profile.courseId), [profile.courseId]);
+  const snap = snapshot(active, now);
+  const live = active ? tick(now) : null;
+  const [isMobile] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 768px)").matches);
+  const modelUrl = isMobile ? "/models/machines/machine-001/machine-lod2.glb" : "/models/machines/machine-001/machine-lod1.glb";
+
+  if (!hydrated) {
+    return <div className="flex h-[100dvh] items-center justify-center bg-[#0a0c11] text-sm text-zinc-400">データを読み込み中…</div>;
+  }
+
+  const lastEvent = active?.events[active.events.length - 1]?.type;
+  const manualPaused = lastEvent === "pause";
+  const inAutoBreak = snap.autoBreak;
+  const studying = snap.status === "study";
+
+  return (
+    <div className="relative flex h-[100dvh] flex-col overflow-hidden bg-[#0a0c11] text-zinc-100">
+      <div className="relative min-h-0 flex-1">
+        <RaceView course={course} getState={() => tick(Date.now())} modelUrl={modelUrl} follow={follow} />
+        <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-3">
+          <Link href="/" className="pointer-events-auto rounded-lg bg-black/55 px-3 py-1.5 text-sm backdrop-blur">
+            ← ホーム
+          </Link>
+          <button onClick={() => setFollow((f) => !f)} className="pointer-events-auto rounded-lg bg-black/55 px-3 py-1.5 text-sm backdrop-blur">
+            {follow ? "全体を見る" : "マシンを追う"}
+          </button>
+        </div>
+        {live && (
+          <div className="pointer-events-none absolute bottom-2 left-2 right-2 grid grid-cols-4 gap-1 text-center text-[11px] sm:left-auto sm:w-[420px]">
+            <Stat label="周回" value={`${live.lap}`} />
+            <Stat label="ベスト" value={live.bestLapS ? `${live.bestLapS.toFixed(2)}s` : "-"} />
+            <Stat label="速度" value={`${(live.v * 3.6).toFixed(1)}km/h`} />
+            <Stat label="電池" value={`${Math.round(live.soc * 100)}%`} warn={live.soc < 0.15} />
+          </div>
+        )}
+      </div>
+
+      <div className="border-t border-white/10 bg-black/40 p-4 backdrop-blur">
+        <div className="mx-auto flex max-w-xl flex-col gap-3">
+          <div className="flex items-end justify-between">
+            <div>
+              <div className="text-xs text-zinc-400">{active ? (studying ? "勉強中" : inAutoBreak ? "休憩（自動）" : "休憩中") : "準備OK"}</div>
+              <div className="font-mono text-5xl font-semibold tabular-nums tracking-tight">{formatDuration(snap.studyMs)}</div>
+              {snap.phaseRemainingMs !== null && (
+                <div className="text-xs text-sky-300">
+                  {inAutoBreak ? "休憩の残り" : "この勉強の残り"} {formatDuration(snap.phaseRemainingMs, false)}
+                </div>
+              )}
+            </div>
+            <div className="text-right text-xs text-zinc-400">
+              <div>休憩 {formatDuration(snap.breakMs, false)}</div>
+              {live && <div className={live.mode === "run" ? "text-emerald-300" : "text-amber-300"}>{MODE_LABEL[live.mode]}</div>}
+            </div>
+          </div>
+
+          {!active ? (
+            <div className="flex flex-col gap-2">
+              <div className="flex gap-2 text-sm">
+                {(["pomodoro", "free"] as TimerMode[]).map((m) => (
+                  <button key={m} onClick={() => setMode(m)} className={`flex-1 rounded-lg px-3 py-2 ${mode === m ? "bg-sky-500 text-black" : "bg-white/10"}`}>
+                    {m === "pomodoro" ? `ポモドーロ ${DEFAULT_POMODORO.studyMinutes}/${DEFAULT_POMODORO.breakMinutes}分` : "自由タイマー"}
+                  </button>
+                ))}
+              </div>
+              <button onClick={() => start(mode)} className="rounded-xl bg-emerald-400 py-3 text-lg font-semibold text-black">
+                勉強スタート
+              </button>
+            </div>
+          ) : (
+            <div className="flex gap-2">
+              {manualPaused || inAutoBreak ? (
+                <button onClick={resume} className="flex-1 rounded-xl bg-emerald-400 py-3 font-semibold text-black">
+                  勉強を再開
+                </button>
+              ) : (
+                <button onClick={pause} className="flex-1 rounded-xl bg-white/15 py-3 font-semibold">
+                  休憩する
+                </button>
+              )}
+              <button onClick={end} className="flex-1 rounded-xl bg-rose-500/90 py-3 font-semibold">
+                終了して結果へ
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {lastOutcome && (
+        <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/70 p-4">
+          <div className="w-full max-w-sm rounded-2xl bg-[#11151d] p-5 shadow-xl">
+            <div className="text-xs tracking-widest text-sky-300">RESULT</div>
+            <div className="mb-3 text-2xl font-semibold">おつかれさま！</div>
+            <dl className="grid grid-cols-2 gap-y-1 text-sm">
+              <dt className="text-zinc-400">勉強時間</dt>
+              <dd className="text-right font-mono">{formatDuration(lastOutcome.record.studyMs)}</dd>
+              <dt className="text-zinc-400">周回数</dt>
+              <dd className="text-right font-mono">{lastOutcome.record.laps} 周</dd>
+              <dt className="text-zinc-400">ベストラップ</dt>
+              <dd className="text-right font-mono">{lastOutcome.record.bestLapS ? `${lastOutcome.record.bestLapS.toFixed(2)} 秒` : "-"}</dd>
+              <dt className="text-zinc-400">走行距離</dt>
+              <dd className="text-right font-mono">{lastOutcome.record.distanceM.toFixed(0)} m</dd>
+              <dt className="text-zinc-400">コースアウト</dt>
+              <dd className="text-right font-mono">{lastOutcome.record.courseOuts} 回</dd>
+            </dl>
+            <div className="mt-3 rounded-xl bg-white/5 p-3 text-sm">
+              <div className="flex justify-between">
+                <span>コイン</span>
+                <span className="font-semibold text-amber-300">+{lastOutcome.record.coins}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>研究ポイント</span>
+                <span className="font-semibold text-sky-300">+{(lastOutcome.record.researchTenths / 10).toFixed(1)}</span>
+              </div>
+              {lastOutcome.unlockedLabels.length > 0 && (
+                <div className="mt-2 border-t border-white/10 pt-2">
+                  <div className="text-xs text-zinc-400">達成報酬</div>
+                  {lastOutcome.unlockedLabels.map((l) => (
+                    <div key={l}>🎁 {l}</div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <button onClick={dismissOutcome} className="mt-4 w-full rounded-xl bg-sky-500 py-2.5 font-semibold text-black">
+              OK
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Stat({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
+  return (
+    <div className="rounded-lg bg-black/60 px-2 py-1 backdrop-blur">
+      <div className="text-zinc-400">{label}</div>
+      <div className={`font-mono text-sm ${warn ? "text-rose-300" : ""}`}>{value}</div>
+    </div>
+  );
+}

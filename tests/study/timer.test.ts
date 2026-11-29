@@ -25,6 +25,11 @@ describe("validateEvents", () => {
   ])("rejects %s", (_, ev) => {
     expect(() => validateEvents(free(ev as [string, number][]).events, T0 + 60 * MIN)).toThrow(TimerEventError);
   });
+  it("allows resume without pause only in pomodoro (leaving an auto break)", () => {
+    const ev = free([["start", 0], ["resume", 27]]).events;
+    expect(() => validateEvents(ev, T0 + 30 * MIN, "pomodoro")).not.toThrow();
+    expect(() => validateEvents(ev, T0 + 30 * MIN, "free")).toThrow(TimerEventError);
+  });
   it("rejects events from the future", () => {
     expect(() => validateEvents(free([["start", 0], ["pause", 10]]).events, T0)).toThrow(TimerEventError);
   });

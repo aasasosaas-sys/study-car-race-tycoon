@@ -152,7 +152,16 @@ docs/         ドキュメント
   - `game/simulation/run.ts` の `simulate()`（固定ステップ 0.02s、勉強中だけ走る、休憩で基本充電、電池切れのときは自動ピット充電器があれば充電・なければ停止、コーナー限界を超えるとコースアウト＋3秒、1Hz のテレメトリ）
   - 定数は `game/config/sim.ts`（SIM_VERSION=1）。目安: スタンダードは最高 3.5m/s・約0.6A、スピードモーターは 4.6m/s・約1.0A で約112分で電池切れ。1時間の計算が約75ms
   - モーター・電池・損失の値は**実測していない調整用の値**。経済バランスと一緒に、あとで調整する
-- テストは計30件、すべて合格（2026-11-30）
+- 2026-11-30 **MVP の流れが動くようになった**（PC の Chrome で確認）
+  - `createSimulator()` / `feedLive()`: 画面ではフレームごとに少しずつ計算を進める（表示用）。正式な結果は終了時に `simulate()` で全体から計算し直す
+  - `game/circuits/geometry.ts`（周回位置 → 3D の姿勢）。トレーニングサーキットは閉じた周回になるよう直した（14.3m/周）
+  - `game/player/profile.ts`（プロフィール、アプリを閉じている間も基本充電器で充電）、`game/session/confirm.ts`（記録 → 正式な走行結果 → 報酬 → プロフィール。純粋な関数で、同じセッションを二度確定しても報酬は一度だけ）
+  - `stores/gameStore.ts`（Zustand ＋ persist ＋ idb-keyval。保存するのはプロフィール、進行中のセッション、最後の結果）
+  - 画面: `/`（`components/home/HomeScreen.tsx`）、`/study`（`components/study/StudyScreen.tsx`＋`components/race/{RaceView,useLiveRace}.tsx`）、`/garage`。IndexedDB と WebGL を使うので dynamic ssr:false のラッパーを挟む
+  - ポモドーロで自動休憩から再開する操作（手動 pause なしの resume）は、`validateEvents(events, now, mode)` で pomodoro のときだけ許可する
+  - 確認済み: 開始 → 走行（周回・ベスト・速度・電池）→ 休憩でピット充電 → 再読み込みしても続きから → 再開 → 終了 → 結果（コイン・研究pt・達成）→ ホームに反映。コンソールエラーなし
+  - 未確認: スマホのレイアウト（PC で窓幅を縮める操作が効かなかった）、実機での確認
+- テストは計38件、すべて合格（2026-11-30）
 
 ### 次にやること
 - [ ] タイマー・報酬のテスト作成と型チェック

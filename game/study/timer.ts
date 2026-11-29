@@ -46,7 +46,7 @@ export const DEFAULT_POMODORO: PomodoroConfig = {
 export class TimerEventError extends Error {}
 
 /** イベント列の整合性を検証（サーバー確定時にも使う） */
-export function validateEvents(events: StudyEvent[], now: number): void {
+export function validateEvents(events: StudyEvent[], now: number, mode: TimerMode = "free"): void {
   if (events.length === 0 || events[0].type !== "start") {
     throw new TimerEventError("最初のイベントは start である必要があります");
   }
@@ -61,7 +61,8 @@ export function validateEvents(events: StudyEvent[], now: number): void {
       if (!running) throw new TimerEventError("休憩中に pause はできません");
       running = false;
     } else if (e.type === "resume") {
-      if (running) throw new TimerEventError("勉強中に resume はできません");
+      // ポモドーロでは自動休憩・再開待ちから抜けるために、手動 pause なしの resume を許可する
+      if (running && mode !== "pomodoro") throw new TimerEventError("勉強中に resume はできません");
       running = true;
     } else if (e.type === "end") {
       ended = true;

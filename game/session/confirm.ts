@@ -37,7 +37,7 @@ export function confirmSession(params: {
   // close the log if the player did not press "end" (e.g. app closed)
   const last = params.log.events[params.log.events.length - 1];
   const log: StudySessionLog = last?.type === "end" ? params.log : { ...params.log, events: [...params.log.events, { type: "end", at: now }] };
-  validateEvents(log.events, now);
+  validateEvents(log.events, now, log.mode);
 
   const intervals = buildIntervals(log, now);
   const startedAt = log.events[0].at;
