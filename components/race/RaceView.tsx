@@ -65,7 +65,19 @@ function buildTrack(course: Course) {
   return { geometry: g, roadGeo, wallL: wallGeo(wallL), wallR: wallGeo(wallR) };
 }
 
+const PIT_MODES = new Set<SimState["mode"]>(["break-charge", "pit-charge", "stopped-empty"]);
+/** Pit box beside the middle of the front straight, on the outside of the loop. */
+const PIT_S = 1.2;
+const PIT_OFFSET = 0.32;
+
+function pitPose(geometry: ReturnType<typeof courseGeometry>) {
+  const p = geometry.poseAt(PIT_S);
+  const pos = toThree(p).addScaledVector(leftNormal(p), -PIT_OFFSET);
+  return { pos, heading: p.heading };
+}
+
 function Machine({ url, getState, geometry, follow }: { url: string; getState: () => SimState | null; geometry: ReturnType<typeof courseGeometry>; follow: boolean }) {
+  const pit = useMemo(() => pitPose(geometry), [geometry]);
   const gltf = useGLTF(url);
   const scene = useMemo(() => gltf.scene.clone(true), [gltf]);
   const group = useRef<THREE.Group>(null);
@@ -79,18 +91,41 @@ function Machine({ url, getState, geometry, follow }: { url: string; getState: (
   const { camera } = useThree();
   const tmp = useMemo(() => ({ pos: new THREE.Vector3(), fwd: new THREE.Vector3(), cam: new THREE.Vector3(), look: new THREE.Vector3() }), []);
 
+  const pitBlend = useRef(0);
+  const wobble = useRef(0);
+
   useFrame((_, dt) => {
     const st = getState();
     const g = group.current;
     if (!g) return;
     const pose = geometry.poseAt(st?.s ?? 0);
     toThree(pose, tmp.pos);
+    // pit: during breaks / charging the machine is carried to the pit box beside the front straight
+    const wantPit = st ? PIT_MODES.has(st.mode) : false;
+    pitBlend.current = THREE.MathUtils.clamp(pitBlend.current + (wantPit ? 1 : -1) * dt * 0.8, 0, 1);
+    const k = THREE.MathUtils.smoothstep(pitBlend.current, 0, 1);
+    let heading = pose.heading;
+    let pitch = pose.pitch;
+    if (k > 0) {
+      tmp.pos.lerp(pit.pos, k);
+      tmp.pos.y += Math.sin(Math.PI * k) * 0.12; // lifted by the pit crew
+      const dh = Math.atan2(Math.sin(pit.heading - heading), Math.cos(pit.heading - heading));
+      heading += dh * k;
+      pitch *= 1 - k;
+    }
+    // course-out: the machine jumps the wall and rolls until the marshal puts it back
+    let roll = 0;
+    if (st?.mode === "course-out") {
+      wobble.current += dt;
+      tmp.pos.y += 0.04 + Math.abs(Math.sin(wobble.current * 6)) * 0.02;
+      roll = 0.9 + Math.sin(wobble.current * 5) * 0.2;
+    } else wobble.current = 0;
     g.position.copy(tmp.pos);
-    g.rotation.set(0, pose.heading, pose.pitch, "YZX");
+    g.rotation.set(roll, heading, pitch, "YZX");
     const v = st?.v ?? 0;
     spinners.forEach((o) => o.rotateZ((-v / 0.013) * dt));
     if (follow) {
-      tmp.fwd.set(Math.cos(pose.heading), 0, -Math.sin(pose.heading));
+      tmp.fwd.set(Math.cos(heading), 0, -Math.sin(heading));
       tmp.cam.copy(tmp.pos).addScaledVector(tmp.fwd, -0.42).add(new THREE.Vector3(0, 0.2, 0));
       camera.position.lerp(tmp.cam, 1 - Math.exp(-dt * 4));
       tmp.look.copy(tmp.pos).addScaledVector(tmp.fwd, 0.15);
@@ -105,17 +140,61 @@ function Machine({ url, getState, geometry, follow }: { url: string; getState: (
   );
 }
 
+function PitBox({ geometry, getState }: { geometry: ReturnType<typeof courseGeometry>; getState: () => SimState | null }) {
+  const pit = useMemo(() => pitPose(geometry), [geometry]);
+  const led = useRef<THREE.MeshStandardMaterial>(null);
+  const t = useRef(0);
+  useFrame((_, dt) => {
+    t.current += dt;
+    const mode = getState()?.mode;
+    const charging = mode === "break-charge" || mode === "pit-charge";
+    if (led.current) {
+      led.current.emissiveIntensity = charging ? 2.5 + Math.sin(t.current * 4) * 1.5 : mode === "stopped-empty" ? 1.2 : 0.25;
+      led.current.emissive.set(mode === "stopped-empty" ? "#ff5a3c" : "#3b8bff");
+    }
+  });
+  return (
+    <group position={pit.pos} rotation={[0, pit.heading, 0]}>
+      <mesh position={[0, 0.003, 0]}>
+        <boxGeometry args={[0.34, 0.006, 0.2]} />
+        <meshStandardMaterial color="#2a2f38" metalness={0.8} roughness={0.35} />
+      </mesh>
+      {/* stripe marking the pit box */}
+      <mesh position={[0, 0.0065, 0.098]}>
+        <boxGeometry args={[0.34, 0.001, 0.006]} />
+        <meshStandardMaterial color="#e8b800" />
+      </mesh>
+      <mesh position={[0, 0.0065, -0.098]}>
+        <boxGeometry args={[0.34, 0.001, 0.006]} />
+        <meshStandardMaterial color="#e8b800" />
+      </mesh>
+      {/* charger unit */}
+      <group position={[0, 0, 0.15]}>
+        <mesh position={[0, 0.03, 0]}>
+          <boxGeometry args={[0.09, 0.06, 0.05]} />
+          <meshStandardMaterial color="#14171d" metalness={0.6} roughness={0.4} />
+        </mesh>
+        <mesh position={[0, 0.045, -0.026]}>
+          <boxGeometry args={[0.07, 0.008, 0.002]} />
+          <meshStandardMaterial ref={led} color="#1b3a7a" emissive="#3b8bff" emissiveIntensity={0.3} toneMapped={false} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
 function OverviewCamera({ geometry, active }: { geometry: ReturnType<typeof courseGeometry>; active: boolean }) {
-  const { camera } = useThree();
+  const { camera, size: view } = useThree();
+  const aspect = view.width / Math.max(1, view.height);
   const target = useMemo(() => {
     const box = new THREE.Box3();
     const v = new THREE.Vector3();
     for (let i = 0; i < 200; i++) box.expandByPoint(toThree(geometry.poseAt((i / 200) * geometry.lapLength), v));
     const c = box.getCenter(new THREE.Vector3());
     const size = box.getSize(new THREE.Vector3());
-    const d = Math.max(size.x, size.z);
+    // portrait screens need more distance so the whole loop fits horizontally
+    const d = Math.max(size.x, size.z) * (aspect < 1 ? Math.min(2.2, 1 / aspect) : 1);
     return { c, pos: new THREE.Vector3(c.x + d * 0.15, c.y + d * 1.05, c.z + d * 0.75) };
-  }, [geometry]);
+  }, [geometry, aspect]);
   useFrame((_, dt) => {
     if (!active) return;
     camera.position.lerp(target.pos, 1 - Math.exp(-dt * 3));
@@ -162,6 +241,7 @@ export default function RaceView({ course, getState, modelUrl, follow }: { cours
       <Suspense fallback={null}>
         <Machine url={modelUrl} getState={getState} geometry={track.geometry} follow={follow} />
       </Suspense>
+      <PitBox geometry={track.geometry} getState={getState} />
       <OverviewCamera geometry={track.geometry} active={!follow} />
     </Canvas>
   );

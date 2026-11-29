@@ -40,6 +40,10 @@ export default function HomeScreen() {
           {active ? "勉強を続ける（走行中）" : "勉強をはじめる"}
         </Link>
 
+        <Link href="/shop" className="rounded-2xl bg-white/10 py-3 text-center font-semibold">
+          ショップ・セッティング
+        </Link>
+
         <div className="grid grid-cols-3 gap-2 text-center">
           <Card label="コイン" value={profile.wallet.coins.toLocaleString()} accent="text-amber-300" />
           <Card label="研究pt" value={(profile.wallet.researchTenths / 10).toFixed(1)} accent="text-sky-300" />
@@ -52,7 +56,7 @@ export default function HomeScreen() {
 
         {items.length > 0 && (
           <section className="rounded-2xl bg-white/5 p-3">
-            <div className="mb-1 text-xs text-zinc-400">持ち物（開封はショップ実装後）</div>
+            <div className="mb-1 flex justify-between text-xs text-zinc-400"><span>持ち物</span><Link href="/shop" className="text-sky-300">ショップで開ける →</Link></div>
             <div className="flex flex-wrap gap-2 text-sm">
               {items.map(([id, n]) => (
                 <span key={id} className="rounded-lg bg-white/10 px-2 py-1">
