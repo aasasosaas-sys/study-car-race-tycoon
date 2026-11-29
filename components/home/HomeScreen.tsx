@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useGame } from "@/stores/gameStore";
 import { formatDuration } from "@/game/study/timer";
 import { dayKey } from "@/game/economy/rewards";
+import { lineupEntry, machineThumbnail } from "@/game/machines/lineup";
 
 const ITEM_LABELS: Record<string, string> = {
   "material-box": "素材箱",
@@ -29,8 +30,8 @@ export default function HomeScreen() {
 
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#121a2b] to-[#0c0f16]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/models/machines/machine-001/thumbnail.webp" alt="Machine 001" className="h-44 w-full object-cover opacity-90" />
-          <div className="absolute bottom-2 left-3 text-sm font-semibold">Machine 001</div>
+          <img src={machineThumbnail(profile.machineId)} alt={lineupEntry(profile.machineId).name} className="h-44 w-full object-cover opacity-90" />
+          <div className="absolute bottom-2 left-3 text-sm font-semibold">{lineupEntry(profile.machineId).name}</div>
           <Link href="/garage" className="absolute bottom-2 right-3 rounded-lg bg-black/60 px-3 py-1 text-xs backdrop-blur">
             ガレージ →
           </Link>

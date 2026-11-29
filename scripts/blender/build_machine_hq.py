@@ -35,7 +35,12 @@ def log(m):
 
 
 scene = L.reset_scene()
-M = L.build_materials(tuple(spec.get("paint_color", (0.006, 0.035, 0.30))))
+M = L.build_materials(
+    tuple(spec.get("paint_color", (0.006, 0.035, 0.30))),
+    tuple(spec.get("paint2_color", (0.85, 0.86, 0.88))),
+    tuple(spec.get("anodized_color", (0.04, 0.22, 0.95))),
+    spec.get("paint_metallic", 0.85),
+)
 ax = std["axles"]
 ch = spec["chassis"]
 plate_top = ch["plate_z"] + ch["plate_thickness"] / 2
@@ -240,7 +245,7 @@ meta = {
     "parts": parts_meta,
     "rotating_parts": {"wheels": [f"Wheel_{t}" for t in ("FL", "FR", "RL", "RR")], "tires": [f"Tire_{t}" for t in ("FL", "FR", "RL", "RR")],
                        "rollers": [f"Roller_{t}_{p}" for t in ("FL", "FR", "RL", "RR") for p in ("lower", "upper")], "wheel_axis": "Y (glTF: -Z)", "roller_axis": "Z (glTF: Y)"},
-    "paintable_materials": ["paint_metallic_blue"],
+    "paintable_materials": ["paint_main", "paint_secondary"],
     "source": {"blend": out["blend"], "spec": argv[0], "scripts": ["scripts/blender/build_machine_hq.py", "scripts/blender/body_hq.py", "scripts/blender/parts_hq.py", "scripts/blender/mlib.py"],
                "concepts": "assets/source/concepts/machine-001/"},
     "license": "Original procedural model created in this project. Concept images generated with OpenAI image generation (ChatGPT subscription).",

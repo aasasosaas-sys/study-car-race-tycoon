@@ -8,7 +8,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import { del, get, set } from "idb-keyval";
 import { getCourse, machineFor } from "@/game/catalog";
-import { buyFacility, buyPart, equipPart, openInventoryBox, type ShopResult } from "@/game/shop/actions";
+import { buyFacility, buyMachine, buyPart, equipPart, openInventoryBox, selectMachine, type ShopResult } from "@/game/shop/actions";
 import type { BoxId } from "@/game/economy/boxes";
 import { migrateProfile, newProfile, type Profile, type SessionRecord } from "@/game/player/profile";
 import { confirmSession } from "@/game/session/confirm";
@@ -42,6 +42,8 @@ interface GameState {
   buy: (partId: string) => string | null;
   equip: (partId: string) => string | null;
   buyFacility: (id: string) => string | null;
+  buyMachine: (id: string) => string | null;
+  selectMachine: (id: string) => string | null;
   openBox: (box: BoxId) => { label?: string; error?: string };
 }
 
@@ -104,6 +106,8 @@ export const useGame = create<GameState>()(
       // parts are locked while a session is running (the live race and the final result must use the same machine)
       equip: (partId) => (getState().active ? "走行中はパーツを交換できません。勉強を終了してから交換してください" : applyShop(equipPart(getState().profile, partId))),
       buyFacility: (id) => applyShop(buyFacility(getState().profile, id)),
+      buyMachine: (id) => applyShop(buyMachine(getState().profile, id)),
+      selectMachine: (id) => (getState().active ? "走行中はマシンを変更できません" : applyShop(selectMachine(getState().profile, id))),
       openBox: (box) => {
         const r = openInventoryBox(getState().profile, box);
         if (!r.ok) return { error: r.error };
@@ -114,7 +118,7 @@ export const useGame = create<GameState>()(
     },
     {
       name: "study-race-tycoon",
-      version: 2,
+      version: 3,
       migrate: (persisted) => {
         const s = (persisted ?? {}) as { profile?: Partial<Profile> };
         return { ...s, profile: migrateProfile(s.profile ?? {}) } as never;

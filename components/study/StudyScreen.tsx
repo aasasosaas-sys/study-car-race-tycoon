@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useGame } from "@/stores/gameStore";
 import { getCourse } from "@/game/catalog";
+import { machineModelUrl } from "@/game/machines/lineup";
 import { useLiveRace } from "@/components/race/useLiveRace";
 import { DEFAULT_POMODORO, formatDuration, snapshot, type TimerMode } from "@/game/study/timer";
 import type { SimState } from "@/game/simulation/run";
@@ -38,7 +39,7 @@ export default function StudyScreen() {
   const snap = snapshot(active, now);
   const live = active ? tick(now) : null;
   const [isMobile] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 768px)").matches);
-  const modelUrl = isMobile ? "/models/machines/machine-001/machine-lod2.glb" : "/models/machines/machine-001/machine-lod1.glb";
+  const modelUrl = machineModelUrl(profile.machineId, isMobile ? 2 : 1);
 
   if (!hydrated) {
     return <div className="flex h-[100dvh] items-center justify-center bg-[#0a0c11] text-sm text-zinc-400">データを読み込み中…</div>;

@@ -1,0 +1,1419 @@
+{
+  "id": "machine-009",
+  "display_name": "Magma Core",
+  "root_name": "Machine_009",
+  "status": "in-progress",
+  "standard": "assets/standards/chassis_standard.json",
+  "concepts": null,
+  "paint_color": [
+    0.8,
+    0.18,
+    0.01
+  ],
+  "chassis": {
+    "plate_z": 0.0045,
+    "plate_thickness": 0.0016,
+    "roller_x": [
+      0.071,
+      -0.073
+    ],
+    "roller_y": 0.04
+  },
+  "motor": {
+    "x": -0.0297,
+    "z": 0.0202,
+    "radius": 0.0085,
+    "length": 0.024
+  },
+  "body": {
+    "subdiv": 3,
+    "sharp_angle_deg": 38,
+    "stations_columns": "x, wb bottom half-width, ws/zs shoulder blade, cw/cz fender crest, vw/vz valley, sw/sz spine edge",
+    "stations": [
+      {
+        "x": -0.074,
+        "wb": 0.027,
+        "ws": 0.028,
+        "zs": 0.020649999999999998,
+        "cw": 0.025,
+        "cz": 0.0218,
+        "vw": 0.018,
+        "vz": 0.017315000000000004,
+        "sw": 0.01,
+        "sz": 0.020649999999999998
+      },
+      {
+        "x": -0.06,
+        "wb": 0.034,
+        "ws": 0.035,
+        "zs": 0.031598,
+        "cw": 0.031,
+        "cz": 0.035323999999999994,
+        "vw": 0.02,
+        "vz": 0.019385,
+        "sw": 0.011,
+        "sz": 0.023180000000000003
+      },
+      {
+        "x": -0.04,
+        "wb": 0.036,
+        "ws": 0.037,
+        "zs": 0.035,
+        "cw": 0.033,
+        "cz": 0.0404,
+        "vw": 0.021,
+        "vz": 0.019700000000000002,
+        "sw": 0.011,
+        "sz": 0.0234
+      },
+      {
+        "x": -0.022,
+        "wb": 0.035,
+        "ws": 0.036,
+        "zs": 0.02852,
+        "cw": 0.031,
+        "cz": 0.03176,
+        "vw": 0.02,
+        "vz": 0.0188,
+        "sw": 0.012,
+        "sz": 0.0245
+      },
+      {
+        "x": -0.004,
+        "wb": 0.034,
+        "ws": 0.035,
+        "zs": 0.023,
+        "cw": 0.029,
+        "cz": 0.025,
+        "vw": 0.019,
+        "vz": 0.0179,
+        "sw": 0.013,
+        "sz": 0.0256
+      },
+      {
+        "x": 0.016,
+        "wb": 0.035,
+        "ws": 0.036,
+        "zs": 0.02852,
+        "cw": 0.031,
+        "cz": 0.03176,
+        "vw": 0.019,
+        "vz": 0.017,
+        "sw": 0.012,
+        "sz": 0.0234
+      },
+      {
+        "x": 0.04,
+        "wb": 0.036,
+        "ws": 0.037,
+        "zs": 0.035,
+        "cw": 0.033,
+        "cz": 0.0404,
+        "vw": 0.02,
+        "vz": 0.016100000000000003,
+        "sw": 0.009,
+        "sz": 0.0201
+      },
+      {
+        "x": 0.058,
+        "wb": 0.034,
+        "ws": 0.034,
+        "zs": 0.02636,
+        "cw": 0.03,
+        "cz": 0.030680000000000002,
+        "vw": 0.016,
+        "vz": 0.0125,
+        "sw": 0.007,
+        "sz": 0.0157
+      },
+      {
+        "x": 0.076,
+        "wb": 0.024,
+        "ws": 0.023,
+        "zs": 0.012,
+        "cw": 0.02,
+        "cz": 0.013,
+        "vw": 0.012,
+        "vz": 0.0098,
+        "sw": 0.004,
+        "sz": 0.0113
+      }
+    ],
+    "material_bands_doc": "bands: 0 skirt lip, 1 lower side, 2 upper side, 3 fender top outer, 4 fender inner slope, 5 valley wall, 6 spine side, 7 spine top",
+    "material_bands": [
+      {
+        "material": "paint2",
+        "bands": [
+          0
+        ],
+        "x": [
+          -0.08,
+          0.08
+        ]
+      },
+      {
+        "material": "carbon",
+        "bands": [
+          6,
+          7
+        ],
+        "x": [
+          -0.08,
+          0.08
+        ]
+      },
+      {
+        "material": "carbon",
+        "bands": [
+          0
+        ],
+        "x": [
+          -0.08,
+          0.08
+        ]
+      },
+      {
+        "material": "carbon",
+        "bands": [
+          1
+        ],
+        "x": [
+          -0.024,
+          0.018
+        ]
+      },
+      {
+        "material": "carbon",
+        "bands": [
+          5
+        ],
+        "x": [
+          0.04,
+          0.08
+        ]
+      }
+    ],
+    "cuts": [
+      {
+        "name": "side_intake",
+        "mirror_y": true,
+        "center": [
+          -0.004,
+          0.0385,
+          0.0165
+        ],
+        "size": [
+          0.024,
+          0.009,
+          0.0055
+        ],
+        "rot_deg": [
+          8,
+          0,
+          6
+        ],
+        "material": "grille"
+      },
+      {
+        "name": "motor_vent",
+        "center": [
+          -0.0355,
+          0.0,
+          0.022
+        ],
+        "size": [
+          0.018,
+          0.02,
+          0.036
+        ],
+        "material": "abs",
+        "bevel": 0.0005
+      },
+      {
+        "name": "rear_vent",
+        "mirror_y": true,
+        "center": [
+          -0.052,
+          0.028,
+          0.026
+        ],
+        "size": [
+          0.012,
+          0.005,
+          0.006
+        ],
+        "rot_deg": [
+          0,
+          -15,
+          0
+        ],
+        "material": "abs"
+      }
+    ],
+    "canopy": {
+      "center": [
+        0.004,
+        0.0,
+        0.02395
+      ],
+      "length": 0.056,
+      "width": 0.022,
+      "height": 0.014,
+      "front_taper": 0.45,
+      "rear_taper": 0.25
+    },
+    "aero": [
+      {
+        "name": "front_splitter",
+        "center": [
+          0.0705,
+          0.0,
+          0.0085
+        ],
+        "size": [
+          0.016,
+          0.054,
+          0.0012
+        ],
+        "material": "carbon"
+      },
+      {
+        "name": "side_skirt",
+        "mirror_y": true,
+        "center": [
+          -0.003,
+          0.0375,
+          0.009
+        ],
+        "size": [
+          0.042,
+          0.0022,
+          0.0018
+        ],
+        "material": "carbon"
+      },
+      {
+        "name": "diffuser_fin_c",
+        "center": [
+          -0.0715,
+          0.0,
+          0.0115
+        ],
+        "size": [
+          0.008,
+          0.0012,
+          0.006
+        ],
+        "material": "carbon"
+      },
+      {
+        "name": "diffuser_fin_a",
+        "mirror_y": true,
+        "center": [
+          -0.0715,
+          0.011,
+          0.0115
+        ],
+        "size": [
+          0.008,
+          0.0012,
+          0.006
+        ],
+        "material": "carbon"
+      },
+      {
+        "name": "diffuser_fin_b",
+        "mirror_y": true,
+        "center": [
+          -0.0715,
+          0.021,
+          0.0115
+        ],
+        "size": [
+          0.008,
+          0.0012,
+          0.006
+        ],
+        "material": "carbon"
+      },
+      {
+        "name": "front_grille",
+        "part": "body",
+        "center": [
+          0.0728,
+          0,
+          0.0118
+        ],
+        "size": [
+          0.003,
+          0.022,
+          0.0042
+        ],
+        "rot_deg": [
+          0,
+          -25,
+          0
+        ],
+        "material": "grille",
+        "bevel": 0.0002
+      },
+      {
+        "name": "grille_frame",
+        "part": "body",
+        "center": [
+          0.0722,
+          0,
+          0.0118
+        ],
+        "size": [
+          0.003,
+          0.0245,
+          0.0058
+        ],
+        "rot_deg": [
+          0,
+          -25,
+          0
+        ],
+        "material": "carbon",
+        "bevel": 0.0003
+      },
+      {
+        "name": "seat",
+        "part": "body",
+        "center": [
+          -0.004,
+          0.0,
+          0.0266
+        ],
+        "size": [
+          0.011,
+          0.0085,
+          0.0026
+        ],
+        "material": "abs",
+        "bevel": 0.0006
+      },
+      {
+        "name": "seat_back",
+        "part": "body",
+        "center": [
+          -0.0105,
+          0.0,
+          0.0283
+        ],
+        "size": [
+          0.0026,
+          0.008,
+          0.0045
+        ],
+        "material": "red",
+        "rot_deg": [
+          0,
+          -15,
+          0
+        ],
+        "bevel": 0.0006
+      },
+      {
+        "name": "dash",
+        "part": "body",
+        "center": [
+          0.013,
+          0.0,
+          0.0278
+        ],
+        "size": [
+          0.009,
+          0.013,
+          0.0026
+        ],
+        "material": "carbon",
+        "rot_deg": [
+          0,
+          12,
+          0
+        ],
+        "bevel": 0.0004
+      },
+      {
+        "name": "tail_light_housing",
+        "part": "body",
+        "center": [
+          -0.0744,
+          0.0,
+          0.0183
+        ],
+        "size": [
+          0.0016,
+          0.042,
+          0.0024
+        ],
+        "material": "abs",
+        "bevel": 0.0003
+      },
+      {
+        "name": "tail_light_bar",
+        "part": "body",
+        "center": [
+          -0.0751,
+          0.0,
+          0.0183
+        ],
+        "size": [
+          0.0008,
+          0.04,
+          0.001
+        ],
+        "material": "led"
+      },
+      {
+        "name": "rear_grille_frame",
+        "part": "body",
+        "center": [
+          -0.0741,
+          0.0,
+          0.0128
+        ],
+        "size": [
+          0.0026,
+          0.032,
+          0.0058
+        ],
+        "material": "carbon",
+        "bevel": 0.0003
+      },
+      {
+        "name": "rear_grille",
+        "part": "body",
+        "center": [
+          -0.0748,
+          0.0,
+          0.0128
+        ],
+        "size": [
+          0.002,
+          0.029,
+          0.0044
+        ],
+        "material": "grille",
+        "bevel": 0.0002
+      },
+      {
+        "name": "diffuser_plate",
+        "part": "aero",
+        "center": [
+          -0.068,
+          0.0,
+          0.009
+        ],
+        "size": [
+          0.016,
+          0.048,
+          0.0012
+        ],
+        "material": "carbon",
+        "rot_deg": [
+          0,
+          12,
+          0
+        ],
+        "bevel": 0.0003
+      }
+    ],
+    "blades": [
+      {
+        "name": "front_fender_blade",
+        "material": "paint",
+        "mirror_y": true,
+        "points": [
+          [
+            0.074,
+            0.02
+          ],
+          [
+            0.064,
+            0.0285
+          ],
+          [
+            0.052,
+            0.033
+          ],
+          [
+            0.04,
+            0.0345
+          ],
+          [
+            0.026,
+            0.034
+          ],
+          [
+            0.012,
+            0.033
+          ]
+        ],
+        "widths": [
+          0.0006,
+          0.0055,
+          0.0075,
+          0.008,
+          0.0065,
+          0.0006
+        ],
+        "thick": 0.0015,
+        "lift": 0.0004,
+        "snap": true
+      },
+      {
+        "name": "fender_carbon_layer",
+        "material": "carbon",
+        "mirror_y": true,
+        "points": [
+          [
+            0.066,
+            0.0305
+          ],
+          [
+            0.052,
+            0.0352
+          ],
+          [
+            0.04,
+            0.0365
+          ],
+          [
+            0.026,
+            0.0358
+          ]
+        ],
+        "widths": [
+          0.0005,
+          0.0035,
+          0.004,
+          0.0005
+        ],
+        "thick": 0.0011,
+        "lift": 0.0002,
+        "snap": true
+      },
+      {
+        "name": "hood_chevron",
+        "material": "carbon",
+        "mirror_y": true,
+        "points": [
+          [
+            0.0735,
+            0.004
+          ],
+          [
+            0.064,
+            0.009
+          ],
+          [
+            0.052,
+            0.0145
+          ],
+          [
+            0.042,
+            0.018
+          ]
+        ],
+        "widths": [
+          0.0005,
+          0.003,
+          0.0035,
+          0.0005
+        ],
+        "thick": 0.001,
+        "lift": 0.0002,
+        "snap": true
+      },
+      {
+        "name": "rear_haunch_blade",
+        "material": "paint",
+        "mirror_y": true,
+        "points": [
+          [
+            -0.016,
+            0.033
+          ],
+          [
+            -0.028,
+            0.0345
+          ],
+          [
+            -0.04,
+            0.035
+          ],
+          [
+            -0.054,
+            0.0335
+          ],
+          [
+            -0.068,
+            0.03
+          ]
+        ],
+        "widths": [
+          0.0006,
+          0.0065,
+          0.008,
+          0.007,
+          0.0006
+        ],
+        "thick": 0.0015,
+        "lift": 0.0004,
+        "snap": true
+      },
+      {
+        "name": "side_pod_blade",
+        "material": "paint2",
+        "mirror_y": true,
+        "points": [
+          [
+            0.02,
+            0.0386,
+            0.0212
+          ],
+          [
+            0.004,
+            0.0394,
+            0.0222
+          ],
+          [
+            -0.012,
+            0.0394,
+            0.0214
+          ],
+          [
+            -0.024,
+            0.0386,
+            0.0196
+          ]
+        ],
+        "widths": [
+          0.0006,
+          0.0042,
+          0.0042,
+          0.0006
+        ],
+        "thick": 0.0012,
+        "roll_deg": [
+          -75,
+          -75,
+          -75,
+          -75
+        ]
+      },
+      {
+        "name": "arch_lip_front",
+        "material": "carbon",
+        "mirror_y": true,
+        "points": [
+          [
+            0.05608,
+            0.0368,
+            0.01713
+          ],
+          [
+            0.05387,
+            0.0368,
+            0.02211
+          ],
+          [
+            0.05017,
+            0.0368,
+            0.02612
+          ],
+          [
+            0.04538,
+            0.0368,
+            0.02871
+          ],
+          [
+            0.04,
+            0.0368,
+            0.0296
+          ],
+          [
+            0.03462,
+            0.0368,
+            0.02871
+          ],
+          [
+            0.02983,
+            0.0368,
+            0.02612
+          ],
+          [
+            0.02613,
+            0.0368,
+            0.02211
+          ],
+          [
+            0.02392,
+            0.0368,
+            0.01713
+          ]
+        ],
+        "widths": [
+          0.0008,
+          0.003,
+          0.003,
+          0.003,
+          0.003,
+          0.003,
+          0.003,
+          0.003,
+          0.0008
+        ],
+        "thick": 0.001,
+        "radial_center": [
+          0.04,
+          0.013
+        ]
+      },
+      {
+        "name": "arch_lip_rear",
+        "material": "carbon",
+        "mirror_y": true,
+        "points": [
+          [
+            -0.02392,
+            0.0368,
+            0.01713
+          ],
+          [
+            -0.02613,
+            0.0368,
+            0.02211
+          ],
+          [
+            -0.02983,
+            0.0368,
+            0.02612
+          ],
+          [
+            -0.03462,
+            0.0368,
+            0.02871
+          ],
+          [
+            -0.04,
+            0.0368,
+            0.0296
+          ],
+          [
+            -0.04538,
+            0.0368,
+            0.02871
+          ],
+          [
+            -0.05017,
+            0.0368,
+            0.02612
+          ],
+          [
+            -0.05387,
+            0.0368,
+            0.02211
+          ],
+          [
+            -0.05608,
+            0.0368,
+            0.01713
+          ]
+        ],
+        "widths": [
+          0.0008,
+          0.003,
+          0.003,
+          0.003,
+          0.003,
+          0.003,
+          0.003,
+          0.003,
+          0.0008
+        ],
+        "thick": 0.001,
+        "radial_center": [
+          -0.04,
+          0.013
+        ]
+      },
+      {
+        "name": "led_housing",
+        "material": "abs",
+        "mirror_y": true,
+        "points": [
+          [
+            0.0728,
+            0.019
+          ],
+          [
+            0.0665,
+            0.025
+          ],
+          [
+            0.059,
+            0.0292
+          ]
+        ],
+        "widths": [
+          0.0006,
+          0.0034,
+          0.0006
+        ],
+        "thick": 0.0006,
+        "snap": true,
+        "lift": 0.0002
+      },
+      {
+        "name": "led_drl",
+        "material": "led",
+        "mirror_y": true,
+        "points": [
+          [
+            0.0718,
+            0.0196
+          ],
+          [
+            0.0662,
+            0.0251
+          ],
+          [
+            0.06,
+            0.0288
+          ]
+        ],
+        "widths": [
+          0.0004,
+          0.0014,
+          0.0004
+        ],
+        "thick": 0.0005,
+        "snap": true,
+        "lift": 0.0006
+      },
+      {
+        "name": "canard_upper",
+        "material": "carbon",
+        "mirror_y": true,
+        "points": [
+          [
+            0.07,
+            0.03,
+            0.013
+          ],
+          [
+            0.064,
+            0.0368,
+            0.0142
+          ],
+          [
+            0.0585,
+            0.0392,
+            0.0158
+          ]
+        ],
+        "widths": [
+          0.0006,
+          0.0042,
+          0.0006
+        ],
+        "thick": 0.0008,
+        "roll_deg": [
+          12,
+          12,
+          12
+        ]
+      },
+      {
+        "name": "canard_lower",
+        "material": "carbon",
+        "mirror_y": true,
+        "points": [
+          [
+            0.0715,
+            0.0285,
+            0.0102
+          ],
+          [
+            0.0655,
+            0.036,
+            0.011
+          ],
+          [
+            0.06,
+            0.0388,
+            0.0122
+          ]
+        ],
+        "widths": [
+          0.0006,
+          0.0036,
+          0.0006
+        ],
+        "thick": 0.0008,
+        "roll_deg": [
+          8,
+          8,
+          8
+        ]
+      },
+      {
+        "name": "haunch_fin",
+        "material": "paint2",
+        "mirror_y": true,
+        "points": [
+          [
+            -0.04,
+            0.034,
+            0.0395
+          ],
+          [
+            -0.054,
+            0.0345,
+            0.041
+          ],
+          [
+            -0.068,
+            0.033,
+            0.04
+          ]
+        ],
+        "widths": [
+          0.0006,
+          0.0055,
+          0.0006
+        ],
+        "thick": 0.001,
+        "roll_deg": [
+          -90,
+          -90,
+          -90
+        ]
+      },
+      {
+        "name": "canopy_ring",
+        "material": "carbon",
+        "mirror_y": false,
+        "points": [
+          [
+            0.03205,
+            0.00127
+          ],
+          [
+            0.03002,
+            0.00294
+          ],
+          [
+            0.02654,
+            0.00479
+          ],
+          [
+            0.02181,
+            0.0068
+          ],
+          [
+            0.0161,
+            0.00887
+          ],
+          [
+            0.0097,
+            0.01079
+          ],
+          [
+            0.003,
+            0.01199
+          ],
+          [
+            -0.00366,
+            0.01088
+          ],
+          [
+            -0.00988,
+            0.00929
+          ],
+          [
+            -0.01534,
+            0.0074
+          ],
+          [
+            -0.01972,
+            0.00534
+          ],
+          [
+            -0.02279,
+            0.00321
+          ],
+          [
+            -0.02436,
+            0.00107
+          ],
+          [
+            -0.02436,
+            -0.00107
+          ],
+          [
+            -0.02279,
+            -0.00321
+          ],
+          [
+            -0.01972,
+            -0.00534
+          ],
+          [
+            -0.01534,
+            -0.0074
+          ],
+          [
+            -0.00988,
+            -0.00929
+          ],
+          [
+            -0.00366,
+            -0.01088
+          ],
+          [
+            0.003,
+            -0.01199
+          ],
+          [
+            0.0097,
+            -0.01079
+          ],
+          [
+            0.0161,
+            -0.00887
+          ],
+          [
+            0.02181,
+            -0.0068
+          ],
+          [
+            0.02654,
+            -0.00479
+          ],
+          [
+            0.03002,
+            -0.00294
+          ],
+          [
+            0.03205,
+            -0.00127
+          ]
+        ],
+        "widths": [
+          0.0005,
+          0.0013,
+          0.0013,
+          0.0013,
+          0.0013,
+          0.0013,
+          0.0013,
+          0.0013,
+          0.0013,
+          0.0013,
+          0.0013,
+          0.0013,
+          0.0013,
+          0.0013,
+          0.0013,
+          0.0013,
+          0.0013,
+          0.0013,
+          0.0013,
+          0.0013,
+          0.0013,
+          0.0013,
+          0.0013,
+          0.0013,
+          0.0013,
+          0.0005
+        ],
+        "thick": 0.0007,
+        "snap": true,
+        "lift": 0.0001
+      }
+    ]
+  },
+  "wing": {
+    "span": 0.074,
+    "chord": 0.025,
+    "le_x": -0.054,
+    "z": 0.045,
+    "aoa_deg": 10,
+    "sweep": 0.002,
+    "tip_rise": 0.002,
+    "endplate": {
+      "outline": [
+        [
+          -0.053,
+          0.040999999999999995
+        ],
+        [
+          -0.052,
+          0.0475
+        ],
+        [
+          -0.057,
+          0.051
+        ],
+        [
+          -0.077,
+          0.0515
+        ],
+        [
+          -0.079,
+          0.047
+        ],
+        [
+          -0.076,
+          0.040499999999999994
+        ]
+      ]
+    },
+    "stay": {
+      "y": 0.012,
+      "outline": [
+        [
+          -0.0545,
+          0.0053
+        ],
+        [
+          -0.0552,
+          0.012
+        ],
+        [
+          -0.0602,
+          0.034999999999999996
+        ],
+        [
+          -0.0612,
+          0.0438
+        ],
+        [
+          -0.0652,
+          0.0438
+        ],
+        [
+          -0.0648,
+          0.034999999999999996
+        ],
+        [
+          -0.0588,
+          0.0053
+        ]
+      ],
+      "hole": [
+        -0.0585,
+        0.017,
+        0.0009
+      ],
+      "screws": [
+        [
+          -0.0567,
+          0.008
+        ],
+        [
+          -0.0632,
+          0.041499999999999995
+        ]
+      ]
+    }
+  },
+  "fasteners": [
+    [
+      0.054,
+      0.022,
+      0.00525
+    ],
+    [
+      0.054,
+      -0.022,
+      0.00525
+    ],
+    [
+      0.066,
+      0.016,
+      0.00525
+    ],
+    [
+      0.066,
+      -0.016,
+      0.00525
+    ],
+    [
+      -0.054,
+      0.024,
+      0.00525
+    ],
+    [
+      -0.054,
+      -0.024,
+      0.00525
+    ],
+    [
+      -0.068,
+      0.016,
+      0.00525
+    ],
+    [
+      -0.068,
+      -0.016,
+      0.00525
+    ],
+    [
+      0.05,
+      0.0275,
+      0.0113
+    ],
+    [
+      0.05,
+      -0.0275,
+      0.0113
+    ],
+    [
+      -0.05,
+      0.0275,
+      0.0113
+    ],
+    [
+      -0.05,
+      -0.0275,
+      0.0113
+    ]
+  ],
+  "parts_meta": {
+    "Body": {
+      "kind": "body",
+      "material": "paint_metallic_blue+carbon",
+      "mass_g": 12.0,
+      "standard": "common-chassis-v1/body",
+      "swappable": true,
+      "machinable": true,
+      "affects_performance": "aero, mass"
+    },
+    "Aero_Parts": {
+      "kind": "aero",
+      "material": "carbon_fiber",
+      "mass_g": 1.5,
+      "swappable": true,
+      "machinable": true,
+      "affects_performance": "aero"
+    },
+    "Chassis": {
+      "kind": "chassis",
+      "material": "abs_black",
+      "mass_g": 18.0,
+      "standard": "common-chassis-v1",
+      "swappable": true,
+      "machinable": true
+    },
+    "Motor": {
+      "kind": "motor",
+      "material": "steel",
+      "mass_g": 17.0,
+      "rotation_axis": "Y",
+      "swappable": true,
+      "machinable": false
+    },
+    "Gearbox": {
+      "kind": "gearbox",
+      "material": "pom+brass",
+      "mass_g": 4.0,
+      "swappable": true,
+      "machinable": false
+    },
+    "Battery": {
+      "kind": "battery",
+      "material": "AA cell",
+      "mass_g": 23.0,
+      "swappable": true,
+      "machinable": false
+    },
+    "Wheel": {
+      "kind": "wheel",
+      "material": "aluminum_machined",
+      "mass_g": 1.5,
+      "rotation_axis": "Y",
+      "standard": "26mm-tire",
+      "swappable": true,
+      "machinable": false
+    },
+    "Tire": {
+      "kind": "tire",
+      "material": "rubber",
+      "mass_g": 1.2,
+      "rotation_axis": "Y",
+      "standard": "26mm-tire",
+      "swappable": true,
+      "machinable": false
+    },
+    "Roller": {
+      "kind": "guide-roller",
+      "material": "aluminum_machined+anodized",
+      "mass_g": 2.4,
+      "rotation_axis": "Z",
+      "swappable": true,
+      "machinable": false
+    },
+    "Front_Bumper": {
+      "kind": "bumper-plate",
+      "material": "carbon_fiber",
+      "mass_g": 3.5,
+      "swappable": true,
+      "machinable": true
+    },
+    "Rear_Bumper": {
+      "kind": "bumper-plate",
+      "material": "carbon_fiber",
+      "mass_g": 3.5,
+      "swappable": true,
+      "machinable": true
+    },
+    "Rear_Wing": {
+      "kind": "rear-wing",
+      "material": "carbon_fiber+paint",
+      "mass_g": 3.0,
+      "swappable": true,
+      "machinable": true,
+      "affects_performance": "aero, mass"
+    },
+    "Fasteners": {
+      "kind": "fasteners",
+      "material": "steel",
+      "mass_g": 2.0,
+      "swappable": false,
+      "machinable": false
+    }
+  },
+  "lod": {
+    "lod1_target": 16000,
+    "lod2_target": 4000,
+    "lod2_remove": [
+      "Fasteners",
+      "Gearbox",
+      "Battery_Left",
+      "Battery_Right",
+      "Motor"
+    ]
+  },
+  "output": {
+    "dir": "public/models/machines/machine-009",
+    "blend": "assets/source/blender/machine-009.blend",
+    "reviews": "assets/reviews/machine-009"
+  },
+  "paint2_color": [
+    0.02,
+    0.02,
+    0.025
+  ],
+  "anodized_color": [
+    0.05,
+    0.05,
+    0.06
+  ],
+  "paint_metallic": 0.85
+}

@@ -1,4 +1,5 @@
 // Machine model catalog for the 3D garage. Paths are served from /public.
+import { LINEUP, machineModelUrl, machineThumbnail } from "@/game/machines/lineup";
 
 export type LodLevel = 0 | 1 | 2;
 
@@ -14,21 +15,15 @@ export interface MachineModelEntry {
   legacy?: string;
 }
 
-export const MACHINE_MODELS: MachineModelEntry[] = [
-  {
-    id: "machine-001",
-    name: "Machine 001",
-    lods: {
-      0: "/models/machines/machine-001/machine-lod0.glb",
-      1: "/models/machines/machine-001/machine-lod1.glb",
-      2: "/models/machines/machine-001/machine-lod2.glb",
-    },
-    metadata: "/models/machines/machine-001/metadata.json",
-    thumbnail: "/models/machines/machine-001/thumbnail.webp",
-    paintMaterial: "paint_metallic_blue",
-    legacy: "/models/machines/machine_001_sport/machine.glb",
-  },
-];
+export const MACHINE_MODELS: MachineModelEntry[] = LINEUP.map((m) => ({
+  id: m.id,
+  name: m.name,
+  lods: { 0: machineModelUrl(m.id, 0), 1: machineModelUrl(m.id, 1), 2: machineModelUrl(m.id, 2) },
+  metadata: `/models/machines/${m.id}/metadata.json`,
+  thumbnail: machineThumbnail(m.id),
+  paintMaterial: "paint_main",
+  legacy: m.id === "machine-001" ? "/models/machines/machine_001_sport/machine.glb" : undefined,
+}));
 
 export const LOD_LABELS: Record<LodLevel, string> = {
   0: "ガレージ用（高品質）",
@@ -37,6 +32,7 @@ export const LOD_LABELS: Record<LodLevel, string> = {
 };
 
 export const PAINT_SWATCHES = [
+  { name: "オリジナル", color: "" },
   { name: "ディープブルー", color: "#0a2a8c" },
   { name: "レーシングレッド", color: "#8c0a12" },
   { name: "ガンメタル", color: "#2a2d33" },

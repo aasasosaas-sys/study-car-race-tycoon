@@ -76,7 +76,10 @@ function MachineModel({ url, paint, paintMaterial, spin, hidden, selected, onSel
   // paint
   useEffect(() => {
     forEachMaterial(scene, (m) => {
-      if (m.name === paintMaterial) m.color.set(paint);
+      if (m.name !== paintMaterial) return;
+      if (!m.userData.baseColor) m.userData.baseColor = m.color.clone();
+      if (paint) m.color.set(paint);
+      else m.color.copy(m.userData.baseColor);
     });
   }, [scene, paint, paintMaterial]);
 
@@ -225,7 +228,8 @@ function GarageSet({ quality }: { quality: "high" | "low" }) {
 }
 
 export default function GarageViewer() {
-  const entry = MACHINE_MODELS[0];
+  const [machineIdx, setMachineIdx] = useState(0);
+  const entry = MACHINE_MODELS[machineIdx];
   const [isMobile] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 768px)").matches);
   const [lod, setLod] = useState<LodLevel>(isMobile ? 1 : 0);
   const [legacy, setLegacy] = useState(false);
@@ -304,7 +308,12 @@ export default function GarageViewer() {
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 sm:p-4">
         <div className="pointer-events-auto rounded-xl bg-black/55 px-3 py-2 backdrop-blur">
           <div className="text-xs tracking-widest text-sky-300">GARAGE</div>
-          <div className="text-lg font-semibold">{entry.name}</div>
+          <div className="flex items-center gap-2">
+            <button aria-label="前のマシン" onClick={() => { setSelected(null); setMachineIdx((i) => (i + MACHINE_MODELS.length - 1) % MACHINE_MODELS.length); }} className="rounded bg-white/10 px-2">‹</button>
+            <div className="text-lg font-semibold">{entry.name}</div>
+            <button aria-label="次のマシン" onClick={() => { setSelected(null); setMachineIdx((i) => (i + 1) % MACHINE_MODELS.length); }} className="rounded bg-white/10 px-2">›</button>
+            <span className="text-[11px] text-zinc-500">{machineIdx + 1}/{MACHINE_MODELS.length}</span>
+          </div>
           <div className="text-[11px] text-zinc-400">
             {legacy ? "改善前モデル" : LOD_LABELS[lod]} ・ {stats.fps} fps ・ {stats.calls} draw ・ {(stats.tris / 1000).toFixed(1)}k tris
           </div>
@@ -343,7 +352,7 @@ export default function GarageViewer() {
                 title={s.name}
                 onClick={() => setPaint(s.color)}
                 className={`h-7 w-7 rounded-full border-2 ${paint === s.color ? "border-sky-300" : "border-white/20"}`}
-                style={{ background: s.color }}
+                style={{ background: s.color || "conic-gradient(#999, #fff, #999)" }}
               />
             ))}
           </div>

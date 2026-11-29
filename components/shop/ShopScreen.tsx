@@ -7,6 +7,7 @@ import { getCourse, getMachine } from "@/game/catalog";
 import { benchMachine, buildMachine, type BenchResult } from "@/game/parts/build";
 import { CATEGORY_LABEL, FACILITIES, PARTS, type Part, type PartCategory } from "@/game/parts/catalog";
 import { BOX_LABEL, type BoxId } from "@/game/economy/boxes";
+import { LINEUP, machineSpecFor, machineThumbnail } from "@/game/machines/lineup";
 
 const CATEGORIES = Object.keys(CATEGORY_LABEL) as PartCategory[];
 const RARITY_STYLE: Record<Part["rarity"], string> = {
@@ -22,14 +23,18 @@ function fmtDelta(v: number, digits = 2, unit = "", higherIsBetter = true) {
 }
 
 export default function ShopScreen() {
-  const { hydrated, profile, active, buy, equip, buyFacility, openBox } = useGame();
-  const [cat, setCat] = useState<PartCategory>("motor");
+  const { hydrated, profile, active, buy, equip, buyFacility, openBox, buyMachine, selectMachine } = useGame();
+  const [cat, setCat] = useState<PartCategory | "machine">("machine");
   const [message, setMessage] = useState<string | null>(null);
   const course = useMemo(() => getCourse(profile.courseId), [profile.courseId]);
   const base = useMemo(() => getMachine(profile.machineId), [profile.machineId]);
   const current = useMemo(() => benchMachine(buildMachine(base, profile.parts.equipped), course), [base, profile.parts.equipped, course]);
   const benches = useMemo(() => {
     const out: Record<string, BenchResult> = {};
+    if (cat === "machine") {
+      for (const m of LINEUP) out[m.id] = benchMachine(buildMachine(machineSpecFor(m.id), profile.parts.equipped), course);
+      return out;
+    }
     for (const p of PARTS.filter((x) => x.category === cat)) out[p.id] = benchMachine(buildMachine(base, { ...profile.parts.equipped, [cat]: p.id }), course);
     return out;
   }, [cat, base, profile.parts.equipped, course]);
@@ -91,6 +96,9 @@ export default function ShopScreen() {
         )}
 
         <nav className="flex gap-1 overflow-x-auto">
+          <button onClick={() => setCat("machine")} className={`shrink-0 rounded-full px-4 py-1.5 text-sm ${cat === "machine" ? "bg-sky-500 text-black" : "bg-white/10"}`}>
+            マシン
+          </button>
           {CATEGORIES.map((c) => (
             <button key={c} onClick={() => setCat(c)} className={`shrink-0 rounded-full px-4 py-1.5 text-sm ${cat === c ? "bg-sky-500 text-black" : "bg-white/10"}`}>
               {CATEGORY_LABEL[c]}
@@ -98,10 +106,54 @@ export default function ShopScreen() {
           ))}
         </nav>
 
+        {cat === "machine" && (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {LINEUP.map((m) => {
+              const owned = profile.machinesOwned.includes(m.id);
+              const selected = profile.machineId === m.id;
+              const b = benches[m.id];
+              return (
+                <div key={m.id} className={`overflow-hidden rounded-2xl border bg-white/[0.03] ${selected ? "border-emerald-400/60" : "border-white/10"}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={machineThumbnail(m.id)} alt={m.name} className="h-32 w-full object-cover" loading="lazy" />
+                  <div className="p-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-semibold">{m.name}</div>
+                        <div className="text-xs text-zinc-400">{m.tagline}</div>
+                      </div>
+                      {selected ? (
+                        <span className="shrink-0 rounded-lg bg-emerald-500/20 px-3 py-1.5 text-xs text-emerald-200">使用中</span>
+                      ) : owned ? (
+                        <button onClick={() => say(selectMachine(m.id), `${m.name} に乗り換えました`)} className="shrink-0 rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-semibold text-black">
+                          使う
+                        </button>
+                      ) : (
+                        <button onClick={() => say(buyMachine(m.id), `${m.name} を購入しました`)} disabled={profile.wallet.coins < m.price} className="shrink-0 rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-semibold text-black disabled:opacity-40">
+                          🪙 {m.price.toLocaleString()}
+                        </button>
+                      )}
+                    </div>
+                    {b && (
+                      <div className="mt-2 flex flex-wrap gap-x-3 text-[11px] text-zinc-400">
+                        <span>最高速 {(b.topSpeed * 3.6).toFixed(1)}km/h</span>
+                        <span>ラップ {b.bestLapS ? `${b.bestLapS.toFixed(2)}秒` : "完走できず"}</span>
+                        <span>電池 {Math.round(b.batteryMinutes)}分</span>
+                        <span>{Math.round(b.massG)}g</span>
+                        {b.cornerRisk > 1 && <span className="text-rose-300">コーナーで飛び出す</span>}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
         <div className="flex flex-col gap-2">
-          {PARTS.filter((p) => p.category === cat).map((p) => {
+          {cat !== "machine" && PARTS.filter((p) => p.category === cat).map((p) => {
             const owned = (profile.parts.owned[p.id] ?? 0) > 0;
-            const equipped = profile.parts.equipped[cat] === p.id;
+            const equipped = profile.parts.equipped[p.category] === p.id;
             const b = benches[p.id];
             return (
               <div key={p.id} className={`rounded-2xl border bg-white/[0.03] p-3 ${RARITY_STYLE[p.rarity]}`}>

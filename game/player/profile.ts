@@ -8,7 +8,7 @@ import { stepBattery } from "../physics/powertrain";
 import { STARTER_PARTS } from "../parts/catalog";
 import type { Equipped } from "../parts/build";
 
-export const PROFILE_VERSION = 2;
+export const PROFILE_VERSION = 3;
 
 export interface SessionRecord {
   id: string;
@@ -43,6 +43,7 @@ export interface Profile {
   inventory: Record<string, number>;
   history: SessionRecord[];
   parts: { owned: Record<string, number>; equipped: Equipped };
+  machinesOwned: string[];
   /** Seed counter for reward boxes (deterministic, server-reproducible) */
   rngCounter: number;
 }
@@ -64,6 +65,7 @@ export function newProfile(): Profile {
     history: [],
     parts: { owned: Object.fromEntries(Object.values(STARTER_PARTS).map((id) => [id, 1])), equipped: { ...STARTER_PARTS } },
     rngCounter: Math.floor(Math.random() * 2 ** 31),
+    machinesOwned: ["machine-001"],
   };
 }
 
@@ -75,6 +77,7 @@ export function migrateProfile(p: Partial<Profile>): Profile {
     ...p,
     parts: { owned: { ...base.parts.owned, ...(p.parts?.owned ?? {}) }, equipped: { ...base.parts.equipped, ...(p.parts?.equipped ?? {}) } },
     rngCounter: p.rngCounter ?? base.rngCounter,
+    machinesOwned: Array.from(new Set([...(p.machinesOwned ?? []), "machine-001", p.machineId ?? "machine-001"])),
     version: PROFILE_VERSION,
   };
 }

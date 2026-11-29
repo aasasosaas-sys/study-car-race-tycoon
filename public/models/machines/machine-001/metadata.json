@@ -13,17 +13,17 @@
     "lod0": {
       "file": "machine-lod0.glb",
       "triangles": 86402,
-      "bytes": 3334216
+      "bytes": 3329320
     },
     "lod1": {
       "file": "machine-lod1.glb",
       "triangles": 22400,
-      "bytes": 1026588
+      "bytes": 1030792
     },
     "lod2": {
       "file": "machine-lod2.glb",
       "triangles": 6128,
-      "bytes": 427956
+      "bytes": 428308
     }
   },
   "parts": [
@@ -518,7 +518,8 @@
     "roller_axis": "Z (glTF: Y)"
   },
   "paintable_materials": [
-    "paint_metallic_blue"
+    "paint_main",
+    "paint_secondary"
   ],
   "source": {
     "blend": "assets/source/blender/machine-001.blend",
@@ -533,5 +534,5 @@
   },
   "license": "Original procedural model created in this project. Concept images generated with OpenAI image generation (ChatGPT subscription).",
   "validation": "OK",
-  "build_seconds": 25.8
+  "build_seconds": 23.3
 }

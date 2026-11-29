@@ -2,6 +2,7 @@
 import { BOX_LABEL, openBox, type BoxId, type BoxReward } from "../economy/boxes";
 import { FACILITIES, getPart } from "../parts/catalog";
 import type { Profile } from "../player/profile";
+import { LINEUP } from "../machines/lineup";
 
 export type ShopResult = { ok: true; profile: Profile } | { ok: false; error: string };
 
@@ -63,4 +64,17 @@ export function openInventoryBox(p: Profile, box: BoxId): OpenResult {
     label,
     profile: { ...p, wallet, parts: { ...p.parts, owned }, inventory: { ...p.inventory, [box]: (p.inventory[box] ?? 0) - 1 }, rngCounter: (p.rngCounter + 1) >>> 0 },
   };
+}
+
+export function buyMachine(p: Profile, id: string): ShopResult {
+  const m = LINEUP.find((x) => x.id === id);
+  if (!m) return { ok: false, error: "存在しないマシンです" };
+  if (p.machinesOwned.includes(id)) return { ok: false, error: "すでに持っています" };
+  if (p.wallet.coins < m.price) return { ok: false, error: "コインが足りません" };
+  return { ok: true, profile: { ...p, wallet: { ...p.wallet, coins: p.wallet.coins - m.price }, machinesOwned: [...p.machinesOwned, id] } };
+}
+
+export function selectMachine(p: Profile, id: string): ShopResult {
+  if (!p.machinesOwned.includes(id)) return { ok: false, error: "持っていないマシンです" };
+  return { ok: true, profile: { ...p, machineId: id } };
 }
