@@ -201,6 +201,12 @@ docs/         ドキュメント
   - 出力: `public/models/machines/machine-001/machine-lod{0,1,2}.glb`（81,792 / 15,964 / 4,002 三角形）、`metadata.json`、`thumbnail.webp`、`assets/source/blender/machine-001.blend`、`assets/reviews/machine-001/after-*.png`
   - 階層: `Machine_001` 直下に Body, Aero_Parts, Chassis, Motor, Gearbox, Battery_Left/Right, Wheel_*/Tire_*（FL/FR/RL/RR）, Roller_*（子に _lower/_upper が回転、_mount は固定）, Front/Rear_Bumper, Rear_Wing, Fasteners。パーツの情報は glTF extras と metadata.json に入れている
   - レビュー用カメラは `clip_start=0.002` が必須（初期値 0.1m だと接写で部品が切れる）
+- Web 組み込み（2026-11-30）: `/garage`（`app/garage/page.tsx` → `components/garage/GarageClient.tsx`（dynamic ssr:false）→ `GarageViewer.tsx`）、カタログは `three/machines/catalog.ts`
+  - useGLTF で LOD0/1/2 と改善前（`machine_001_sport/machine.glb`）を切り替え、OrbitControls、タップでパーツ選択（metadata.json の情報を表示）、塗装変更（`paint_metallic_blue` を差し替え）、タイヤ・ローラーの回転、Body/Aero/Wing/ネジの表示・非表示、Lightformer の環境光、ContactShadows、AgX、PerformanceMonitor で品質を下げる、読み込み表示、エラーの境界、マテリアルの解放
+  - drei の `<Html>` を Suspense の fallback に使うと、React 19 の dev で removeChild 例外が出る → 読み込み表示は Canvas の外の DOM にする
+  - PC で確認: Chrome＋RTX 4060 Ti、LOD0 で 174fps、135 draw。スマホは **PC のウィンドウを 390×844 にして見ただけで、実機では未確認**
+  - Node: PC はポータブル版 `tools/node`（v26.13.1、gitignore 済み）。使うときは `$env:PATH = "<repo>\tools\node;$env:PATH"`
+  - 既存の型エラー: `game/study/timer.ts:166`（比較の型が重ならない）※今回の変更とは関係ない
 - 残っている作業: ボディ造形はコンセプトとの差がまだ大きい（ブレード状のフェンダー・何層にも重なった面構成が足りない）、デカール、Three.js 組み込み（PC に Node なし）、スマホ確認、テクスチャ圧縮
 
 ### 未確定・保留
