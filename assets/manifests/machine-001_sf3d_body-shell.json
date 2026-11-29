@@ -1,0 +1,13 @@
+{
+  "file": "assets/source/raw-3d/machine-001/sf3d/0/mesh.glb (not committed; raw-3d is gitignored)",
+  "kind": "raw-3d",
+  "status": "rejected-quality",
+  "source_image": "assets/source/concepts/machine-001/body-shell.png",
+  "generated_at": "2026-11-30",
+  "tool": "Stable Fast 3D @ff21fc4 local, RTX 4060 Ti 8GB",
+  "command": "python run.py <body-shell.png> --output-dir <dir> --device cuda --texture-resolution 1024 --batch_size 1",
+  "selftest": "Official demo_files/examples/chair1.png generated successfully before this run (assets/source/raw-3d/sf3d-selftest).",
+  "mesh": { "vertices_after_remesh": 11200, "triangles": 22404 },
+  "measurements": { "inference_seconds": 2.8, "total_seconds": 26.1, "torch_peak_memory_mb": 6173, "vram_idle_before_mib": 576 },
+  "quality": "Melted blob: thin blades, intakes, canopy and openings are lost; asymmetric; textured noise. Not usable even as a detailed base. Body is rebuilt procedurally in Blender (chapter 37 STEP 6 fallback)."
+}

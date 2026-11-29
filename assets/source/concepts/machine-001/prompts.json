@@ -1,0 +1,15 @@
+{
+  "machine": "machine-001",
+  "generated_at": "2026-11-30",
+  "tool": "Codex CLI 0.172.0 codex exec + $imagegen (built-in image_gen, ChatGPT login, no API key)",
+  "license": "Generated with OpenAI image generation under the user's ChatGPT subscription; usage subject to OpenAI terms",
+  "images": {
+    "hero.png": "Chapter 37 full-machine prompt verbatim (premium futuristic Mini 4WD racing machine ... Original design without existing manufacturer logos.) + front three-quarter view from slightly above, neutral dark studio background, master design reference. No text/logos/watermark.",
+    "front.png": "Attached hero.png as reference; same machine, exact front orthographic-style view, dark studio background.",
+    "side.png": "Attached hero.png as reference; same machine, exact left side orthographic-style view.",
+    "rear-quarter.png": "Attached hero.png as reference; same machine, rear three-quarter view from slightly above.",
+    "top.png": "Attached hero.png as reference; same machine, straight top-down view, nose pointing right.",
+    "body-shell.png": "Attached hero.png as reference; Chapter 37 body-shell prompt verbatim (isolated detachable aerodynamic body shell ... used as input for an image-to-3D reconstruction model), plain white background."
+  },
+  "notes": "Codex reported front/side views retain some camera elevation and a small triangular nose badge (generic, no brand) remains in several views."
+}
