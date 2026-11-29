@@ -191,6 +191,18 @@ docs/         ドキュメント
   - **仮モデル**: 形・色は良好だが、インテーク・パネルライン・ライト等のディテールは未実装
 - JSON は PowerShell 5.1 の `Set-Content -Encoding utf8` だと BOM が付く → スクリプト側は `utf-8-sig` で読む
 
+### 第37章 高品質マシン再設計（2026-11-30〜、仕様要約 `docs/spec/37-hq-machine-redesign.md`）
+- 改善前: `assets/reviews/machine-001/before.png`（スポーツ版プロトタイプ）
+- コンセプト6枚: `assets/source/concepts/machine-001/`（hero/front/side/rear-quarter/top/body-shell、`prompts.json`）
+- SF3D: 公式サンプル OK、body-shell → 溶けた形で不採用（`assets/manifests/machine-001_sf3d_body-shell.json`）
+- HQ パイプライン（Blender 5.3）:
+  - `scripts/blender/build_machine_hq.py -- assets/source/blender/specs/machine-001.json [--render] [--no-lod]`
+  - `mlib.py`（共通処理・旋盤・ブーリアン・box UV・PBR・numpy でテクスチャ生成）、`parts_hq.py`（ホイール/タイヤ/ローラー/シャーシ/バンパー/翼型ウイング/モーター/ギア/電池/ネジ）、`body_hq.py`（ロフトした骨組み＋クリース＋Subsurf、ホイールアーチ、吸気口、泡形キャノピー、エアロ）、`render_studio.py`（スタジオ/ガレージ風のレビュー画像）
+  - 出力: `public/models/machines/machine-001/machine-lod{0,1,2}.glb`（81,792 / 15,964 / 4,002 三角形）、`metadata.json`、`thumbnail.webp`、`assets/source/blender/machine-001.blend`、`assets/reviews/machine-001/after-*.png`
+  - 階層: `Machine_001` 直下に Body, Aero_Parts, Chassis, Motor, Gearbox, Battery_Left/Right, Wheel_*/Tire_*（FL/FR/RL/RR）, Roller_*（子に _lower/_upper が回転、_mount は固定）, Front/Rear_Bumper, Rear_Wing, Fasteners。パーツの情報は glTF extras と metadata.json に入れている
+  - レビュー用カメラは `clip_start=0.002` が必須（初期値 0.1m だと接写で部品が切れる）
+- 残っている作業: ボディ造形はコンセプトとの差がまだ大きい（ブレード状のフェンダー・何層にも重なった面構成が足りない）、デカール、Three.js 組み込み（PC に Node なし）、スマホ確認、テクスチャ圧縮
+
 ### 未確定・保留
 - 3D 生成ツールの選定（無料手段優先。Meshy 等は有料クレジットの可能性があり、許可が必要）
 - 3D マシンは高品質モデルができるまで「仮モデル」と明記して使う
