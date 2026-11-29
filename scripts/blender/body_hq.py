@@ -32,6 +32,81 @@ def half_profile(st, zb):
     ]
 
 
+BLADE_SECTION = [(-0.5, 0.0), (-0.25, 0.7), (0.25, 1.0), (0.5, 0.15), (0.25, -0.25), (-0.25, -0.25)]
+
+
+def build_blade(spec_b, M, body=None, side=1):
+    """Thin tapered panel lofted along a path. With "snap", each point is projected onto
+    the body surface (ray cast from above) and oriented to the local surface normal, so
+    the blade reads as a layered panel sitting on the bodywork."""
+    pts = spec_b["points"]
+    widths = spec_b["widths"]
+    thick = spec_b.get("thick", 0.0014)
+    lift = spec_b.get("lift", 0.0003)
+    rolls = spec_b.get("roll_deg", [0.0] * len(pts))
+    frames = []
+    bvh = None
+    if spec_b.get("snap") and body is not None:
+        from mathutils.bvhtree import BVHTree
+        bvh = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
+    for i, p in enumerate(pts):
+        if spec_b.get("snap") and body is not None:
+            x, y = p[0], side * p[1]
+            ok = False
+            for k in range(12):  # body tips shrink under subdivision: step inward until we hit
+                xx = x - math.copysign(0.0005 * k, x) if abs(x) > 0.06 else x
+                yy = y - math.copysign(0.0005 * k, y) if k and abs(x) <= 0.06 else y
+                loc, nrm, _, _ = bvh.ray_cast(Vector((xx, yy, 0.2)), Vector((0, 0, -1)))
+                ok = loc is not None
+                if ok:
+                    break
+            if not ok:
+                bb = [body.matrix_world @ Vector(v) for v in body.bound_box]
+                raise RuntimeError(f"blade {spec_b.get('name')} point {i} ({x:.4f},{y:.4f}) missed the body; body verts={len(body.data.vertices)} loc={tuple(body.location)} bbox_min={min(v.x for v in bb):.4f},{min(v.y for v in bb):.4f},{min(v.z for v in bb):.4f} max={max(v.x for v in bb):.4f},{max(v.y for v in bb):.4f},{max(v.z for v in bb):.4f}")
+            pos = loc + nrm * lift
+            up = nrm.normalized()
+        else:
+            pos = Vector((p[0], side * p[1], p[2]))
+            if "radial_center" in spec_b:  # e.g. wheel-arch lips: up = away from the axle
+                cx, cz = spec_b["radial_center"]
+                up = Vector((pos.x - cx, 0.0, pos.z - cz)).normalized()
+            else:
+                up = Vector((0, 0, 1))
+        frames.append([pos, up])
+    rings = []
+    bm = bmesh.new()
+    n = len(frames)
+    for i, (pos, up) in enumerate(frames):
+        a = frames[max(i - 1, 0)][0]
+        b = frames[min(i + 1, n - 1)][0]
+        t = (b - a).normalized()
+        up = (up - t * up.dot(t)).normalized()
+        s = up.cross(t).normalized() * side  # outward direction (mirrored per side)
+        roll = math.radians(rolls[i])
+        s, up = (s * math.cos(roll) + up * math.sin(roll)), (up * math.cos(roll) - s * math.sin(roll))
+        w = widths[i]
+        ring = []
+        for (u, v) in BLADE_SECTION:
+            co = pos + s * (u * w) + up * (v * thick)
+            ring.append(bm.verts.new(co))
+        rings.append(ring)
+    m = len(BLADE_SECTION)
+    for i in range(n - 1):
+        for j in range(m):
+            k = (j + 1) % m
+            bm.faces.new((rings[i][j], rings[i][k], rings[i + 1][k], rings[i + 1][j]))
+    bm.faces.new(rings[0])
+    bm.faces.new(rings[-1][::-1])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = L.mesh_obj(spec_b.get("name", "blade"), bm, M[spec_b.get("material", "paint")])
+    sub = o.modifiers.new("sub", "SUBSURF")
+    sub.levels = 1
+    L.apply_modifiers(o)
+    L.box_uv(o, 0.012)
+    L.smooth_by_angle(o, 40)
+    return o
+
+
 def band_of(i, n_half):
     return i if i < n_half - 1 else (2 * (n_half - 1) - 1 - i)
 
@@ -126,6 +201,12 @@ def build_body(spec, std, M):
     L.box_uv(body, 0.012)
     L.smooth_by_angle(body, b.get("sharp_angle_deg", 38))
     parts = [body]
+
+    # ---------------------------------------------------------------- layered blades
+    for bl in b.get("blades", []):
+        for s in ((1, -1) if bl.get("mirror_y") else (1,)):
+            o = build_blade(bl, M, body=body, side=s)
+            parts.append(o)
 
     # ---------------------------------------------------------------- canopy bubble
     cp = b["canopy"]

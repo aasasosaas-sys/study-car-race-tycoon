@@ -359,12 +359,33 @@ def pbr(name, color, metallic=0.0, roughness=0.5, coat=0.0, coat_rough=0.03, bas
     return mat
 
 
+def honeycomb_textures(size=512, cells=12):
+    """Hexagonal grille: dark base with bright cell walls + matching normal map."""
+    y, x = np.mgrid[0:size, 0:size].astype(np.float32)
+    s = size / cells
+    # axial hex grid distance
+    q = (x * math.sqrt(3) / 3 - y / 3) / (s / 2)
+    r = (y * 2 / 3) / (s / 2)
+    cx, cz = q, r
+    cy = -cx - cz
+    rx, ry, rz = np.round(cx), np.round(cy), np.round(cz)
+    dx, dy, dz = np.abs(rx - cx), np.abs(ry - cy), np.abs(rz - cz)
+    d = np.maximum(np.maximum(dx, dy), dz)  # 0 at cell center, ~0.5 at wall
+    wall = np.clip((d - 0.36) / 0.14, 0, 1)
+    height = 1.0 - wall
+    base_v = 0.012 + 0.09 * wall
+    base = np.stack([base_v, base_v * 1.02, base_v * 1.08], -1)
+    return _save_image("grille_honeycomb_base", base), _save_image("grille_honeycomb_normal", _height_to_normal(height, 4.0), True)
+
+
 def build_materials(paint_color=(0.006, 0.035, 0.30)):
     cb, cn = carbon_textures()
     flake = flake_normal()
     rub = rubber_normal()
     mach = machined_normal()
+    hb, hn = honeycomb_textures()
     return {
+        "grille": pbr("grille_honeycomb", (0.03, 0.03, 0.035), metallic=0.6, roughness=0.45, base_tex=hb, normal_tex=hn, normal_strength=0.8),
         "paint": pbr("paint_metallic_blue", paint_color, metallic=0.85, roughness=0.34, coat=1.0, coat_rough=0.02, normal_tex=flake, normal_strength=0.12),
         "carbon": pbr("carbon_fiber", (0.05, 0.05, 0.055), metallic=0.25, roughness=0.32, coat=1.0, coat_rough=0.03, base_tex=cb, normal_tex=cn, normal_strength=0.35),
         "alu": pbr("aluminum_machined", (0.91, 0.92, 0.93), metallic=1.0, roughness=0.24, normal_tex=mach, normal_strength=0.15),
@@ -374,7 +395,7 @@ def build_materials(paint_color=(0.006, 0.035, 0.30)):
         "abs": pbr("abs_black", (0.022, 0.023, 0.026), metallic=0.0, roughness=0.5),
         "satin": pbr("satin_black_metal", (0.03, 0.031, 0.034), metallic=0.7, roughness=0.42),
         "glass": pbr("canopy_smoke", (0.006, 0.008, 0.012), metallic=0.0, roughness=0.03, coat=1.0, coat_rough=0.0),
-        "led": pbr("led_white_blue", (0.7, 0.85, 1.0), roughness=0.2, emission=(0.55, 0.8, 1.0), emission_strength=12.0),
+        "led": pbr("led_white_blue", (0.7, 0.85, 1.0), roughness=0.2, emission=(0.55, 0.8, 1.0), emission_strength=5.0),
         "brass": pbr("brass", (0.82, 0.62, 0.3), metallic=1.0, roughness=0.3),
         "gear": pbr("gear_pom_white", (0.86, 0.85, 0.8), roughness=0.45),
         "motor": pbr("motor_can_steel", (0.68, 0.69, 0.71), metallic=1.0, roughness=0.33),
