@@ -115,7 +115,9 @@ function pomodoroRun(events: StudyEvent[], cfg: PomodoroConfig, now: number): Po
   };
 
   // フェーズ状態
-  let phase: "study" | "break" | "waiting" = "study"; // waiting = 休憩終了後の手動再開待ち（休憩扱い）
+  // waiting = 休憩終了後の手動再開待ち（休憩扱い）。
+  // advance() 内の再代入を TS の制御フロー解析が追えないため、初期値で "study" に絞り込まれないよう as で宣言型に揃える。
+  let phase = "study" as "study" | "break" | "waiting";
   let phaseStart = events[0].at;
   let studyInPhase = 0; // 現在の勉強フェーズで消化した勉強時間（手動休憩で中断しても持ち越す）
   let manualPaused = false;
