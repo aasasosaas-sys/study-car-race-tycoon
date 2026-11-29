@@ -8,6 +8,10 @@
  *
  * Fixed time step (SIM_DT) → the same input always yields the same result, so the server
  * can recompute and verify a client's race instead of trusting it.
+ *
+ * `createSimulator` can be advanced incrementally (live view, frame by frame); the batch
+ * `simulate()` feeds whole intervals and is the authoritative result. Feeding the same
+ * intervals in different chunk sizes gives nearly (not bit-exactly) the same state.
  */
 import type { Interval } from "../study/timer";
 import { compileCourse, segmentAt, type Course } from "../circuits/course";
@@ -32,14 +36,19 @@ export interface Facilities {
   autoPitCharger: boolean;
 }
 
-export interface SimInput {
+export interface SimSetup {
   machine: MachineSpec;
   course: Course;
-  intervals: Interval[];
   battery: BatteryState;
   facilities: Facilities;
   /** Motor temperature at the start [°C] */
   motorTempC?: number;
+  /** Record 1 Hz telemetry samples (batch results); live views can turn this off */
+  recordSamples?: boolean;
+}
+
+export interface SimInput extends SimSetup {
+  intervals: Interval[];
 }
 
 export interface SimSample {
@@ -73,6 +82,23 @@ export interface SimResult {
   samples: SimSample[];
 }
 
+/** Live state for rendering. */
+export interface SimState {
+  clock: number;
+  mode: SimMode;
+  lap: number;
+  s: number;
+  v: number;
+  soc: number;
+  tempC: number;
+  current: number;
+  distanceM: number;
+  bestLapS: number | null;
+  lastLapS: number | null;
+  courseOuts: number;
+  pitStops: number;
+}
+
 /** Maximum corner speed before the machine flies off the wall-guided course. */
 export function cornerSpeedLimit(m: MachineSpec, radius: number): number {
   if (!isFinite(radius)) return Infinity;
@@ -80,15 +106,25 @@ export function cornerSpeedLimit(m: MachineSpec, radius: number): number {
   return Math.sqrt(aLim * radius);
 }
 
-export function simulate(input: SimInput): SimResult {
-  const m = input.machine;
-  const cc = compileCourse(input.course);
+export interface Simulator {
+  /** Feed time of one kind [startMs, endMs). The first call fixes t0. */
+  advance(kind: Interval["kind"], startMs: number, endMs: number): void;
+  state(): SimState;
+  result(): SimResult;
+  /** End of the last fed time [ms] (null before the first call) */
+  fedUntil(): number | null;
+}
+
+export function createSimulator(setup: SimSetup): Simulator {
+  const m = setup.machine;
+  const cc = compileCourse(setup.course);
   const mass = totalMass(m);
   const G = m.gearRatio;
   const r = m.tireRadius;
+  const record = setup.recordSamples ?? true;
 
-  let battery: BatteryState = { ...input.battery };
-  let temp = input.motorTempC ?? AMBIENT_C;
+  let battery: BatteryState = { ...setup.battery };
+  let temp = setup.motorTempC ?? AMBIENT_C;
   let v = 0;
   let s = 0;
   let lap = 0;
@@ -108,11 +144,13 @@ export function simulate(input: SimInput): SimResult {
   let mode: SimMode = "run";
 
   const samples: SimSample[] = [];
-  const t0 = input.intervals.length ? input.intervals[0].start : 0;
+  let t0: number | null = null;
+  let fed: number | null = null;
   let nextSample = 0;
-  let clock = 0; // seconds since t0 (advances through gaps between intervals too)
+  let clock = 0; // seconds since t0 (advances through gaps too)
 
   const sample = () => {
+    if (!record) return;
     while (clock + 1e-9 >= nextSample) {
       samples.push({ t: nextSample, mode, lap, s, v, soc: battery.soc, tempC: temp, current });
       nextSample += SAMPLE_INTERVAL_S;
@@ -124,112 +162,148 @@ export function simulate(input: SimInput): SimResult {
     return battery.soc <= 0 || out.terminalVoltage < m.battery.cutoffVoltage || packOcv(m.battery, battery) < m.battery.cutoffVoltage;
   };
 
-  for (const iv of input.intervals) {
-    const ivStart = (iv.start - t0) / 1000;
-    if (ivStart > clock) {
-      // gap between intervals (session ended and restarted): machine parked, motor cools
-      temp = stepMotorTemp(m.motor, temp, 0, ivStart - clock);
-      clock = ivStart;
+  const step = (kind: Interval["kind"], dt: number) => {
+    if (kind === "break") {
+      mode = "break-charge";
       v = 0;
-    }
-    const duration = (iv.end - iv.start) / 1000;
-    const steps = Math.floor(duration / SIM_DT);
-    const rem = duration - steps * SIM_DT;
-    for (let k = 0; k <= steps; k++) {
-      const dt = k < steps ? SIM_DT : rem;
-      if (dt <= 0) continue;
-
-      if (iv.kind === "break") {
-        mode = "break-charge";
-        v = 0;
-        current = battery.soc < 1 ? -BASIC_CHARGER_AMPS : 0;
+      current = battery.soc < 1 ? -BASIC_CHARGER_AMPS : 0;
+      battery = stepBattery(m.battery, battery, current, dt);
+      temp = stepMotorTemp(m.motor, temp, 0, dt);
+      inPit = false;
+      lapStartT = null; // a lap interrupted by a break is not timed
+    } else if (penalty > 0) {
+      mode = "course-out";
+      penalty -= dt;
+      v = 0;
+      current = 0;
+      temp = stepMotorTemp(m.motor, temp, 0, dt);
+    } else if (inPit || flat()) {
+      v = 0;
+      if (setup.facilities.autoPitCharger) {
+        if (!inPit) pitStops++;
+        inPit = true;
+        mode = "pit-charge";
+        current = -AUTO_PIT_CHARGER_AMPS;
         battery = stepBattery(m.battery, battery, current, dt);
-        temp = stepMotorTemp(m.motor, temp, 0, dt);
-        inPit = false;
-        lapStartT = null; // a lap interrupted by a break is not timed
-      } else if (penalty > 0) {
-        mode = "course-out";
-        penalty -= dt;
-        v = 0;
-        current = 0;
-        temp = stepMotorTemp(m.motor, temp, 0, dt);
-      } else if (inPit || flat()) {
-        v = 0;
-        if (input.facilities.autoPitCharger) {
-          if (!inPit) pitStops++;
-          inPit = true;
-          mode = "pit-charge";
-          current = -AUTO_PIT_CHARGER_AMPS;
-          battery = stepBattery(m.battery, battery, current, dt);
-          if (battery.soc >= PIT_EXIT_SOC) inPit = false;
-        } else {
-          mode = "stopped-empty";
-          current = 0;
-        }
-        temp = stepMotorTemp(m.motor, temp, 0, dt);
-        lapStartT = null;
+        if (battery.soc >= PIT_EXIT_SOC) inPit = false;
       } else {
-        mode = "run";
-        const omega = (v * G) / r;
-        const out = motorOutput(m.motor, m.battery, battery, omega, temp);
-        current = out.current;
-        const seg = cc.segments[(segHint = segmentAt(cc, s, segHint))];
-        const drive = (out.torque * G * m.drivetrainEfficiency) / r;
-        const normal = mass * GRAVITY * Math.cos(seg.grade);
-        let resist =
-          m.rollingResistance * normal +
-          mass * GRAVITY * Math.sin(seg.grade) +
-          0.5 * AIR_DENSITY * m.dragArea * v * v +
-          m.bearingLoss * v;
-        if (isFinite(seg.radius)) resist += m.rollerFriction * ((mass * v * v) / seg.radius);
-        v = Math.max(0, v + ((drive - resist) / mass) * dt);
-        maxSpeed = Math.max(maxSpeed, v);
-        const ds = v * dt;
-        s += ds;
-        distance += ds;
-        runTime += dt;
-        if (lapStartT === null) lapStartT = clock;
-        if (s >= cc.lapLength) {
-          s -= cc.lapLength;
-          lap++;
-          segHint = 0;
-          const lapT = clock + dt - (lapStartT ?? clock);
-          if (lapStartT !== null) {
-            lastLap = lapT;
-            bestLap = bestLap === null ? lapT : Math.min(bestLap, lapT);
-          }
-          lapStartT = clock + dt;
-        }
-        if (v > cornerSpeedLimit(m, seg.radius)) {
-          courseOuts++;
-          penalty = COURSE_OUT_PENALTY_S;
-          v = 0;
-          lapStartT = null;
-        }
-        battery = stepBattery(m.battery, battery, current, dt);
-        temp = stepMotorTemp(m.motor, temp, out.copperLossW, dt);
-        tempMax = Math.max(tempMax, temp);
+        mode = "stopped-empty";
+        current = 0;
       }
-      clock += dt;
-      sample();
+      temp = stepMotorTemp(m.motor, temp, 0, dt);
+      lapStartT = null;
+    } else {
+      mode = "run";
+      const omega = (v * G) / r;
+      const out = motorOutput(m.motor, m.battery, battery, omega, temp);
+      current = out.current;
+      const seg = cc.segments[(segHint = segmentAt(cc, s, segHint))];
+      const drive = (out.torque * G * m.drivetrainEfficiency) / r;
+      const normal = mass * GRAVITY * Math.cos(seg.grade);
+      let resist =
+        m.rollingResistance * normal + mass * GRAVITY * Math.sin(seg.grade) + 0.5 * AIR_DENSITY * m.dragArea * v * v + m.bearingLoss * v;
+      if (isFinite(seg.radius)) resist += m.rollerFriction * ((mass * v * v) / seg.radius);
+      v = Math.max(0, v + ((drive - resist) / mass) * dt);
+      maxSpeed = Math.max(maxSpeed, v);
+      const ds = v * dt;
+      s += ds;
+      distance += ds;
+      runTime += dt;
+      if (lapStartT === null) lapStartT = clock;
+      if (s >= cc.lapLength) {
+        s -= cc.lapLength;
+        lap++;
+        segHint = 0;
+        const lapT = clock + dt - lapStartT;
+        lastLap = lapT;
+        bestLap = bestLap === null ? lapT : Math.min(bestLap, lapT);
+        lapStartT = clock + dt;
+      }
+      if (v > cornerSpeedLimit(m, seg.radius)) {
+        courseOuts++;
+        penalty = COURSE_OUT_PENALTY_S;
+        v = 0;
+        lapStartT = null;
+      }
+      battery = stepBattery(m.battery, battery, current, dt);
+      temp = stepMotorTemp(m.motor, temp, out.copperLossW, dt);
+      tempMax = Math.max(tempMax, temp);
     }
-  }
+    clock += dt;
+    sample();
+  };
 
   return {
-    simVersion: SIM_VERSION,
-    courseId: cc.id,
-    lapLength: cc.lapLength,
-    distanceM: distance,
-    laps: lap,
-    bestLapS: bestLap,
-    lastLapS: lastLap,
-    maxSpeed,
-    avgRunSpeed: runTime > 0 ? distance / runTime : 0,
-    runTimeS: runTime,
-    courseOuts,
-    pitStops,
-    motorTempMaxC: tempMax,
-    battery,
-    samples,
+    advance(kind, startMs, endMs) {
+      if (endMs <= startMs) return;
+      if (t0 === null) t0 = startMs;
+      const ivStart = (startMs - t0) / 1000;
+      if (ivStart > clock + 1e-9) {
+        // gap (session paused across sessions): parked, motor cools
+        temp = stepMotorTemp(m.motor, temp, 0, ivStart - clock);
+        clock = ivStart;
+        v = 0;
+      }
+      const duration = (endMs - startMs) / 1000;
+      const steps = Math.floor(duration / SIM_DT);
+      for (let k = 0; k < steps; k++) step(kind, SIM_DT);
+      const rem = duration - steps * SIM_DT;
+      if (rem > 1e-9) step(kind, rem);
+      // snap accumulated float error to the exact interval end so sampling and later gaps stay aligned
+      clock = (endMs - t0) / 1000;
+      sample();
+      fed = endMs;
+    },
+    state: () => ({
+      clock,
+      mode,
+      lap,
+      s,
+      v,
+      soc: battery.soc,
+      tempC: temp,
+      current,
+      distanceM: distance,
+      bestLapS: bestLap,
+      lastLapS: lastLap,
+      courseOuts,
+      pitStops,
+    }),
+    result: () => ({
+      simVersion: SIM_VERSION,
+      courseId: cc.id,
+      lapLength: cc.lapLength,
+      distanceM: distance,
+      laps: lap,
+      bestLapS: bestLap,
+      lastLapS: lastLap,
+      maxSpeed,
+      avgRunSpeed: runTime > 0 ? distance / runTime : 0,
+      runTimeS: runTime,
+      courseOuts,
+      pitStops,
+      motorTempMaxC: tempMax,
+      battery,
+      samples,
+    }),
+    fedUntil: () => fed,
   };
+}
+
+export function simulate(input: SimInput): SimResult {
+  const sim = createSimulator(input);
+  for (const iv of input.intervals) sim.advance(iv.kind, iv.start, iv.end);
+  return sim.result();
+}
+
+/**
+ * Feed a live simulator with everything new since its last call. `intervals` must be the
+ * current full interval list of the session (the last one grows with time).
+ */
+export function feedLive(sim: Simulator, intervals: Interval[]): void {
+  const from = sim.fedUntil();
+  for (const iv of intervals) {
+    const start = from === null ? iv.start : Math.max(iv.start, from);
+    if (iv.end > start) sim.advance(iv.kind, start, iv.end);
+  }
 }
