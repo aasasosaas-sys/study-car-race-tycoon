@@ -1,0 +1,66 @@
+/** Shop / inventory actions on the profile (pure; return a new profile or an error message). */
+import { BOX_LABEL, openBox, type BoxId, type BoxReward } from "../economy/boxes";
+import { FACILITIES, getPart } from "../parts/catalog";
+import type { Profile } from "../player/profile";
+
+export type ShopResult = { ok: true; profile: Profile } | { ok: false; error: string };
+
+export function buyPart(p: Profile, partId: string): ShopResult {
+  const part = getPart(partId);
+  if (!part) return { ok: false, error: "存在しないパーツです" };
+  if ((p.parts.owned[partId] ?? 0) > 0) return { ok: false, error: "すでに持っています" };
+  if (p.wallet.coins < part.price) return { ok: false, error: "コインが足りません" };
+  return {
+    ok: true,
+    profile: { ...p, wallet: { ...p.wallet, coins: p.wallet.coins - part.price }, parts: { ...p.parts, owned: { ...p.parts.owned, [partId]: 1 } } },
+  };
+}
+
+export function equipPart(p: Profile, partId: string): ShopResult {
+  const part = getPart(partId);
+  if (!part) return { ok: false, error: "存在しないパーツです" };
+  if ((p.parts.owned[partId] ?? 0) <= 0) return { ok: false, error: "持っていないパーツです" };
+  return { ok: true, profile: { ...p, parts: { ...p.parts, equipped: { ...p.parts.equipped, [part.category]: partId } } } };
+}
+
+export function buyFacility(p: Profile, id: string): ShopResult {
+  const f = FACILITIES.find((x) => x.id === id);
+  if (!f) return { ok: false, error: "存在しない設備です" };
+  if (id === "auto-pit-charger" && p.facilities.autoPitCharger) return { ok: false, error: "設置済みです" };
+  if (p.wallet.coins < f.price) return { ok: false, error: "コインが足りません" };
+  return { ok: true, profile: { ...p, wallet: { ...p.wallet, coins: p.wallet.coins - f.price }, facilities: { ...p.facilities, autoPitCharger: true } } };
+}
+
+export type OpenResult = { ok: true; profile: Profile; reward: BoxReward; label: string } | { ok: false; error: string };
+
+export function openInventoryBox(p: Profile, box: BoxId): OpenResult {
+  if ((p.inventory[box] ?? 0) <= 0) return { ok: false, error: `${BOX_LABEL[box]}を持っていません` };
+  const reward = openBox(box, p.rngCounter, p.parts.owned);
+  const wallet = { ...p.wallet };
+  const owned = { ...p.parts.owned };
+  let label: string;
+  switch (reward.kind) {
+    case "coins":
+      wallet.coins += reward.amount;
+      label = `コイン +${reward.amount}`;
+      break;
+    case "research":
+      wallet.researchTenths += reward.tenths;
+      label = `研究ポイント +${(reward.tenths / 10).toFixed(1)}`;
+      break;
+    case "part":
+      owned[reward.partId] = 1;
+      label = `パーツ「${getPart(reward.partId)?.name}」`;
+      break;
+    case "duplicate":
+      wallet.coins += reward.coins;
+      label = `「${getPart(reward.partId)?.name}」（所持済み → コイン +${reward.coins}）`;
+      break;
+  }
+  return {
+    ok: true,
+    reward,
+    label,
+    profile: { ...p, wallet, parts: { ...p.parts, owned }, inventory: { ...p.inventory, [box]: (p.inventory[box] ?? 0) - 1 }, rngCounter: (p.rngCounter + 1) >>> 0 },
+  };
+}

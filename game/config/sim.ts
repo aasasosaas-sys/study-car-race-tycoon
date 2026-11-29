@@ -14,7 +14,7 @@ export const AIR_DENSITY = 1.2;
  * Wall-guided cornering factor (tuning): a_lim = g · K · (rollerSpan/2) / cgHeight.
  * Lower CG or wider roller span → faster corners.
  */
-export const CORNER_GRIP_FACTOR = 2.2;
+export const CORNER_GRIP_FACTOR = 1.8;
 
 /** Time lost when the machine flies off the course and is put back by a marshal [s] */
 export const COURSE_OUT_PENALTY_S = 3;

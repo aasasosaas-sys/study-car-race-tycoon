@@ -95,5 +95,7 @@ describe("cornering", () => {
     const r = simulate(base({ machine: rocket }));
     expect(r.courseOuts).toBeGreaterThan(0);
     expect(r.samples.some((s) => s.mode === "course-out")).toBe(true);
+    // partial laps after a course-out are never timed: a lap can't beat the physical minimum
+    if (r.bestLapS !== null) expect(r.bestLapS).toBeGreaterThan(r.lapLength / r.maxSpeed);
   });
 });

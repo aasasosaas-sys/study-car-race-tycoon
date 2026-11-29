@@ -5,8 +5,10 @@ import type { Wallet } from "../economy/rewards";
 import type { BatterySpec, BatteryState } from "../machines/types";
 import type { Facilities } from "../simulation/run";
 import { stepBattery } from "../physics/powertrain";
+import { STARTER_PARTS } from "../parts/catalog";
+import type { Equipped } from "../parts/build";
 
-export const PROFILE_VERSION = 1;
+export const PROFILE_VERSION = 2;
 
 export interface SessionRecord {
   id: string;
@@ -40,6 +42,9 @@ export interface Profile {
   facilities: Facilities;
   inventory: Record<string, number>;
   history: SessionRecord[];
+  parts: { owned: Record<string, number>; equipped: Equipped };
+  /** Seed counter for reward boxes (deterministic, server-reproducible) */
+  rngCounter: number;
 }
 
 export function newProfile(): Profile {
@@ -57,6 +62,20 @@ export function newProfile(): Profile {
     facilities: { autoPitCharger: false },
     inventory: {},
     history: [],
+    parts: { owned: Object.fromEntries(Object.values(STARTER_PARTS).map((id) => [id, 1])), equipped: { ...STARTER_PARTS } },
+    rngCounter: Math.floor(Math.random() * 2 ** 31),
+  };
+}
+
+/** Fill fields added in later versions (older saves keep their progress). */
+export function migrateProfile(p: Partial<Profile>): Profile {
+  const base = newProfile();
+  return {
+    ...base,
+    ...p,
+    parts: { owned: { ...base.parts.owned, ...(p.parts?.owned ?? {}) }, equipped: { ...base.parts.equipped, ...(p.parts?.equipped ?? {}) } },
+    rngCounter: p.rngCounter ?? base.rngCounter,
+    version: PROFILE_VERSION,
   };
 }
 

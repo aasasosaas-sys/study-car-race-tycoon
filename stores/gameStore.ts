@@ -7,8 +7,10 @@
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import { del, get, set } from "idb-keyval";
-import { getCourse, getMachine } from "@/game/catalog";
-import { newProfile, type Profile, type SessionRecord } from "@/game/player/profile";
+import { getCourse, machineFor } from "@/game/catalog";
+import { buyFacility, buyPart, equipPart, openInventoryBox, type ShopResult } from "@/game/shop/actions";
+import type { BoxId } from "@/game/economy/boxes";
+import { migrateProfile, newProfile, type Profile, type SessionRecord } from "@/game/player/profile";
 import { confirmSession } from "@/game/session/confirm";
 import { DEFAULT_POMODORO, type PomodoroConfig, type StudySessionLog, type TimerMode } from "@/game/study/timer";
 
@@ -37,6 +39,10 @@ interface GameState {
   resume: () => void;
   end: () => void;
   dismissOutcome: () => void;
+  buy: (partId: string) => string | null;
+  equip: (partId: string) => string | null;
+  buyFacility: (id: string) => string | null;
+  openBox: (box: BoxId) => { label?: string; error?: string };
 }
 
 function newId(): string {
@@ -47,9 +53,18 @@ function lastType(log: StudySessionLog | null) {
   return log?.events[log.events.length - 1]?.type;
 }
 
+// shop actions return an error message (or null on success); the profile is replaced only on success
+let applyShop: (r: ShopResult) => string | null = () => null;
+
 export const useGame = create<GameState>()(
   persist(
-    (setState, getState) => ({
+    (setState, getState) => {
+      applyShop = (r) => {
+        if (!r.ok) return r.error;
+        setState({ profile: r.profile });
+        return null;
+      };
+      return {
       hydrated: false,
       profile: newProfile(),
       active: null,
@@ -77,7 +92,7 @@ export const useGame = create<GameState>()(
         const { active, profile } = getState();
         if (!active) return;
         const now = Date.now();
-        const out = confirmSession({ profile, log: active, now, machine: getMachine(profile.machineId), course: getCourse(profile.courseId) });
+        const out = confirmSession({ profile, log: active, now, machine: machineFor(profile), course: getCourse(profile.courseId) });
         setState({
           profile: out.profile,
           active: null,
@@ -85,10 +100,25 @@ export const useGame = create<GameState>()(
         });
       },
       dismissOutcome: () => setState({ lastOutcome: null }),
-    }),
+      buy: (partId) => applyShop(buyPart(getState().profile, partId)),
+      // parts are locked while a session is running (the live race and the final result must use the same machine)
+      equip: (partId) => (getState().active ? "走行中はパーツを交換できません。勉強を終了してから交換してください" : applyShop(equipPart(getState().profile, partId))),
+      buyFacility: (id) => applyShop(buyFacility(getState().profile, id)),
+      openBox: (box) => {
+        const r = openInventoryBox(getState().profile, box);
+        if (!r.ok) return { error: r.error };
+        setState({ profile: r.profile });
+        return { label: r.label };
+      },
+      };
+    },
     {
       name: "study-race-tycoon",
-      version: 1,
+      version: 2,
+      migrate: (persisted) => {
+        const s = (persisted ?? {}) as { profile?: Partial<Profile> };
+        return { ...s, profile: migrateProfile(s.profile ?? {}) } as never;
+      },
       storage: createJSONStorage(() => idbStorage),
       partialize: (s) => ({ profile: s.profile, active: s.active, lastOutcome: s.lastOutcome }),
       onRehydrateStorage: () => () => {

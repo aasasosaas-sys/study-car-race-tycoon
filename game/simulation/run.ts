@@ -209,14 +209,18 @@ export function createSimulator(setup: SimSetup): Simulator {
       s += ds;
       distance += ds;
       runTime += dt;
-      if (lapStartT === null) lapStartT = clock;
+      // lap timing starts only at the start line (initial start) or a line crossing; laps interrupted by
+      // a course-out, pit stop or break stay untimed until the next crossing
+      if (lapStartT === null && s === 0 && lap === 0 && distance === 0) lapStartT = clock;
       if (s >= cc.lapLength) {
         s -= cc.lapLength;
         lap++;
         segHint = 0;
-        const lapT = clock + dt - lapStartT;
-        lastLap = lapT;
-        bestLap = bestLap === null ? lapT : Math.min(bestLap, lapT);
+        if (lapStartT !== null) {
+          const lapT = clock + dt - lapStartT;
+          lastLap = lapT;
+          bestLap = bestLap === null ? lapT : Math.min(bestLap, lapT);
+        }
         lapStartT = clock + dt;
       }
       if (v > cornerSpeedLimit(m, seg.radius)) {
