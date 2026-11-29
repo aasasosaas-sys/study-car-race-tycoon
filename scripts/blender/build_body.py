@@ -58,6 +58,9 @@ def make_material(name, cfg):
         "Coat Weight": cfg.get("coat", 0.0),
         "Coat Roughness": cfg.get("coat_roughness", 0.05),
     }
+    if "emission" in cfg:
+        values["Emission Color"] = tuple(cfg["emission"]) + (1.0,)
+        values["Emission Strength"] = cfg.get("emission_strength", 5.0)
     for key, val in values.items():
         if key in bsdf.inputs:
             bsdf.inputs[key].default_value = val
@@ -186,6 +189,8 @@ def boolean(target, cutter, op):
     mod.operation = op
     mod.solver = "EXACT"
     mod.object = cutter
+    if hasattr(mod, "material_mode"):
+        mod.material_mode = "TRANSFER"
     apply_all_modifiers(target)
     bpy.data.objects.remove(cutter, do_unlink=True)
 
@@ -217,7 +222,7 @@ if sp:
     parts.append(add_box("wing", sp["wing_center"], sp["wing_size"], rot=(0, tilt, 0), material=sp.get("material", "paint")))
     for side in (1, -1):
         c = sp["endplate_center"]
-        parts.append(add_box(f"endplate_{side}", (c[0], side * c[1], c[2]), sp["endplate_size"], material=sp.get("material", "paint")))
+        parts.append(add_box(f"endplate_{side}", (c[0], side * c[1], c[2]), sp["endplate_size"], material=sp.get("endplate_material", sp.get("material", "paint"))))
         s = sp["stay_center"]
         parts.append(add_box(f"stay_{side}", (s[0], side * s[1], s[2]), sp["stay_size"], material=sp.get("stay_material", "paint")))
     for p in parts:
@@ -233,14 +238,34 @@ if sp:
     bpy.context.view_layer.objects.active = body
     bpy.ops.object.join()
 
+# ---------------------------------------------------------------- extras (lights, intakes, fins, openings)
+for i, ex in enumerate(spec.get("extras", [])):
+    sides = (1, -1) if ex.get("mirror_y") else (1,)
+    for side in sides:
+        c = ex["center"]
+        rd = ex.get("rot_deg", [0, 0, 0])
+        rot = (math.radians(rd[0]) * side, math.radians(rd[1]), math.radians(rd[2]) * side)
+        o = add_box(f"extra_{i}_{side}", (c[0], side * c[1], c[2]), ex["size"], rot=rot, material=ex.get("material", "paint"))
+        if ex.get("bevel"):
+            m = o.modifiers.new("bevel", "BEVEL")
+            m.width = ex["bevel"]
+            m.segments = 2
+            apply_all_modifiers(o)
+        if ex.get("op", "union") == "difference":
+            boolean(body, o, "DIFFERENCE")
+        else:
+            bpy.ops.object.select_all(action="DESELECT")
+            o.select_set(True)
+            body.select_set(True)
+            bpy.context.view_layer.objects.active = body
+            bpy.ops.object.join()
+
 # ---------------------------------------------------------------- finishing
 bpy.ops.object.select_all(action="DESELECT")
 body.select_set(True)
 bpy.context.view_layer.objects.active = body
 
-# triangulate, then smooth shading with sharp character lines (edges above the angle threshold)
-tri = body.modifiers.new("tri", "TRIANGULATE")
-apply_all_modifiers(body)
+# smooth shading with sharp character lines (marked on quads/ngons first, then triangulate)
 sharp_angle = math.radians(spec.get("sharp_angle_deg", 22))
 bm = bmesh.new()
 bm.from_mesh(body.data)
@@ -255,6 +280,8 @@ for e in bm.edges:
 bm.to_mesh(body.data)
 bm.free()
 body.data.update()
+tri = body.modifiers.new("tri", "TRIANGULATE")
+apply_all_modifiers(body)
 
 # validation
 pts = [body.matrix_world @ v.co for v in body.data.vertices]

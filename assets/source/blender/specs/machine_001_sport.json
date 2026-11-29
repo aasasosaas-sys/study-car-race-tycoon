@@ -1,0 +1,26 @@
+{
+  "id": "machine_001_sport",
+  "standard": "assets/standards/chassis_standard.json",
+  "body_glb": "public/models/machines/machine_001_sport/body.glb",
+  "chassis": {
+    "front_plate_x": [0.048, 0.076],
+    "rear_plate_x": [-0.078, -0.050],
+    "plate_width": 0.090,
+    "plate_z": 0.0045,
+    "plate_thickness": 0.0015,
+    "roller_x": [0.071, -0.073],
+    "roller_y": 0.040,
+    "roller_radius": 0.0085
+  },
+  "motor": {
+    "x": -0.0297,
+    "z": 0.0202,
+    "radius": 0.0085,
+    "length": 0.024
+  },
+  "output": {
+    "glb": "public/models/machines/machine_001_sport/machine.glb",
+    "blend": "assets/source/blender/machine_001_sport.blend",
+    "preview_prefix": "assets/source/blender/previews/machine_001_sport"
+  }
+}
