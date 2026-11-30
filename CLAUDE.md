@@ -195,6 +195,17 @@ docs/         ドキュメント
   - 解放は累計勉強時間（`game/circuits/unlock.ts`）。画面は `/courses`（地図・特徴・今のマシンの予想ラップと飛び出し）。走行中は変更できない
   - バランス確認: `npx tsx scripts/sim/course-probe.ts`
   - 3D: バンクの傾き、橋脚（下を別のコースが通る場所には立てない）、区間ごとの色、ジャンプ中の小さな跳ね
+- 2026-11-30 **画像生成の指示書 5章・7章（UI・環境の素材）**
+  - 依頼は `assets/requests/ui`（完成イメージ2枚 `mockup-home/race`、メニューアイコン8種 `icon-*`）と `assets/requests/env`（ガレージ背景、会場背景、路面テクスチャ、床のカーペット）。スタイルは `assets/STYLE_GUIDE.json` の backdrop / texture / ui-icon / ui-mockup。正方形でないものは request の `final.square: false`
+  - 組み込み: レースの背景＝会場の画像（scene.background）、路面＝ABS のテクスチャ（パーツ1枚＝0.36m ごとに1枚、区間の色を掛け合わせる）、床＝カーペット、ガレージの背景（床の円盤は半径0.32mに縮めた。大きいと背景が隠れる）、ホームのメニュー＝アイコン画像
+  - 7章の確認（ブラウザ、PC の Chrome 縦長窓）: ホーム・ガレージ・レース画面を撮って完成イメージと比較。背景・アイコン・路面は反映済み。完成イメージにあるレース画面の HUD のデザイン（数値チップ）までは寄せていない
+- 2026-11-30 **指示書4章: 13台目 Aurora Edge（参照画像からの3D制作の流れ）**
+  - コンセプト `assets/source/concepts/machine-013/hero.png` → 4面を1枚で生成した `views.png` → `assets/source/references/machine-013/{front,side,rear,top}.png` に切り分け
+  - SF3D の試作 `assets/source/raw-3d/machine-013/0/mesh.glb`（形が溶けるのでプロポーションの参考だけ。`assets/reviews/machine-013/sf3d_*.png`）
+  - 本番は `gen_archetypes.py` の machine-013（参照画像を見て断面を手で設計）→ `build_machine_hq.py` → LOD0/1/2 の GLB。比較画像 `assets/reviews/machine-013/compare.jpg`
+  - ブーリアンのタイヤアーチが細いボディで失敗すると、型がボディに残って幅オーバーになる（validation=width）。前のフェンダーを太らせて解決
+  - 参照画像との差: ストライプが細い、ウイングの支柱が白鳥の首形ではない、モーターカバーの露出が少ない（改善の余地）
+  - ラインナップは13台（12000コイン、両軸、タイヤ28mmまで）
 - 2026-11-30 **全コースの作り直しと加工台**
   - 6コースを自由な形で作り直し、残りの5本も新しい物理で調整した。`closeLoop` はつなぎ方の候補（曲がる向き4通り × 半径4通り）から、重ならない一番短いものを選ぶ。難易度は基準の4台で測り、0%（トレーニング）〜75%（アスレチックタワー）の階段にした。組み込みコースの賞金の倍率も審査と同じ式（`scripts/sim/course-check.ts`）
   - 加工台 `/machining`（ワークショップから入る）: ドリル（2〜10mm、タップ）・やすり・スプレー・ペン（なぞる）。`game/custom/machining.ts` の操作の記録（ルート座標系、m）から、削った体積×密度で重さ、削った場所の高さで重心、削った割合で強度を計算する（強度が低いと着地の許容速度が下がる）。プロフィール v6 の `machineWork`。数値だけの改造（肉抜きなど）は廃止して、かかったコインを返金した

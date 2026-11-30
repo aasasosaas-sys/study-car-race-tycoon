@@ -1,0 +1,13 @@
+{
+  "id": "icon-study",
+  "category": "ui-icon",
+  "purpose": "Subject: an open notebook with a pencil and a small stopwatch.",
+  "style": "ui-icon",
+  "prompt": "Subject: an open notebook with a pencil and a small stopwatch.",
+  "final": {
+    "path": "public/images/ui/icon-study.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

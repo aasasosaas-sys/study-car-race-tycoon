@@ -1,0 +1,13 @@
+{
+  "id": "mockup-home",
+  "category": "ui-mockup",
+  "purpose": "Target look of the HOME screen of a study-timer x miniature 4WD racing game: big",
+  "style": "ui-mockup",
+  "prompt": "Target look of the HOME screen of a study-timer x miniature 4WD racing game: big hero image of a sleek toy racing car in a dark high-tech garage at the top, a large green 'start studying' button, a grid of six menu buttons with icons (courses, course builder, workshop, shop, garage, settings), stat cards for coins, research points and medals, today's study time.",
+  "final": {
+    "path": "public/images/ui/mockup-home.webp",
+    "size": 900,
+    "format": "webp",
+    "square": false
+  }
+}

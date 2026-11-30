@@ -43,6 +43,7 @@ export const LINEUP: LineupEntry[] = [
   { id: "machine-010", name: "Thunder Rook", tagline: "重量級の安定感", price: 9000, baseMassKg: 0.078, cgHeight: 0.0165, dragArea: 0.0024, chassis: "single", maxTireMm: 31 },
   { id: "machine-011", name: "Emerald Viper", tagline: "低くワイド。低重心＆低抵抗", price: 11000, baseMassKg: 0.063, cgHeight: 0.0158, dragArea: 0.0015, chassis: "double", maxTireMm: 26 },
   { id: "machine-012", name: "Royal Blitz", tagline: "最上位機。軽量・低重心・低抵抗", price: 15000, baseMassKg: 0.058, cgHeight: 0.016, dragArea: 0.0013, chassis: "double", maxTireMm: 28 },
+  { id: "machine-013", name: "Aurora Edge", tagline: "サメ鼻のキャブフォワード。軽く低く空気をよく切る", price: 12000, baseMassKg: 0.06, cgHeight: 0.0163, dragArea: 0.0013, chassis: "double", maxTireMm: 28 },
 ];
 
 /** Lineup machine, or a player-made machine built on one of the lineup body shapes. */

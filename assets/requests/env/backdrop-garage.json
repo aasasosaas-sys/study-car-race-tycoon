@@ -1,0 +1,13 @@
+{
+  "id": "backdrop-garage",
+  "category": "backdrop",
+  "purpose": "Subject: interior of a dark premium high-tech workshop garage for miniature raci",
+  "style": "backdrop",
+  "prompt": "Subject: interior of a dark premium high-tech workshop garage for miniature racing cars: workbench in the background, tool walls, blue LED strips, glossy dark floor, soft bokeh lights.",
+  "final": {
+    "path": "public/images/garage/backdrop-garage.webp",
+    "size": 1600,
+    "format": "webp",
+    "square": false
+  }
+}

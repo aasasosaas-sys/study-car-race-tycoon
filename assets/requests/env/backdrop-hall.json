@@ -1,0 +1,13 @@
+{
+  "id": "backdrop-hall",
+  "category": "backdrop",
+  "purpose": "Subject: large indoor event hall seen from track level: distant crowd silhouette",
+  "style": "backdrop",
+  "prompt": "Subject: large indoor event hall seen from track level: distant crowd silhouettes, blue and white spotlights, banners without text, big screens without text, dark ceiling with truss lighting.",
+  "final": {
+    "path": "public/images/circuits/backdrop-hall.webp",
+    "size": 1600,
+    "format": "webp",
+    "square": false
+  }
+}

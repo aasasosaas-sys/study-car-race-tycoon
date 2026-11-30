@@ -1,0 +1,13 @@
+{
+  "id": "icon-builder",
+  "category": "ui-icon",
+  "purpose": "Subject: a blueprint sheet with a winding race track drawn on it and a pencil.",
+  "style": "ui-icon",
+  "prompt": "Subject: a blueprint sheet with a winding race track drawn on it and a pencil.",
+  "final": {
+    "path": "public/images/ui/icon-builder.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

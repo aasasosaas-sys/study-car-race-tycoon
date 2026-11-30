@@ -1,0 +1,31 @@
+{
+  "id": "mockup-home",
+  "category": "ui-mockup",
+  "purpose": "Target look of the HOME screen of a study-timer x miniature 4WD racing game: big",
+  "request": "assets/requests/ui/mockup-home.json",
+  "license": "Generated with OpenAI image generation (Codex CLI $imagegen) under the user's ChatGPT subscription; usage subject to OpenAI terms",
+  "revisions": [
+    {
+      "version": 1,
+      "status": "ok",
+      "created_at": "2026-11-30T18:05:44+09:00",
+      "finished_at": "2026-11-30T18:06:44+09:00",
+      "tool": "Codex CLI (codex-cli 0.172.0) $imagegen built-in image_gen",
+      "request_hash": "1a152817008d6fb6",
+      "prompt": "Target look of the HOME screen of a study-timer x miniature 4WD racing game: big hero image of a sleek toy racing car in a dark high-tech garage at the top, a large green 'start studying' button, a grid of six menu buttons with icons (courses, course builder, workshop, shop, garage, settings), stat cards for coins, research points and medals, today's study time.\n\nStyle: polished smartphone game UI mockup, portrait 9:16 phone screen shown flat (no hand, no device frame), dark navy UI with blue/cyan accents, Japanese UI labels are allowed but keep text minimal and legible.\n\nVisual direction for every asset of this game: near-future, industrial, precise, premium. Dark garage atmosphere, blue and white accent lighting, carbon fiber, machined metal, metallic paint. Original designs only: no real brands, logos, trademarks or text unless explicitly requested. No watermark.",
+      "revise_note": null,
+      "raw": "assets/source/generated/mockup-home/v1.png",
+      "size": [
+        941,
+        1672
+      ],
+      "exit_code": 0
+    }
+  ],
+  "final": {
+    "path": "public/images/ui/mockup-home.webp",
+    "from_version": 1,
+    "approved_at": "2026-11-30T18:06:44+09:00",
+    "bytes": 240072
+  }
+}

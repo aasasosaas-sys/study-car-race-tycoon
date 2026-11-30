@@ -1,0 +1,13 @@
+{
+  "id": "mockup-race",
+  "category": "ui-mockup",
+  "purpose": "Target look of the RACE screen: a 3D view of a miniature 4WD car racing on a mul",
+  "style": "ui-mockup",
+  "prompt": "Target look of the RACE screen: a 3D view of a miniature 4WD car racing on a multi-lane plastic slot-less track with blue walls inside a dark event hall with blue spotlights, small HUD chips for laps, best lap, speed and battery, and below the 3D view a large study timer with pause and finish buttons.",
+  "final": {
+    "path": "public/images/ui/mockup-race.webp",
+    "size": 900,
+    "format": "webp",
+    "square": false
+  }
+}

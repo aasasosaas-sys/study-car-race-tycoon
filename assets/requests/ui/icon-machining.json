@@ -1,0 +1,13 @@
+{
+  "id": "icon-machining",
+  "category": "ui-icon",
+  "purpose": "Subject: a hand file (rasp) and a drill bit crossed over a small car body shell.",
+  "style": "ui-icon",
+  "prompt": "Subject: a hand file (rasp) and a drill bit crossed over a small car body shell.",
+  "final": {
+    "path": "public/images/ui/icon-machining.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

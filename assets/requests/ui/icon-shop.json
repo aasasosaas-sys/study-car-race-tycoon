@@ -1,0 +1,13 @@
+{
+  "id": "icon-shop",
+  "category": "ui-icon",
+  "purpose": "Subject: a shopping bag with a small tyre and a gear peeking out.",
+  "style": "ui-icon",
+  "prompt": "Subject: a shopping bag with a small tyre and a gear peeking out.",
+  "final": {
+    "path": "public/images/ui/icon-shop.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

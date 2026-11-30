@@ -1,0 +1,31 @@
+{
+  "id": "machine-013-hero",
+  "category": "machine-reference",
+  "purpose": "4章 3Dマシン制作: machine-013-hero",
+  "request": "assets/requests/machine-013/machine-013-hero.json",
+  "license": "Generated with OpenAI image generation (Codex CLI $imagegen) under the user's ChatGPT subscription; usage subject to OpenAI terms",
+  "revisions": [
+    {
+      "version": 1,
+      "status": "ok",
+      "created_at": "2026-11-30T18:08:03+09:00",
+      "finished_at": "2026-11-30T18:08:45+09:00",
+      "tool": "Codex CLI (codex-cli 0.172.0) $imagegen built-in image_gen",
+      "request_hash": "bac1c44f7deb7c97",
+      "prompt": "Design: 'Aurora Edge', an original 1/32 Mini 4WD style racing toy. Long low cab-forward body with a pointed shark nose, a teardrop bubble canopy set slightly forward, flat side pods with three horizontal air slits, open rear wheel arches, a twin-element rear wing on two swan-neck stays, white body with teal and black geometric stripes, gold wheels, black tyres, teal guide rollers on wide front and rear bumpers, visible black chassis and silver motor cover at the rear. Front three-quarter product shot.\n\nStyle: product photo of an original 1/32 Mini 4WD style racing toy, front three-quarter view from slightly above, light gray studio background, exposed chassis, large exposed tires, guide rollers on front and rear bumpers. No real brands.\n\nVisual direction for every asset of this game: near-future, industrial, precise, premium. Dark garage atmosphere, blue and white accent lighting, carbon fiber, machined metal, metallic paint. Original designs only: no real brands, logos, trademarks or text unless explicitly requested. No watermark.",
+      "revise_note": null,
+      "raw": "assets/source/generated/machine-013-hero/v1.png",
+      "size": [
+        1536,
+        1024
+      ],
+      "exit_code": 0
+    }
+  ],
+  "final": {
+    "path": "assets/source/concepts/machine-013/hero.png",
+    "from_version": 1,
+    "approved_at": "2026-11-30T18:08:46+09:00",
+    "bytes": 2550849
+  }
+}

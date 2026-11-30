@@ -44,12 +44,20 @@ export default function HomeScreen() {
         </Link>
 
         <nav className="grid grid-cols-3 gap-2 text-center text-sm font-semibold">
-          <Link href="/courses" className="rounded-2xl bg-white/10 py-3">🏁<br />コース</Link>
-          <Link href="/builder" className="rounded-2xl bg-white/10 py-3">🛠️<br />コース作成</Link>
-          <Link href="/workshop" className="rounded-2xl bg-white/10 py-3">🎨<br />ワークショップ</Link>
-          <Link href="/shop" className="rounded-2xl bg-white/10 py-3">🛒<br />ショップ</Link>
-          <Link href="/garage" className="rounded-2xl bg-white/10 py-3">🔧<br />ガレージ</Link>
-          <Link href="/settings" className="rounded-2xl bg-white/10 py-3">⚙️<br />画質設定</Link>
+          {[
+            ["/courses", "courses", "コース"],
+            ["/builder", "builder", "コース作成"],
+            ["/workshop", "workshop", "ワークショップ"],
+            ["/shop", "shop", "ショップ"],
+            ["/garage", "garage", "ガレージ"],
+            ["/settings", "settings", "画質設定"],
+          ].map(([href, icon, label]) => (
+            <Link key={href} href={href} className="flex flex-col items-center gap-1 rounded-2xl bg-white/[0.06] py-2.5 ring-1 ring-white/5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={asset(`/images/ui/icon-${icon}.webp`)} alt="" className="h-12 w-12 rounded-xl" />
+              <span>{label}</span>
+            </Link>
+          ))}
         </nav>
 
         <div className="grid grid-cols-3 gap-2 text-center">

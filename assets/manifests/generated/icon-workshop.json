@@ -1,0 +1,31 @@
+{
+  "id": "icon-workshop",
+  "category": "ui-icon",
+  "purpose": "Subject: a small electric drill and a spray can crossed.",
+  "request": "assets/requests/ui/icon-workshop.json",
+  "license": "Generated with OpenAI image generation (Codex CLI $imagegen) under the user's ChatGPT subscription; usage subject to OpenAI terms",
+  "revisions": [
+    {
+      "version": 1,
+      "status": "ok",
+      "created_at": "2026-11-30T18:05:02+09:00",
+      "finished_at": "2026-11-30T18:05:44+09:00",
+      "tool": "Codex CLI (codex-cli 0.172.0) $imagegen built-in image_gen",
+      "request_hash": "8aa5060a2ec939b7",
+      "prompt": "Subject: a small electric drill and a spray can crossed.\n\nStyle: single game menu icon, glossy 3D-rendered object centered on a plain dark navy (#0a0c11) background, blue rim light, simple bold silhouette readable at 64 px, no text, no frame, square 1:1.\n\nVisual direction for every asset of this game: near-future, industrial, precise, premium. Dark garage atmosphere, blue and white accent lighting, carbon fiber, machined metal, metallic paint. Original designs only: no real brands, logos, trademarks or text unless explicitly requested. No watermark.",
+      "revise_note": null,
+      "raw": "assets/source/generated/icon-workshop/v1.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "exit_code": 0
+    }
+  ],
+  "final": {
+    "path": "public/images/ui/icon-workshop.webp",
+    "from_version": 1,
+    "approved_at": "2026-11-30T18:05:44+09:00",
+    "bytes": 12414
+  }
+}

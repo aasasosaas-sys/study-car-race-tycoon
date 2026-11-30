@@ -1,0 +1,13 @@
+{
+  "id": "icon-settings",
+  "category": "ui-icon",
+  "purpose": "Subject: a metallic gear cog with a small slider.",
+  "style": "ui-icon",
+  "prompt": "Subject: a metallic gear cog with a small slider.",
+  "final": {
+    "path": "public/images/ui/icon-settings.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

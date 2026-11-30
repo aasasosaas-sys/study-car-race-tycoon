@@ -1,0 +1,13 @@
+{
+  "id": "icon-courses",
+  "category": "ui-icon",
+  "purpose": "Subject: a chequered racing flag crossed with a small curved track piece.",
+  "style": "ui-icon",
+  "prompt": "Subject: a chequered racing flag crossed with a small curved track piece.",
+  "final": {
+    "path": "public/images/ui/icon-courses.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "tex-track-lane",
+  "category": "texture",
+  "purpose": "Subject: light grey matte ABS plastic racing track lane surface for a toy car tr",
+  "style": "texture",
+  "prompt": "Subject: light grey matte ABS plastic racing track lane surface for a toy car track, very fine plastic grain, subtle moulding marks, with one thin darker seam line across the middle (piece joint).",
+  "final": {
+    "path": "public/textures/track-lane.webp",
+    "size": 1024,
+    "format": "webp",
+    "square": true
+  }
+}

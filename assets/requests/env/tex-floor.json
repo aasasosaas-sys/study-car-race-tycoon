@@ -1,0 +1,13 @@
+{
+  "id": "tex-floor",
+  "category": "texture",
+  "purpose": "Subject: dark grey industrial carpet tiles floor (like an event hall floor), alt",
+  "style": "texture",
+  "prompt": "Subject: dark grey industrial carpet tiles floor (like an event hall floor), alternating slightly different grey tiles in a checker pattern.",
+  "final": {
+    "path": "public/textures/floor-carpet.webp",
+    "size": 1024,
+    "format": "webp",
+    "square": true
+  }
+}

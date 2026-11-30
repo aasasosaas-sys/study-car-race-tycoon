@@ -1,0 +1,13 @@
+{
+  "id": "icon-workshop",
+  "category": "ui-icon",
+  "purpose": "Subject: a small electric drill and a spray can crossed.",
+  "style": "ui-icon",
+  "prompt": "Subject: a small electric drill and a spray can crossed.",
+  "final": {
+    "path": "public/images/ui/icon-workshop.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

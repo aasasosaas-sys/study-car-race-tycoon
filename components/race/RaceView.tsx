@@ -2,7 +2,8 @@
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { ContactShadows, Environment, Lightformer, PerformanceMonitor, useGLTF } from "@react-three/drei";
+import { ContactShadows, Environment, Lightformer, PerformanceMonitor, useGLTF, useTexture } from "@react-three/drei";
+import { asset } from "@/lib/assetPath";
 import * as THREE from "three";
 import { courseGeometry, type Pose, type Section } from "@/game/circuits/geometry";
 import type { Course } from "@/game/circuits/course";
@@ -59,6 +60,7 @@ function buildTrack(course: Course) {
   const g = courseGeometry(course);
   const n = Math.ceil(g.lapLength / 0.01);
   const road: number[] = [];
+  const uvs: number[] = [];
   const colors: number[] = [];
   const wallL: number[] = [];
   const wallR: number[] = [];
@@ -79,6 +81,8 @@ function buildTrack(course: Course) {
     const b = c.clone().addScaledVector(l, -half);
     b.y += half * tilt;
     road.push(a.x, a.y + 0.0005, a.z, b.x, b.y + 0.0005, b.z);
+    // texture: one tile per track piece (0.36 m), across the lane width
+    uvs.push(0, s / 0.36, 1, s / 0.36);
     roadColor(g.sections, s, col);
     colors.push(col.r, col.g, col.b, col.r, col.g, col.b);
     for (const [arr, side] of [[wallL, 1], [wallR, -1]] as const) {
@@ -104,6 +108,7 @@ function buildTrack(course: Course) {
   const roadGeo = new THREE.BufferGeometry();
   roadGeo.setAttribute("position", new THREE.Float32BufferAttribute(road, 3));
   roadGeo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  roadGeo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   roadGeo.setIndex(idx);
   roadGeo.computeVertexNormals();
   const wallGeo = (arr: number[]) => {
@@ -124,6 +129,42 @@ function buildTrack(course: Course) {
   for (let i = 0; i < 600; i++) below.push(toThree(g.poseAt((i / 600) * g.lapLength)));
   const clear = pillars.filter((p) => !below.some((q) => q.y < p.y - 0.03 && Math.hypot(q.x - p.x, q.z - p.z) < LANE_WIDTH));
   return { geometry: g, roadGeo, wallL: wallGeo(wallL), wallR: wallGeo(wallR), pillars: clear };
+}
+
+/** Event-hall photo behind the track (generated asset). */
+function HallBackdrop() {
+  const tex = useTexture(asset("/images/circuits/backdrop-hall.webp"));
+  const scene = useThree((s) => s.scene);
+  useEffect(() => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    scene.background = tex;
+    scene.backgroundIntensity = 0.55;
+    return () => {
+      scene.background = null;
+    };
+  }, [tex, scene]);
+  return null;
+}
+
+/** ABS track surface with a piece joint every 0.36 m, tinted by the section colours. */
+function TrackMaterial() {
+  const tex = useTexture(asset("/textures/track-lane.webp"));
+  useMemo(() => {
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+  }, [tex]);
+  return <meshStandardMaterial map={tex} vertexColors roughness={0.6} side={THREE.DoubleSide} />;
+}
+
+function FloorMaterial() {
+  const tex = useTexture(asset("/textures/floor-carpet.webp"));
+  useMemo(() => {
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(16, 16);
+    tex.colorSpace = THREE.SRGBColorSpace;
+  }, [tex]);
+  return <meshStandardMaterial map={tex} color="#5b6170" roughness={0.95} />;
 }
 
 function Pillars({ points }: { points: THREE.Vector3[] }) {
@@ -376,8 +417,10 @@ export default function RaceView({ course, getState, modelUrl, camMode, graphics
       <FrameLimiter fps={graphics.fpsLimit} />
       {graphics.adaptive && <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(1, d - 0.5))} />}
       {onFps && <FpsProbe onFps={onFps} />}
-      <color attach="background" args={["#0a0c11"]} />
-      <fog attach="fog" args={["#0a0c11", 6, 18]} />
+      <Suspense fallback={<color attach="background" args={["#0a0c11"]} />}>
+        <HallBackdrop />
+      </Suspense>
+      <fog attach="fog" args={["#0a0c11", 8, 24]} />
       <Environment resolution={graphics.reflections} frames={1} environmentIntensity={1.1}>
         <Lightformer form="rect" intensity={2.2} position={[0, 3, 0]} rotation-x={Math.PI / 2} scale={[6, 4, 1]} />
         <Lightformer form="rect" intensity={1.2} position={[-4, 1, 2]} rotation-y={Math.PI / 2} scale={[6, 1, 1]} color="#6fa2ff" />
@@ -386,7 +429,9 @@ export default function RaceView({ course, getState, modelUrl, camMode, graphics
       <hemisphereLight args={["#bcd3ff", "#101216", 0.6]} />
       <directionalLight position={[3, 5, 2]} intensity={1.4} />
       <mesh geometry={track.roadGeo}>
-        <meshStandardMaterial vertexColors roughness={0.6} side={THREE.DoubleSide} />
+        <Suspense fallback={<meshStandardMaterial vertexColors roughness={0.6} side={THREE.DoubleSide} />}>
+          <TrackMaterial />
+        </Suspense>
       </mesh>
       <Pillars points={track.pillars} />
       <mesh geometry={track.wallL}>
@@ -397,7 +442,9 @@ export default function RaceView({ course, getState, modelUrl, camMode, graphics
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position={[0, -0.002, 0]}>
         <planeGeometry args={[40, 40]} />
-        <meshStandardMaterial color="#14171d" roughness={0.9} />
+        <Suspense fallback={<meshStandardMaterial color="#14171d" roughness={0.9} />}>
+          <FloorMaterial />
+        </Suspense>
       </mesh>
       {graphics.shadows && <ContactShadows position={[0, 0.0008, 0]} scale={12} blur={1.5} opacity={0.5} far={0.3} resolution={512} />}
       <Suspense fallback={null}>

@@ -443,6 +443,54 @@ def add_template_designs(template):
     )
 
 
+# ----------------------------------------------------------------------------- 013 shark-nose cab-forward
+# Built from the four-view reference sheet assets/source/references/machine-013/{front,side,rear,top}.png
+# (chapter 4 pipeline: concept → orthographic views → SF3D proportion check → hand-built body here).
+DESIGNS["machine-013"] = dict(
+    name="Aurora Edge",
+    paint=(0.92, 0.93, 0.95), paint2=(0.0, 0.52, 0.47), anod=(0.0, 0.55, 0.5), metallic=0.25, rim=(0.78, 0.6, 0.22), rim_metallic=1.0, roller=(0.0, 0.6, 0.55),
+    body=dict(
+        subdiv=3, crease_scale=1.1, arch_mode="cut",
+        stations=stations([
+            # x: −0.074 rear … +0.076 nose; long low cab-forward body, flat side pods, sharp shark nose
+            [0.026, 0.027, 0.0283, 0.024, 0.0307, 0.014, 0.0283, 0.007, 0.0295],
+            [0.033, 0.034, 0.0342, 0.03, 0.0366, 0.017, 0.0319, 0.008, 0.033],
+            [0.036, 0.037, 0.0366, 0.033, 0.0389, 0.019, 0.033, 0.01, 0.0354],
+            [0.035, 0.036, 0.0354, 0.032, 0.0366, 0.019, 0.033, 0.011, 0.0378],
+            [0.033, 0.034, 0.0319, 0.03, 0.033, 0.018, 0.0307, 0.011, 0.0366],
+            [0.03, 0.031, 0.0271, 0.027, 0.0283, 0.016, 0.026, 0.01, 0.0319],
+            [0.030, 0.031, 0.0224, 0.023, 0.0236, 0.014, 0.0212, 0.008, 0.0248],
+            [0.024, 0.025, 0.0165, 0.016, 0.0177, 0.01, 0.0153, 0.005, 0.0177],
+            [0.006, 0.006, 0.009, 0.005, 0.0095, 0.003, 0.0090, 0.0015, 0.0092],
+        ]),
+        material_bands=[
+            dict(material="carbon", bands=[0], x=[-0.08, 0.08]),
+            dict(material="paint2", bands=[1], x=[0.040, 0.08]),
+        ],
+        cuts=[dict(name=f"side_slit_{k}", mirror_y=True, center=[-0.026, 0.0345, 0.0150 + 0.0042 * k], size=[0.020, 0.008, 0.0020], rot_deg=[0, 0, 0], material="grille") for k in range(3)],
+        canopy=dict(style="bubble", center=[0.008, 0.0, 0.0345], length=0.056, width=0.024, height=0.0150, front_taper=0.65, rear_taper=0.3),
+        blades=[
+            # teal geometric stripes lying on the body
+            blade("side_arrow", "paint2", [[0.046, 0.016], [0.020, 0.025], [-0.008, 0.028]], [0.0005, 0.0060, 0.0010], 0.0006, snap=True, lift=0.0002),
+            blade("hood_v", "paint2", [[0.066, 0.003], [0.050, 0.007], [0.032, 0.009]], [0.0005, 0.0040, 0.0008], 0.0006, snap=True, lift=0.0002),
+            blade("haunch_stripe", "paint2", [[-0.020, 0.027], [-0.045, 0.029], [-0.062, 0.022]], [0.0008, 0.0050, 0.0006], 0.0006, snap=True, lift=0.0002),
+            blade("nose_edge", "carbon", [[0.075, 0.006], [0.058, 0.016], [0.040, 0.022], [0.020, 0.025]], [0.0005, 0.0022, 0.0024, 0.0005], 0.0008, snap=True, lift=0.0002),
+        ],
+        aero=[
+            box("front_splitter", "carbon", [0.071, 0.0, 0.0084], [0.012, 0.032, 0.0012]),
+            box("headlight_led", "led", [0.060, 0.0165, 0.0140], [0.012, 0.0022, 0.0008], part="body", mirror_y=True, rot_deg=[0, 16, -30]),
+            box("tail_light_bar", "led", [-0.0745, 0.0, 0.0235], [0.0008, 0.036, 0.0012], part="body"),
+            box("seat", "abs", [0.002, 0.0, 0.0290], [0.012, 0.009, 0.0026], part="body", bevel=0.0006),
+            # second (upper) wing element of the twin wing, on the swan-neck stays
+            box("wing_upper", "carbon", [-0.068, 0.0, 0.0600], [0.012, 0.060, 0.0014], rot_deg=[0, -14, 0], bevel=0.0003),
+            box("wing_upper_tip", "paint2", [-0.068, 0.030, 0.0600], [0.013, 0.0016, 0.006], mirror_y=True, bevel=0.0002),
+        ],
+        decals=[],
+    ),
+    wing=dict(chord=0.016, span=0.060, aoa_deg=6, z=0.050),
+)
+
+
 def main():
     template = json.load(open(os.path.join(SPECS, "machine-001.json"), encoding="utf-8-sig"))
     add_template_designs(template)

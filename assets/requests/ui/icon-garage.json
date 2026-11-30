@@ -1,0 +1,13 @@
+{
+  "id": "icon-garage",
+  "category": "ui-icon",
+  "purpose": "Subject: a small futuristic garage door half open with blue light inside.",
+  "style": "ui-icon",
+  "prompt": "Subject: a small futuristic garage door half open with blue light inside.",
+  "final": {
+    "path": "public/images/ui/icon-garage.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

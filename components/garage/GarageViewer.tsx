@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { asset } from "@/lib/assetPath";
 import { applyPartVisuals } from "@/three/machines/partVisuals";
 import { useGame } from "@/stores/gameStore";
 import { fitEquipment } from "@/game/parts/compat";
@@ -14,6 +15,7 @@ import {
   OrbitControls,
   PerformanceMonitor,
   useGLTF,
+  useTexture,
   useProgress,
 } from "@react-three/drei";
 import * as THREE from "three";
@@ -166,6 +168,21 @@ function LoadingOverlay() {
   return <LoadingScreen overlay progress={progress} label="マシンを読み込み中" />;
 }
 
+/** Generated garage photo behind the machine. */
+function GarageBackdrop() {
+  const tex = useTexture(asset("/images/garage/backdrop-garage.webp"));
+  const scene = useThree((s) => s.scene);
+  useEffect(() => {
+    tex.colorSpace = THREE.SRGBColorSpace;
+    scene.background = tex;
+    scene.backgroundIntensity = 0.5;
+    return () => {
+      scene.background = null;
+    };
+  }, [tex, scene]);
+  return null;
+}
+
 class ModelErrorBoundary extends Component<{ children: ReactNode; onError: (msg: string) => void; resetKey: string }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
@@ -207,7 +224,9 @@ function Stats({ onStats }: { onStats: (s: { fps: number; calls: number; tris: n
 function GarageSet({ quality, reflections, shadows }: { quality: "high" | "low"; reflections: number; shadows: boolean }) {
   return (
     <>
-      <color attach="background" args={["#0a0c11"]} />
+      <Suspense fallback={<color attach="background" args={["#0a0c11"]} />}>
+        <GarageBackdrop />
+      </Suspense>
       <fog attach="fog" args={["#0a0c11", 0.9, 2.4]} />
       <Environment resolution={reflections} frames={1} environmentIntensity={1.35}>
         <Lightformer form="rect" intensity={2.4} position={[0, 1.2, 0]} rotation-x={Math.PI / 2} scale={[1.6, 0.8, 1]} />
@@ -229,7 +248,7 @@ function GarageSet({ quality, reflections, shadows }: { quality: "high" | "low";
         <meshStandardMaterial color="#4c8dff" emissive="#3b7bff" emissiveIntensity={2.5} toneMapped={false} />
       </mesh>
       <mesh position={[0, -0.0062, 0]} rotation-x={-Math.PI / 2} receiveShadow>
-        <circleGeometry args={[3, 64]} />
+        <circleGeometry args={[0.32, 64]} />
         <meshStandardMaterial color="#0f1116" metalness={0.3} roughness={0.42} />
       </mesh>
       {shadows && <ContactShadows position={[0, 0.0003, 0]} scale={0.4} blur={2.2} opacity={0.75} far={0.08} resolution={quality === "high" ? 1024 : 256} />}
