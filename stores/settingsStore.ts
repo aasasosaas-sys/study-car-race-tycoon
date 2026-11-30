@@ -1,0 +1,83 @@
+"use client";
+
+/**
+ * Graphics settings (per device). Stored in localStorage: a viewer convenience, not game progress.
+ */
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+
+export type QualityPreset = "auto" | "high" | "medium" | "low";
+export type LodChoice = "auto" | 0 | 1 | 2;
+
+export interface GraphicsDetail {
+  /** Max device-pixel-ratio used for rendering (resolution) */
+  maxDpr: number;
+  shadows: boolean;
+  /** Environment reflection map resolution */
+  reflections: 64 | 128 | 256;
+  antialias: boolean;
+  /** Model detail in the race view */
+  raceLod: 0 | 1 | 2;
+  /** Model detail in the garage */
+  garageLod: 0 | 1 | 2;
+  /** See-through canopy glass (costly extra render pass) */
+  glassTransmission: boolean;
+  /** Let the app lower quality automatically when the frame rate drops */
+  adaptive: boolean;
+}
+
+export const PRESETS: Record<Exclude<QualityPreset, "auto">, GraphicsDetail> = {
+  high: { maxDpr: 2, shadows: true, reflections: 256, antialias: true, raceLod: 1, garageLod: 0, glassTransmission: true, adaptive: false },
+  medium: { maxDpr: 1.5, shadows: true, reflections: 128, antialias: true, raceLod: 1, garageLod: 1, glassTransmission: false, adaptive: true },
+  low: { maxDpr: 1, shadows: false, reflections: 64, antialias: false, raceLod: 2, garageLod: 2, glassTransmission: false, adaptive: true },
+};
+
+export const PRESET_LABEL: Record<QualityPreset, string> = {
+  auto: "自動",
+  high: "高",
+  medium: "中",
+  low: "低",
+};
+
+export function isLikelyMobile(): boolean {
+  if (typeof window === "undefined") return false;
+  return window.matchMedia("(max-width: 768px)").matches || /iPhone|iPad|Android/i.test(navigator.userAgent);
+}
+
+/** What "auto" resolves to on this device. */
+export function autoPreset(): Exclude<QualityPreset, "auto"> {
+  return isLikelyMobile() ? "medium" : "high";
+}
+
+interface SettingsState {
+  preset: QualityPreset;
+  /** Manual overrides on top of the preset (cleared when a preset is chosen) */
+  overrides: Partial<GraphicsDetail>;
+  showFps: boolean;
+  setPreset: (p: QualityPreset) => void;
+  setDetail: <K extends keyof GraphicsDetail>(key: K, value: GraphicsDetail[K]) => void;
+  setShowFps: (v: boolean) => void;
+  reset: () => void;
+}
+
+export const useSettings = create<SettingsState>()(
+  persist(
+    (set) => ({
+      preset: "auto",
+      overrides: {},
+      showFps: false,
+      setPreset: (preset) => set({ preset, overrides: {} }),
+      setDetail: (key, value) => set((s) => ({ overrides: { ...s.overrides, [key]: value } })),
+      setShowFps: (showFps) => set({ showFps }),
+      reset: () => set({ preset: "auto", overrides: {}, showFps: false }),
+    }),
+    { name: "study-race-graphics", version: 1, storage: createJSONStorage(() => localStorage) },
+  ),
+);
+
+/** Effective graphics detail = preset (auto resolved for this device) + manual overrides. */
+export function useGraphics(): GraphicsDetail & { preset: QualityPreset; resolved: Exclude<QualityPreset, "auto">; showFps: boolean } {
+  const { preset, overrides, showFps } = useSettings();
+  const resolved = preset === "auto" ? autoPreset() : preset;
+  return { ...PRESETS[resolved], ...overrides, preset, resolved, showFps };
+}

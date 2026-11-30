@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { ContactShadows, Environment, Lightformer, useGLTF } from "@react-three/drei";
+import { ContactShadows, Environment, Lightformer, PerformanceMonitor, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { courseGeometry, type Pose } from "@/game/circuits/geometry";
 import type { Course } from "@/game/circuits/course";
@@ -76,10 +76,23 @@ function pitPose(geometry: ReturnType<typeof courseGeometry>) {
   return { pos, heading: p.heading };
 }
 
-function Machine({ url, getState, geometry, follow }: { url: string; getState: () => SimState | null; geometry: ReturnType<typeof courseGeometry>; follow: boolean }) {
+function Machine({ url, getState, geometry, follow, glass }: { url: string; getState: () => SimState | null; geometry: ReturnType<typeof courseGeometry>; follow: boolean; glass: boolean }) {
   const pit = useMemo(() => pitPose(geometry), [geometry]);
   const gltf = useGLTF(url);
-  const scene = useMemo(() => gltf.scene.clone(true), [gltf]);
+  const scene = useMemo(() => {
+    const s = gltf.scene.clone(true);
+    // drop the costly transmission pass when the setting is off (cloned materials, cache untouched)
+    s.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const mat = mesh.material as THREE.MeshPhysicalMaterial;
+      if (!glass && mat && mat.transmission > 0) {
+        mesh.material = mat.clone();
+        (mesh.material as THREE.MeshPhysicalMaterial).transmission = 0;
+      }
+    });
+    return s;
+  }, [gltf, glass]);
   const group = useRef<THREE.Group>(null);
   const spinners = useMemo(() => {
     const out: THREE.Object3D[] = [];
@@ -203,7 +216,31 @@ function OverviewCamera({ geometry, active }: { geometry: ReturnType<typeof cour
   return null;
 }
 
-export default function RaceView({ course, getState, modelUrl, follow }: { course: Course; getState: () => SimState | null; modelUrl: string; follow: boolean }) {
+export interface RaceGraphics {
+  maxDpr: number;
+  shadows: boolean;
+  reflections: number;
+  antialias: boolean;
+  glassTransmission: boolean;
+  adaptive: boolean;
+}
+
+function FpsProbe({ onFps }: { onFps: (fps: number) => void }) {
+  const acc = useRef({ t: 0, n: 0 });
+  useFrame((_, dt) => {
+    acc.current.t += dt;
+    acc.current.n += 1;
+    if (acc.current.t >= 1) {
+      onFps(Math.round(acc.current.n / acc.current.t));
+      acc.current = { t: 0, n: 0 };
+    }
+  });
+  return null;
+}
+
+export default function RaceView({ course, getState, modelUrl, follow, graphics, onFps }: { course: Course; getState: () => SimState | null; modelUrl: string; follow: boolean; graphics: RaceGraphics; onFps?: (fps: number) => void }) {
+  const [dpr, setDpr] = useState(graphics.maxDpr);
+  useEffect(() => setDpr(graphics.maxDpr), [graphics.maxDpr]);
   const track = useMemo(() => buildTrack(course), [course]);
   useEffect(
     () => () => {
@@ -214,10 +251,12 @@ export default function RaceView({ course, getState, modelUrl, follow }: { cours
     [track],
   );
   return (
-    <Canvas dpr={[1, 1.75]} camera={{ position: [1.5, 2.5, 3], fov: 45, near: 0.01, far: 60 }} gl={{ antialias: true, toneMapping: THREE.AgXToneMapping }}>
+    <Canvas key={graphics.antialias ? "aa" : "noaa"} dpr={[1, dpr]} camera={{ position: [1.5, 2.5, 3], fov: 45, near: 0.01, far: 60 }} gl={{ antialias: graphics.antialias, toneMapping: THREE.AgXToneMapping }}>
+      {graphics.adaptive && <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(1, d - 0.5))} />}
+      {onFps && <FpsProbe onFps={onFps} />}
       <color attach="background" args={["#0a0c11"]} />
       <fog attach="fog" args={["#0a0c11", 6, 18]} />
-      <Environment resolution={64} frames={1} environmentIntensity={1.1}>
+      <Environment resolution={graphics.reflections} frames={1} environmentIntensity={1.1}>
         <Lightformer form="rect" intensity={2.2} position={[0, 3, 0]} rotation-x={Math.PI / 2} scale={[6, 4, 1]} />
         <Lightformer form="rect" intensity={1.2} position={[-4, 1, 2]} rotation-y={Math.PI / 2} scale={[6, 1, 1]} color="#6fa2ff" />
         <Lightformer form="rect" intensity={1} position={[4, 1, -2]} rotation-y={-Math.PI / 2} scale={[6, 1, 1]} />
@@ -237,9 +276,9 @@ export default function RaceView({ course, getState, modelUrl, follow }: { cours
         <planeGeometry args={[40, 40]} />
         <meshStandardMaterial color="#14171d" roughness={0.9} />
       </mesh>
-      <ContactShadows position={[0, 0.0008, 0]} scale={12} blur={1.5} opacity={0.5} far={0.3} resolution={512} />
+      {graphics.shadows && <ContactShadows position={[0, 0.0008, 0]} scale={12} blur={1.5} opacity={0.5} far={0.3} resolution={512} />}
       <Suspense fallback={null}>
-        <Machine url={modelUrl} getState={getState} geometry={track.geometry} follow={follow} />
+        <Machine url={modelUrl} getState={getState} geometry={track.geometry} follow={follow} glass={graphics.glassTransmission} />
       </Suspense>
       <PitBox geometry={track.geometry} getState={getState} />
       <OverviewCamera geometry={track.geometry} active={!follow} />

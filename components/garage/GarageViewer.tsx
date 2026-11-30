@@ -20,6 +20,7 @@ import {
   type MachineMetadata,
   type PartMeta,
 } from "@/three/machines/catalog";
+import { useGraphics } from "@/stores/settingsStore";
 
 const ROOT_NAME = "Machine_001";
 const HIDEABLE = ["Body", "Aero_Parts", "Rear_Wing", "Fasteners"] as const;
@@ -48,9 +49,10 @@ interface ModelProps {
   hidden: Record<string, boolean>;
   selected: string | null;
   onSelect: (name: string | null) => void;
+  glass: boolean;
 }
 
-function MachineModel({ url, paint, paintMaterial, spin, hidden, selected, onSelect }: ModelProps) {
+function MachineModel({ url, paint, paintMaterial, spin, hidden, selected, onSelect, glass }: ModelProps) {
   const gltf = useGLTF(url);
   // Clone so paint/highlight edits never leak into the shared loader cache.
   const scene = useMemo(() => {
@@ -59,12 +61,15 @@ function MachineModel({ url, paint, paintMaterial, spin, hidden, selected, onSel
       const mesh = o as THREE.Mesh;
       if (mesh.isMesh) {
         mesh.material = Array.isArray(mesh.material) ? mesh.material.map((m) => m.clone()) : mesh.material.clone();
+        const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        // see-through canopy only when the graphics setting allows the extra transmission pass
+        if (!glass) mats.forEach((m) => ((m as THREE.MeshPhysicalMaterial).transmission > 0 ? ((m as THREE.MeshPhysicalMaterial).transmission = 0) : null));
         mesh.castShadow = true;
         mesh.receiveShadow = true;
       }
     });
     return s;
-  }, [gltf]);
+  }, [gltf, glass]);
 
   useEffect(
     () => () => {
@@ -194,12 +199,12 @@ function Stats({ onStats }: { onStats: (s: { fps: number; calls: number; tris: n
   return null;
 }
 
-function GarageSet({ quality }: { quality: "high" | "low" }) {
+function GarageSet({ quality, reflections, shadows }: { quality: "high" | "low"; reflections: number; shadows: boolean }) {
   return (
     <>
       <color attach="background" args={["#0a0c11"]} />
       <fog attach="fog" args={["#0a0c11", 0.9, 2.4]} />
-      <Environment resolution={quality === "high" ? 256 : 64} frames={1} environmentIntensity={1.35}>
+      <Environment resolution={reflections} frames={1} environmentIntensity={1.35}>
         <Lightformer form="rect" intensity={2.4} position={[0, 1.2, 0]} rotation-x={Math.PI / 2} scale={[1.6, 0.8, 1]} />
         <Lightformer form="rect" intensity={1.6} position={[-1.2, 0.4, 0.6]} rotation-y={Math.PI / 2} scale={[1.4, 0.35, 1]} color="#6fa2ff" />
         <Lightformer form="rect" intensity={1.2} position={[1.2, 0.5, -0.6]} rotation-y={-Math.PI / 2} scale={[1.4, 0.4, 1]} />
@@ -222,7 +227,7 @@ function GarageSet({ quality }: { quality: "high" | "low" }) {
         <circleGeometry args={[3, 64]} />
         <meshStandardMaterial color="#0f1116" metalness={0.3} roughness={0.42} />
       </mesh>
-      <ContactShadows position={[0, 0.0003, 0]} scale={0.4} blur={2.2} opacity={0.75} far={0.08} resolution={quality === "high" ? 1024 : 256} />
+      {shadows && <ContactShadows position={[0, 0.0003, 0]} scale={0.4} blur={2.2} opacity={0.75} far={0.08} resolution={quality === "high" ? 1024 : 256} />}
     </>
   );
 }
@@ -231,10 +236,11 @@ export default function GarageViewer() {
   const [machineIdx, setMachineIdx] = useState(0);
   const entry = MACHINE_MODELS[machineIdx];
   const [isMobile] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 768px)").matches);
-  const [lod, setLod] = useState<LodLevel>(isMobile ? 1 : 0);
+  const g = useGraphics();
+  const [lod, setLod] = useState<LodLevel>(g.garageLod);
   const [legacy, setLegacy] = useState(false);
-  const [quality, setQuality] = useState<"high" | "low">(isMobile ? "low" : "high");
-  const [dpr, setDpr] = useState<number>(isMobile ? 1.25 : 1.75);
+  const [quality, setQuality] = useState<"high" | "low">(g.shadows && g.reflections >= 128 ? "high" : "low");
+  const [dpr, setDpr] = useState<number>(g.maxDpr);
   const [paint, setPaint] = useState(PAINT_SWATCHES[0].color);
   const [spin, setSpin] = useState(false);
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
@@ -267,17 +273,18 @@ export default function GarageViewer() {
         shadows
         dpr={dpr}
         camera={{ position: isMobile ? [0.33, 0.22, 0.42] : [0.24, 0.13, 0.26], fov: 35, near: 0.005, far: 10 }}
-        gl={{ antialias: true, toneMapping: THREE.AgXToneMapping, toneMappingExposure: 1.05 }}
+        key={g.antialias ? "aa" : "noaa"}
+        gl={{ antialias: g.antialias, toneMapping: THREE.AgXToneMapping, toneMappingExposure: 1.05 }}
         onPointerMissed={() => setSelected(null)}
       >
-        <PerformanceMonitor
+        {g.adaptive && <PerformanceMonitor
           onDecline={() => {
             setDpr(1);
             setQuality("low");
             setLod((l) => (l < 2 ? ((l + 1) as LodLevel) : l));
           }}
-        />
-        <GarageSet quality={quality} />
+        />}
+        <GarageSet quality={quality} reflections={quality === "high" ? g.reflections : 64} shadows={g.shadows} />
         <ModelErrorBoundary onError={setError} resetKey={url}>
           <Suspense fallback={null}>
             <MachineModel
@@ -289,6 +296,7 @@ export default function GarageViewer() {
               hidden={hidden}
               selected={selected}
               onSelect={setSelected}
+              glass={g.glassTransmission}
             />
           </Suspense>
         </ModelErrorBoundary>
@@ -315,7 +323,7 @@ export default function GarageViewer() {
             <span className="text-[11px] text-zinc-500">{machineIdx + 1}/{MACHINE_MODELS.length}</span>
           </div>
           <div className="text-[11px] text-zinc-400">
-            {legacy ? "改善前モデル" : LOD_LABELS[lod]} ・ {stats.fps} fps ・ {stats.calls} draw ・ {(stats.tris / 1000).toFixed(1)}k tris
+            {legacy ? "改善前モデル" : LOD_LABELS[lod]}{g.showFps && <> ・ {stats.fps} fps ・ {stats.calls} draw ・ {(stats.tris / 1000).toFixed(1)}k tris</>}
           </div>
         </div>
         {partInfo && (
