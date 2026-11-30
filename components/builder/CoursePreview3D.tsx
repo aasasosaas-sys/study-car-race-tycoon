@@ -9,7 +9,7 @@ import { Canvas, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import type { Course } from "@/game/circuits/course";
-import { buildTrack, FloorMaterial, HallBackdrop, Pillars, TrackMaterial, TrackWalls } from "@/components/race/RaceView";
+import { buildTrack, FloorMaterial, HallBackdrop, Pillars, TrackMaterial, TrackSlab, TrackWalls } from "@/components/race/RaceView";
 import Venue from "@/components/race/Venue";
 import AssetBoundary from "@/components/three/AssetBoundary";
 
@@ -35,7 +35,7 @@ function Track({ course }: { course: Course }) {
   return (
     <>
       <mesh geometry={track.roadGeo}>
-        <Suspense fallback={<meshStandardMaterial vertexColors roughness={0.6} side={THREE.DoubleSide} />}>
+        <Suspense fallback={<meshStandardMaterial vertexColors roughness={0.48} side={THREE.DoubleSide} />}>
           <TrackMaterial />
         </Suspense>
       </mesh>
@@ -45,9 +45,7 @@ function Track({ course }: { course: Course }) {
           <TrackWalls track={track} />
         </Suspense>
       </AssetBoundary>
-      <mesh geometry={track.slab}>
-        <meshStandardMaterial color="#1c2230" roughness={0.6} metalness={0.2} side={THREE.DoubleSide} />
-      </mesh>
+      <TrackSlab track={track} />
       <AssetBoundary>
         <Suspense fallback={null}>
           <Venue geometry={track.geometry} />

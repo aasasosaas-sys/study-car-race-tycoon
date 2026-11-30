@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { ContactShadows, Environment, Lightformer, PerformanceMonitor, useGLTF, useTexture } from "@react-three/drei";
+import { Environment, Lightformer, PerformanceMonitor, useGLTF, useTexture } from "@react-three/drei";
 import { asset } from "@/lib/assetPath";
 import * as THREE from "three";
 import { courseGeometry, type Pose, type Section } from "@/game/circuits/geometry";
@@ -15,6 +15,7 @@ import { machineMotion } from "@/three/machines/motion";
 import PropModel from "@/three/props/PropModel";
 import AssetBoundary from "@/components/three/AssetBoundary";
 import Staged from "@/components/three/Staged";
+import CachedContactShadows, { useDynamicShadowCaster } from "@/components/three/CachedContactShadows";
 import type { ChargerSpec } from "@/game/pit/chargers";
 import { applyPartVisuals } from "@/three/machines/partVisuals";
 import { applyMachining, type MachiningVisual } from "@/three/machines/machiningVisuals";
@@ -63,90 +64,103 @@ function roadColor(sections: Section[], s: number, out: THREE.Color) {
   return out.copy(C_ROAD);
 }
 
+/**
+ * Lane cross-section, left (+) to right (−): [lateral offset, shade]. The shade darkens the lane where it
+ * meets the walls (the corner gets less light, like real moulded track).
+ */
+const ROAD_PROFILE: [number, number][] = [
+  [1, 0.42],
+  [0.975, 0.68],
+  [0.9, 0.88],
+  [0.78, 1],
+  [-0.78, 1],
+  [-0.9, 0.88],
+  [-0.975, 0.68],
+  [-1, 0.42],
+];
+
 export function buildTrack(course: Course) {
   const g = courseGeometry(course);
   const n = Math.ceil(g.lapLength / 0.01);
-  const road: number[] = [];
-  const uvs: number[] = [];
-  const colors: number[] = [];
   const frames: { c: THREE.Vector3; l: THREE.Vector3; tilt: number; s: number }[] = [];
-  const idx: number[] = [];
   const col = new THREE.Color();
   const pillars: THREE.Vector3[] = [];
   const skip: boolean[] = [];
+  const half = LANE_WIDTH / 2;
   let nextPillar = 0;
   for (let i = 0; i <= n; i++) {
     const s = (i / n) * g.lapLength;
     const pose = g.poseAt(s);
     const c = toThree(pose);
     const l = leftNormal(pose);
-    const half = LANE_WIDTH / 2;
     const tilt = Math.sin(pose.roll); // banked: left (inside) edge down, right edge up
-    const a = c.clone().addScaledVector(l, half);
-    a.y -= half * tilt;
-    const b = c.clone().addScaledVector(l, -half);
-    b.y += half * tilt;
-    road.push(a.x, a.y + 0.0005, a.z, b.x, b.y + 0.0005, b.z);
-    // texture: one tile per track piece (0.36 m), across the lane width
-    uvs.push(0, s / 0.36, 1, s / 0.36);
-    roadColor(g.sections, s, col);
-    colors.push(col.r, col.g, col.b, col.r, col.g, col.b);
     frames.push({ c, l, tilt, s });
     // supports under raised track (bridges, jump ramps, hills, banks' high edge)
-    const high = Math.max(a.y, b.y);
+    const high = c.y + half * Math.abs(tilt);
     if (s >= nextPillar && high > 0.03) {
       pillars.push(new THREE.Vector3(c.x, high, c.z));
       nextPillar = s + 0.2;
     }
-    const gap = !!sectionAt(g.sections, s + 0.5 * (g.lapLength / n))?.air;
-    skip.push(gap);
-    if (i < n && !gap) {
-      const k = i * 2;
-      idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
-    }
+    skip.push(!!sectionAt(g.sections, s + 0.5 * (g.lapLength / n))?.air);
   }
-  const roadGeo = new THREE.BufferGeometry();
-  roadGeo.setAttribute("position", new THREE.Float32BufferAttribute(road, 3));
-  roadGeo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  roadGeo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
-  roadGeo.setIndex(idx);
-  roadGeo.computeVertexNormals();
   /**
-   * Sweep a cross-section along the lap. profile = [lateral offset (left +), height, v] points;
+   * Sweep a cross-section along the lap. profile = [lateral offset (left +), height, v, shade?] points;
    * u runs along the track (one texture tile per 0.36 m piece), v is given per profile point.
+   * A repeated point makes a hard edge (the faces on either side no longer share those vertices' normals).
+   * With a shade (or a colour along the lap) the geometry gets vertex colours.
    */
-  const sweep = (profile: [number, number, number][]) => {
+  const sweep = (profile: [number, number, number, number?][], opts: { across?: boolean; color?: (s: number, out: THREE.Color) => THREE.Color } = {}) => {
     const pos: number[] = [];
     const uv: number[] = [];
+    const colors: number[] = [];
+    const seam: number[] = [];
+    const shaded = opts.color || profile.some((p) => p[3] !== undefined);
     const m = profile.length;
     for (const f of frames) {
-      for (const [lat, h, v] of profile) {
+      if (opts.color) opts.color(f.s, col);
+      else col.setRGB(1, 1, 1);
+      for (const [lat, h, v, shade = 1] of profile) {
         pos.push(f.c.x + f.l.x * lat, f.c.y - lat * f.tilt + h, f.c.z + f.l.z * lat);
-        uv.push(f.s / 0.36, v);
+        if (opts.across) uv.push(v, f.s / 0.36);
+        else uv.push(f.s / 0.36, v);
+        if (shaded) colors.push(col.r * shade, col.g * shade, col.b * shade);
+        seam.push(f.s / 0.36);
       }
     }
+    // a repeated point (hard edge) leaves a zero-width strip: no triangles for it
+    const hard = profile.map((p, j) => j < m - 1 && p[0] === profile[j + 1][0] && p[1] === profile[j + 1][1]);
     const ix: number[] = [];
     for (let i = 0; i < n; i++) {
       if (skip[i]) continue;
       const k = i * m;
-      for (let j = 0; j < m - 1; j++) ix.push(k + j, k + j + m, k + j + 1, k + j + 1, k + j + m, k + j + m + 1);
+      for (let j = 0; j < m - 1; j++) if (!hard[j]) ix.push(k + j, k + j + m, k + j + 1, k + j + 1, k + j + m, k + j + m + 1);
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    if (shaded) geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+    geo.setAttribute("seam", new THREE.Float32BufferAttribute(seam, 1));
     geo.setIndex(ix);
     geo.computeVertexNormals();
     return geo;
   };
-  const half = LANE_WIDTH / 2;
+  // the lane: texture across the width (u) and one tile per piece along it, section colours × wall shading
+  const roadGeo = sweep(
+    ROAD_PROFILE.map(([k, shade]) => [k * half, 0.0005, (1 - k) / 2, shade]),
+    { across: true, color: (s, out) => roadColor(g.sections, s, out) },
+  );
   const T = WALL_THICK;
   const H = WALL_HEIGHT;
+  // inner face (darker at its foot), flat top, outer face; hard edges between them
   const wall = (side: 1 | -1) =>
     sweep([
-      [side * half, 0, 0],
-      [side * half, H, 1],
-      [side * (half + T), H, 1],
-      [side * (half + T), 0, 0],
+      [side * half, 0, 0, 0.62],
+      [side * half, H * 0.3, 0.3, 0.9],
+      [side * half, H, 1, 1],
+      [side * half, H, 1, 1],
+      [side * (half + T), H, 1, 1],
+      [side * (half + T), H, 1, 1],
+      [side * (half + T), 0, 0, 0.75],
     ]);
   // rounded-looking rim on top of each wall (slightly wider, lighter plastic)
   const rim = (side: 1 | -1) =>
@@ -186,6 +200,39 @@ export function HallBackdrop() {
   return null;
 }
 
+/**
+ * Piece joints on the walls, rims and base plate: a thin dark line every 0.36 m (in line with the joint drawn
+ * in the lane texture), from the geometry's "seam" attribute (metres / 0.36). Fades out instead of shimmering
+ * when the line is thinner than a pixel.
+ */
+const seamShader = (shader: THREE.WebGLProgramParametersWithUniforms) => {
+  shader.vertexShader = shader.vertexShader
+    .replace("void main() {", "attribute float seam;\nvarying float vSeam;\nvoid main() {\n  vSeam = seam;");
+  shader.fragmentShader = shader.fragmentShader
+    .replace("void main() {", "varying float vSeam;\nvoid main() {")
+    .replace(
+      "#include <color_fragment>",
+      `#include <color_fragment>
+      {
+        float d = abs(fract(vSeam) - 0.5);
+        float w = fwidth(vSeam);
+        float k = 0.0024;
+        float line = (1.0 - smoothstep(k - w * 0.5, k + w * 0.5, d)) * clamp(2.0 * k / max(w, 1e-6), 0.0, 1.0);
+        diffuseColor.rgb *= 1.0 - 0.5 * line;
+      }`,
+    );
+};
+const seamKey = () => "track-seam";
+
+/** The base plate under the lane (its edge shows outside the walls). */
+export function TrackSlab({ track }: { track: ReturnType<typeof buildTrack> }) {
+  return (
+    <mesh geometry={track.slab}>
+      <meshStandardMaterial color="#1c2230" roughness={0.6} metalness={0.2} side={THREE.DoubleSide} onBeforeCompile={seamShader} customProgramCacheKey={seamKey} />
+    </mesh>
+  );
+}
+
 /** ABS track surface with a piece joint every 0.36 m, tinted by the section colours. */
 export function TrackMaterial() {
   const tex = useTexture(asset("/textures/track-lane.webp"));
@@ -194,7 +241,7 @@ export function TrackMaterial() {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 4;
   }, [tex]);
-  return <meshStandardMaterial map={tex} vertexColors roughness={0.6} side={THREE.DoubleSide} />;
+  return <meshStandardMaterial map={tex} vertexColors roughness={0.48} side={THREE.DoubleSide} />;
 }
 
 export function FloorMaterial() {
@@ -220,16 +267,16 @@ export function TrackWalls({ track }: { track: ReturnType<typeof buildTrack> }) 
   return (
     <>
       <mesh geometry={track.wallL}>
-        <meshStandardMaterial map={tex} color="#f1f4f8" roughness={0.42} side={THREE.DoubleSide} />
+        <meshStandardMaterial map={tex} vertexColors color="#f1f4f8" roughness={0.42} side={THREE.DoubleSide} onBeforeCompile={seamShader} customProgramCacheKey={seamKey} />
       </mesh>
       <mesh geometry={track.wallR}>
-        <meshStandardMaterial map={tex} color="#3d78ff" roughness={0.38} side={THREE.DoubleSide} />
+        <meshStandardMaterial map={tex} vertexColors color="#3d78ff" roughness={0.38} side={THREE.DoubleSide} onBeforeCompile={seamShader} customProgramCacheKey={seamKey} />
       </mesh>
       <mesh geometry={track.rimL}>
-        <meshStandardMaterial color="#ffffff" roughness={0.3} side={THREE.DoubleSide} />
+        <meshStandardMaterial color="#ffffff" roughness={0.3} side={THREE.DoubleSide} onBeforeCompile={seamShader} customProgramCacheKey={seamKey} />
       </mesh>
       <mesh geometry={track.rimR}>
-        <meshStandardMaterial color="#8fb3ff" roughness={0.3} side={THREE.DoubleSide} />
+        <meshStandardMaterial color="#8fb3ff" roughness={0.3} side={THREE.DoubleSide} onBeforeCompile={seamShader} customProgramCacheKey={seamKey} />
       </mesh>
     </>
   );
@@ -318,6 +365,7 @@ function Machine({ url, getState, geometry, camMode, glass, equipped, paint, wor
     };
   }, [scene, work]);
   const group = useRef<THREE.Group>(null);
+  useDynamicShadowCaster(group);
   // wheels, gears, rollers and dampers move with the simulation
   const motion = useMemo(() => machineMotion(scene), [scene]);
   const { camera } = useThree();
@@ -457,6 +505,9 @@ function PitBox({ geometry, getState, charger }: { geometry: ReturnType<typeof c
   const rings = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
   const t = useRef(0);
   const bayCount = charger.twin ? 0 : charger.slots;
+  // its battery bars change length → drawn into the contact shadow every frame
+  const box = useRef<THREE.Group>(null);
+  useDynamicShadowCaster(box);
   useFrame((_, dt) => {
     t.current += dt;
     const st = getState();
@@ -485,7 +536,7 @@ function PitBox({ geometry, getState, charger }: { geometry: ReturnType<typeof c
   });
   const width = charger.twin ? 0.46 : 0.36;
   return (
-    <group position={pit.pos} rotation={[0, pit.heading, 0]}>
+    <group ref={box} position={pit.pos} rotation={[0, pit.heading, 0]}>
       <mesh position={[0, 0.003, 0]}>
         <boxGeometry args={[width, 0.006, 0.22]} />
         <meshStandardMaterial color="#20252e" metalness={0.7} roughness={0.4} />
@@ -614,6 +665,15 @@ function FpsProbe({ onFps }: { onFps: (fps: number) => void }) {
   return null;
 }
 
+/** dev only: exposes the renderer for measuring draw calls in the console */
+function DevProbe() {
+  const get = useThree((s) => s.get);
+  useEffect(() => {
+    (window as unknown as { __three?: unknown }).__three = get;
+  }, [get]);
+  return null;
+}
+
 export type CameraMode = "chase" | "onboard" | "overview";
 
 export interface RelayMachineView {
@@ -644,6 +704,7 @@ export default function RaceView({ course, getState, modelUrl, camMode, graphics
       <FrameLimiter fps={graphics.fpsLimit} />
       {graphics.adaptive && <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(1, d - 0.5))} />}
       {onFps && <FpsProbe onFps={onFps} />}
+      {process.env.NODE_ENV === "development" && <DevProbe />}
       <Suspense fallback={<color attach="background" args={["#0a0c11"]} />}>
         <HallBackdrop />
       </Suspense>
@@ -656,7 +717,7 @@ export default function RaceView({ course, getState, modelUrl, camMode, graphics
       <hemisphereLight args={["#bcd3ff", "#101216", 0.6]} />
       <directionalLight position={[3, 5, 2]} intensity={1.4} />
       <mesh geometry={track.roadGeo}>
-        <Suspense fallback={<meshStandardMaterial vertexColors roughness={0.6} side={THREE.DoubleSide} />}>
+        <Suspense fallback={<meshStandardMaterial vertexColors roughness={0.48} side={THREE.DoubleSide} />}>
           <TrackMaterial />
         </Suspense>
       </mesh>
@@ -666,9 +727,7 @@ export default function RaceView({ course, getState, modelUrl, camMode, graphics
           <TrackWalls track={track} />
         </Suspense>
       </AssetBoundary>
-      <mesh geometry={track.slab}>
-        <meshStandardMaterial color="#1c2230" roughness={0.6} metalness={0.2} side={THREE.DoubleSide} />
-      </mesh>
+      <TrackSlab track={track} />
       <AssetBoundary>
         <Suspense fallback={null}>
           {/* decoration comes in after the track and machine, compiled off the first frame */}
@@ -683,7 +742,7 @@ export default function RaceView({ course, getState, modelUrl, camMode, graphics
           <FloorMaterial />
         </Suspense>
       </mesh>
-      {graphics.shadows && <ContactShadows position={[0, 0.0008, 0]} scale={12} blur={1.5} opacity={0.5} far={0.3} resolution={512} />}
+      {graphics.shadows && <CachedContactShadows position={[0, 0.0008, 0]} scale={12} blur={1.5} opacity={0.5} far={0.3} resolution={512} />}
       <Suspense fallback={null}>
         <Machine url={modelUrl} getState={getState} geometry={track.geometry} camMode={camMode} glass={graphics.glassTransmission} equipped={equipped} paint={paint} work={work} index={0} twin={!!relay} drive={drive} />
       </Suspense>
