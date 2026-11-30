@@ -10,6 +10,8 @@ import { courseGeometry } from "@/game/circuits/geometry";
 import { findOverlaps } from "@/game/circuits/close";
 import { assembleCourse } from "@/game/custom/judge";
 import { previewCourse } from "@/game/custom/actions";
+import dynamic from "next/dynamic";
+const CoursePreview3D = dynamic(() => import("@/components/builder/CoursePreview3D"), { ssr: false });
 import type { JudgeResult } from "@/game/custom/types";
 
 /** Palette: every section type with a sensible starting shape. */
@@ -158,6 +160,23 @@ function Plan({ layout, autoClose }: { layout: Segment[]; autoClose: boolean }) 
   );
 }
 
+/** Live 3D picture of the course in the venue (rendered on the spot, free; off by default to save battery). */
+function PreviewToggle({ layout, autoClose }: { layout: Segment[]; autoClose: boolean }) {
+  const [on, setOn] = useState(false);
+  const course = useMemo(() => {
+    const { segments } = assembleCourse("preview-3d", "", layout, autoClose);
+    return { id: "preview-3d", name: "", segments: segments.length ? segments : [{ kind: "straight", length: 0.01 } as Segment] };
+  }, [layout, autoClose]);
+  return (
+    <div className="space-y-2">
+      <button onClick={() => setOn((v) => !v)} className={`w-full rounded-xl py-2 text-sm font-semibold ${on ? "bg-sky-500 text-black" : "bg-white/10"}`}>
+        {on ? "3Dイメージを閉じる" : "🖼 3Dイメージを見る（会場に置いた完成イメージ）"}
+      </button>
+      {on && <CoursePreview3D course={course} />}
+    </div>
+  );
+}
+
 export default function CourseBuilder() {
   const router = useRouter();
   const { hydrated, profile, saveCourse, deleteCourse, selectCourse, active } = useGame();
@@ -229,6 +248,7 @@ export default function CourseBuilder() {
 
         <div className="sticky top-0 z-10">
           <Plan layout={layout} autoClose={autoClose} />
+          <PreviewToggle layout={layout} autoClose={autoClose} />
         </div>
 
         <div className="flex flex-wrap gap-1.5">

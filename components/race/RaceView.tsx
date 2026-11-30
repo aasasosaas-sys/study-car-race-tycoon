@@ -61,7 +61,7 @@ function roadColor(sections: Section[], s: number, out: THREE.Color) {
   return out.copy(C_ROAD);
 }
 
-function buildTrack(course: Course) {
+export function buildTrack(course: Course) {
   const g = courseGeometry(course);
   const n = Math.ceil(g.lapLength / 0.01);
   const road: number[] = [];
@@ -170,7 +170,7 @@ function buildTrack(course: Course) {
 }
 
 /** Event-hall photo behind the track (generated asset). */
-function HallBackdrop() {
+export function HallBackdrop() {
   const tex = useTexture(asset("/images/circuits/backdrop-hall.webp"));
   const scene = useThree((s) => s.scene);
   useEffect(() => {
@@ -185,7 +185,7 @@ function HallBackdrop() {
 }
 
 /** ABS track surface with a piece joint every 0.36 m, tinted by the section colours. */
-function TrackMaterial() {
+export function TrackMaterial() {
   const tex = useTexture(asset("/textures/track-lane.webp"));
   useMemo(() => {
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -195,7 +195,7 @@ function TrackMaterial() {
   return <meshStandardMaterial map={tex} vertexColors roughness={0.6} side={THREE.DoubleSide} />;
 }
 
-function FloorMaterial() {
+export function FloorMaterial() {
   const tex = useTexture(asset("/textures/floor-carpet.webp"));
   useMemo(() => {
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -206,7 +206,7 @@ function FloorMaterial() {
 }
 
 /** Moulded ABS walls (generated texture, tinted per side) with a lighter rim on top. */
-function TrackWalls({ track }: { track: ReturnType<typeof buildTrack> }) {
+export function TrackWalls({ track }: { track: ReturnType<typeof buildTrack> }) {
   const tex = useTexture(asset("/textures/track-wall.webp"));
   useMemo(() => {
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -234,7 +234,7 @@ function TrackWalls({ track }: { track: ReturnType<typeof buildTrack> }) {
 }
 
 /** Track supports: aluminium post with a foot plate and a cradle under the track. */
-function Pillars({ points }: { points: THREE.Vector3[] }) {
+export function Pillars({ points }: { points: THREE.Vector3[] }) {
   const post = useRef<THREE.InstancedMesh>(null);
   const foot = useRef<THREE.InstancedMesh>(null);
   const cradle = useRef<THREE.InstancedMesh>(null);
