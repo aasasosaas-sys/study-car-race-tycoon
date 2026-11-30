@@ -121,7 +121,7 @@ def _import_source(spec, std):
     print(f"[ai_body] arches at x={xf:.4f}/{xr:.4f} → axles (x-scale {s2:.3f}); size {np.ptp(co2, 0) * 1000}")
     # tyre clearance: cut cylinders around each wheel (exact boolean on the watertight mesh)
     dec = src.modifiers.new("pre", "DECIMATE")
-    dec.ratio = min(1.0, 160000 / max(1, len(me.polygons)))
+    dec.ratio = min(1.0, a.get("source_tris", 160000) / max(1, len(me.polygons)))
     L.apply_modifiers(src)
     tr = std["tire"]["diameter"] / 2 + 0.0022
     for xx in (ax["front_x"], ax["rear_x"]):
@@ -213,7 +213,7 @@ def build_ai_body(spec, std, M, lod=0):
     body.hide_render = False
     body.hide_viewport = False
     body.modifiers.clear()
-    target = a["tris"][lod]
+    target = a.get("ultra_tris", 400000) if lod == "ultra" else a["tris"][lod]
     dec = body.modifiers.new("dec", "DECIMATE")
     dec.ratio = min(1.0, target / max(1, len(body.data.polygons)))
     dec.use_collapse_triangulate = True
@@ -236,7 +236,7 @@ def build_ai_body(spec, std, M, lod=0):
     bmesh.update_edit_mesh(me)
     bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=0.004)
     bpy.ops.object.mode_set(mode="OBJECT")
-    res = a["texture"][lod]
+    res = a.get("ultra_texture", 4096) if lod == "ultra" else a["texture"][lod]
     img = bpy.data.images.new(f"{spec['id']}_livery_lod{lod}", res, res, alpha=False)
     # bake: the body's own projection UVs read the concept image; result goes to the UVMap texture
     me.materials.clear()

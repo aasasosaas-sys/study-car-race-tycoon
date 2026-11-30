@@ -206,6 +206,14 @@ docs/         ドキュメント
   - ブーリアンのタイヤアーチが細いボディで失敗すると、型がボディに残って幅オーバーになる（validation=width）。前のフェンダーを太らせて解決
   - 参照画像との差: ストライプが細い、ウイングの支柱が白鳥の首形ではない、モーターカバーの露出が少ない（改善の余地）
   - ラインナップは13台（12000コイン、両軸、タイヤ28mmまで）
+- 2026-11-30 **全車・小物の画像→3D化、新マシン3台、超高画質版**
+  - 全16台を AI ボディに（`py -3.10 scripts/hy3d/convert_machine.py <id> [--skip-shape]`）。ボディ画像は既存の hero.png を参照画像として渡して生成（imagegen の request に `"reference": [...]`。codex exec の `-i` はプロンプトの後ろに付けること。前に付けるとプロンプトまで画像扱いになる）
+  - 修正: バンパーの板がブーリアン失敗で消えてローラーが浮いていた → `mlib.boolean` は頂点の激減や外形の縮み（0.6倍未満）を検知して別ソルバー→ダメなら削らない。タイヤのすき間を削る円柱の "UVMap" が焼き付け用の UV を乗っ取っていた → 焼く前に余分な UV を消す
+  - ボディはシャーシまで下ろす（すその帯を 7.5mm まで伸ばす）、アーチの頂点 27.5mm、高さ 62mm・全長 165mm 以内に収める
+  - 新マシン: 014 Terra Crawler（モンスタートラック）/ 015 Dune Striker（ラリートラギー）/ 016 Rust Runner（レトロピックアップ）。基本の spec は machine-013 から作る（convert_machine.py の NEW_MACHINES）
+  - 小物: `scripts/hy3d/convert_props.py`（充電台6種・スタートゲート・周回カウンターの塔・工具ワゴン・モーター）→ `public/models/props/*.glb`。`three/props/PropModel.tsx`（無ければ簡易形状）、`three/machines/MotorSwap.tsx`（実行時に車体内のモーターを差し替え、全車共通）
+  - 超高画質版: `build_machine_hq.py ... --ultra` → `machine-ultra.glb`（13台目: 46万ポリゴン、4K、15MB。形は octree 512 で生成）。ガレージに「超高画質（PC）」ボタン（metadata.json の lods.ultra があるときだけ）。通常の LOD を作り直すと metadata が上書きされるので、超高画質は最後に作る
+  - メモリ: 16GB の PC で、画像生成・3D化・Blender・開発サーバーを同時に動かすとバックグラウンド作業が止められる。1台ずつ前面で実行する
 - 2026-11-30 **生成画像に近い3Dボディ（Hunyuan3D-2mini、13台目で試作）**
   - ユーザーの希望: 「画像生成みたいなかっこいい車」。手作りのロフトでは面の折れ・塗り分けが出ない
   - `tools/Hunyuan3D-2`（git 管理外）+ 重み `tencent/Hunyuan3D-2mini` の `hunyuan3d-dit-v2-mini`（形だけ。推論約1分、VRAM 5GB）。依存は `tools/.venv-sf3d` に追加（huggingface-hub<1.0, diffusers<0.36 に固定）。色付け（paint）は 8GB では無理なので使わない

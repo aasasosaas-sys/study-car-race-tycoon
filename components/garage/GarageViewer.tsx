@@ -273,6 +273,8 @@ export default function GarageViewer() {
   const g = useGraphics();
   const [lod, setLod] = useState<LodLevel>(g.garageLod);
   const [legacy, setLegacy] = useState(false);
+  // PC-only ultra model (dense image-to-3D body, 4K livery), offered when the machine has one
+  const [ultra, setUltra] = useState(false);
   const [quality, setQuality] = useState<"high" | "low">(g.shadows && g.reflections >= 128 ? "high" : "low");
   const [dpr, setDpr] = useState<number>(g.maxDpr);
   const [paint, setPaint] = useState(PAINT_SWATCHES[0].color);
@@ -283,7 +285,8 @@ export default function GarageViewer() {
   const [error, setError] = useState<string | null>(null);
   const [stats, setStats] = useState({ fps: 0, calls: 0, tris: 0 });
 
-  const url = legacy && entry.legacy ? entry.legacy : entry.lods[lod];
+  const ultraInfo = meta?.lods?.ultra;
+  const url = legacy && entry.legacy ? entry.legacy : ultra && ultraInfo ? asset(`/models/machines/${entry.id}/${ultraInfo.file}`) : entry.lods[lod];
 
   useEffect(() => {
     let alive = true;
@@ -410,12 +413,21 @@ export default function GarageViewer() {
             {([0, 1, 2] as LodLevel[]).map((l) => (
               <button
                 key={l}
-                onClick={() => { setLegacy(false); setLod(l); }}
-                className={`rounded-full px-3 py-1 ${!legacy && lod === l ? "bg-sky-500 text-black" : "bg-white/10"}`}
+                onClick={() => { setLegacy(false); setUltra(false); setLod(l); }}
+                className={`rounded-full px-3 py-1 ${!legacy && !ultra && lod === l ? "bg-sky-500 text-black" : "bg-white/10"}`}
               >
                 {LOD_LABELS[l]}
               </button>
             ))}
+            {ultraInfo && (
+              <button
+                onClick={() => { setLegacy(false); setUltra(true); }}
+                className={`rounded-full px-3 py-1 ${ultra ? "bg-fuchsia-400 text-black" : "bg-white/10"}`}
+                title={`${Math.round(ultraInfo.triangles / 1000)}k ポリゴン`}
+              >
+                超高画質（PC・{Math.round(ultraInfo.bytes / 1e6)}MB）
+              </button>
+            )}
             {entry.legacy && (
               <button onClick={() => setLegacy((v) => !v)} className={`rounded-full px-3 py-1 ${legacy ? "bg-amber-400 text-black" : "bg-white/10"}`}>
                 改善前と比較

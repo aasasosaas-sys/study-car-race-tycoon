@@ -278,7 +278,7 @@ function StartGateModel({ geometry }: { geometry: Geo }) {
 
 /** Lap tower beside the start line and tool carts in the venue corners. */
 function Props({ geometry, box }: { geometry: Geo; box: THREE.Box3 }) {
-  const pose = geometry.poseAt(0.15);
+  const pose = geometry.poseAt(0.45);
   const c = toThree(pose);
   const left = new THREE.Vector3(-Math.sin(pose.heading), 0, -Math.cos(pose.heading));
   const tower = c.clone().addScaledVector(left, -0.24).setY(0);

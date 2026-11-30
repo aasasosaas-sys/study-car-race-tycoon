@@ -1,0 +1,31 @@
+{
+  "id": "prop-motor",
+  "category": "prop-3d-reference",
+  "purpose": "3D化用（Hunyuan3D-2mini 入力）: prop-motor",
+  "request": "assets/requests/props3d/prop-motor.json",
+  "license": "Generated with OpenAI image generation (Codex CLI $imagegen) under the user's ChatGPT subscription; usage subject to OpenAI terms",
+  "revisions": [
+    {
+      "version": 1,
+      "status": "ok",
+      "created_at": "2026-11-30T21:20:02+09:00",
+      "finished_at": "2026-11-30T21:21:01+09:00",
+      "tool": "Codex CLI (codex-cli 0.172.0) $imagegen built-in image_gen",
+      "request_hash": "480d425239024249",
+      "prompt": "Use the attached reference image(s) as the exact design to follow. The exact same small DC toy motor as the attached image (same can, end bell, terminals and colours), alone, as a 3D reference: three-quarter view from slightly above, shaft visible. Plain pure white background, soft even studio lighting with minimal reflections, no shadow, no reflection on the floor, the whole object visible with margin and centered, no text.\n\nStyle: product photo of a single object for 3D reconstruction, isolated on a plain pure white background, photorealistic materials, crisp details, even soft lighting, no text, no logos, original design.\n\nVisual direction for every asset of this game: near-future, industrial, precise, premium. Dark garage atmosphere, blue and white accent lighting, carbon fiber, machined metal, metallic paint. Original designs only: no real brands, logos, trademarks or text unless explicitly requested. No watermark.",
+      "revise_note": null,
+      "raw": "assets/source/generated/prop-motor/v1.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "exit_code": 0
+    }
+  ],
+  "final": {
+    "path": "assets/source/concepts/props/motor.png",
+    "from_version": 1,
+    "approved_at": "2026-11-30T21:21:01+09:00",
+    "bytes": 1660427
+  }
+}

@@ -28,6 +28,13 @@ spec = json.load(open(os.path.join(L.ROOT, argv[0]), encoding="utf-8-sig"))
 std = json.load(open(os.path.join(L.ROOT, spec["standard"]), encoding="utf-8-sig"))
 DO_RENDER = "--render" in argv
 DO_LOD = "--no-lod" not in argv
+# --ultra: only the PC "ultra" model (dense image-to-3D body, 4K livery, full-detail parts) → machine-ultra.glb
+ULTRA = "--ultra" in argv
+if ULTRA:
+    DO_LOD = False
+    DO_RENDER = False
+    spec.setdefault("ai_body", {})
+    spec["ai_body"]["source_tris"] = spec["ai_body"].get("ultra_source_tris", 2000000)
 T0 = time.time()
 
 
@@ -87,7 +94,7 @@ def make_body(lod=0):
 
 if not spec.get("ai_body"):
     add("Rear_Wing", P.build_wing(spec, M))
-body, aero = make_body(0)
+body, aero = make_body("ultra" if ULTRA else 0)
 add("Body", body)
 if aero:
     add("Aero_Parts", aero)
@@ -158,6 +165,15 @@ def export(path):
         bpy.ops.export_scene.gltf(**kw)
     return os.path.getsize(path)
 
+
+if ULTRA:
+    size_b = export(os.path.join(out_dir, "machine-ultra.glb"))
+    mpath = os.path.join(out_dir, "metadata.json")
+    meta0 = json.load(open(mpath, encoding="utf-8")) if os.path.exists(mpath) else {}
+    meta0.setdefault("lods", {})["ultra"] = {"file": "machine-ultra.glb", "triangles": lod0_tris, "bytes": size_b}
+    json.dump(meta0, open(mpath, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    log(f"exported ULTRA tris={lod0_tris} bytes={size_b}")
+    sys.exit(0)
 
 blend_path = os.path.join(L.ROOT, out["blend"])
 os.makedirs(os.path.dirname(blend_path), exist_ok=True)

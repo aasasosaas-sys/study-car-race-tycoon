@@ -14,11 +14,11 @@ BLENDER = r"C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
 
 # id: (size [m], measured along "height" or "max", triangles, texture px, roughness, metallic)
 PROPS = {
-    "charger-basic": (0.035, "height", 4000, 512, 0.5, 0.1),
-    "charger-auto": (0.06, "height", 7000, 1024, 0.4, 0.4),
-    "charger-rapid": (0.06, "height", 7000, 1024, 0.35, 0.5),
-    "charger-dual": (0.045, "height", 7000, 1024, 0.4, 0.3),
-    "charger-dual-rapid": (0.05, "height", 7000, 1024, 0.35, 0.5),
+    "charger-basic": (0.055, "max", 4000, 512, 0.5, 0.1),
+    "charger-auto": (0.08, "max", 7000, 1024, 0.4, 0.4),
+    "charger-rapid": (0.09, "max", 7000, 1024, 0.35, 0.5),
+    "charger-dual": (0.10, "max", 7000, 1024, 0.4, 0.3),
+    "charger-dual-rapid": (0.10, "max", 7000, 1024, 0.35, 0.5),
     "station-twin": (0.42, "max", 10000, 1024, 0.35, 0.5),
     "start-gate": (0.36, "height", 9000, 1024, 0.35, 0.5),
     "lap-tower": (0.45, "height", 6000, 1024, 0.4, 0.4),
@@ -36,7 +36,8 @@ def run(cmd):
 
 
 def main():
-    ids = sys.argv[1:] or list(PROPS)
+    bake_only = "--bake-only" in sys.argv
+    ids = [a for a in sys.argv[1:] if not a.startswith("--")] or list(PROPS)
     for pid in ids:
         img = os.path.join(ROOT, "assets", "source", "concepts", "props", f"{pid}.png")
         if not os.path.exists(img):
@@ -45,8 +46,10 @@ def main():
         size, axis, tris, tex, rough, metal = PROPS[pid]
         out = os.path.join(ROOT, "assets", "source", "raw-3d", "props", pid)
         print(f"===== {pid}", flush=True)
-        run([PY_HY, os.path.join(ROOT, "scripts", "hy3d", "shape.py"), img, os.path.join(out, "body.glb")])
-        run([PY_HY, os.path.join(ROOT, "scripts", "hy3d", "project_colors.py"), os.path.join(out, "body.glb"), os.path.join(out, "body_painted.ply"), img])
+        if not bake_only:
+            run([PY_HY, os.path.join(ROOT, "scripts", "hy3d", "shape.py"), img, os.path.join(out, "body.glb")])
+        if not bake_only or not os.path.exists(os.path.join(out, "body_painted.ply")):
+            run([PY_HY, os.path.join(ROOT, "scripts", "hy3d", "project_colors.py"), os.path.join(out, "body.glb"), os.path.join(out, "body_painted.ply"), img])
         run([BLENDER, "--background", "--factory-startup", "--python", os.path.join(ROOT, "scripts", "blender", "bake_prop.py"), "--",
              os.path.join(out, "body_painted.ply"), os.path.join(ROOT, "public", "models", "props", f"{pid}.glb"), str(size),
              "--axis", axis, "--tris", str(tris), "--tex", str(tex), "--rough", str(rough), "--metal", str(metal)])
