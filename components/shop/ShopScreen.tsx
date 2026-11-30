@@ -43,17 +43,17 @@ export default function ShopScreen() {
   const fitted = useMemo(() => fitEquipment(profile.parts.equipped, profile.machineId, profile.parts.owned).equipped, [profile.parts.equipped, profile.parts.owned, profile.machineId]);
   // only the open tab is tested, a few machines at a time after the list is shown (see useBenches)
   const jobs = useMemo(() => {
-    const out: BenchJob[] = [{ id: "__current", machine: buildMachine(base, fitted), course }];
+    const out: BenchJob[] = [{ id: "__current", machine: buildMachine(base, fitted, profile.research), course }];
     if (cat === "machine") {
-      for (const m of LINEUP) out.push({ id: m.id, machine: buildMachine(machineSpecFor(m.id), fitEquipment(profile.parts.equipped, m.id, profile.parts.owned).equipped), course });
+      for (const m of LINEUP) out.push({ id: m.id, machine: buildMachine(machineSpecFor(m.id), fitEquipment(profile.parts.equipped, m.id, profile.parts.owned).equipped, profile.research), course });
     } else if (cat !== "charger") {
       for (const p of PARTS) {
         if (p.category !== cat || !partFits(p, entry, fitted).ok) continue;
-        out.push({ id: p.id, machine: buildMachine(base, fitEquipment({ ...fitted, [cat]: p.id }, profile.machineId, { ...profile.parts.owned, [p.id]: 1 }).equipped), course });
+        out.push({ id: p.id, machine: buildMachine(base, fitEquipment({ ...fitted, [cat]: p.id }, profile.machineId, { ...profile.parts.owned, [p.id]: 1 }).equipped, profile.research), course });
       }
     }
     return out;
-  }, [cat, base, fitted, course, entry, profile.parts.equipped, profile.parts.owned, profile.machineId]);
+  }, [cat, base, fitted, course, entry, profile.parts.equipped, profile.parts.owned, profile.machineId, profile.research]);
   const { results: benches, pending } = useBenches(jobs);
   const current = benches.__current;
 

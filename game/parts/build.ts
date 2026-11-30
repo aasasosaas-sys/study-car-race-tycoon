@@ -3,6 +3,7 @@ import type { Course } from "../circuits/course";
 import type { MachineSpec } from "../machines/types";
 import { simulate } from "../simulation/run";
 import { getPart, STARTER_PARTS, type PartCategory } from "./catalog";
+import { applyResearch } from "../research/tree";
 
 export type Equipped = Record<PartCategory, string>;
 
@@ -15,7 +16,8 @@ export const MAX_ROLLER_SPAN = 0.105;
  * starter gear, so gears and bearings add to it. Callers pass an equipment set that fits the machine
  * (see `fitEquipment`).
  */
-export function buildMachine(base: MachineSpec, equipped: Partial<Equipped>): MachineSpec {
+/** `research`: the player's completed research, applied on top of the parts (see game/research/tree.ts). */
+export function buildMachine(base: MachineSpec, equipped: Partial<Equipped>, research?: readonly string[]): MachineSpec {
   const eq = { ...STARTER_PARTS, ...equipped };
   const m: MachineSpec = { ...base, brake: 0, damper: 0 };
   const chassisBonus = base.drivetrainEfficiency - 0.7;
@@ -99,7 +101,7 @@ export function buildMachine(base: MachineSpec, equipped: Partial<Equipped>): Ma
   m.bodyStrength = bodyStrength;
   m.baseMassKg = base.baseMassKg + extraMass;
   m.cgHeight = base.cgHeight + cgDelta;
-  return m;
+  return applyResearch(m, research);
 }
 
 export interface BenchResult {

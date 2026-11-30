@@ -1,0 +1,8 @@
+{
+  "id": "icon-research",
+  "category": "ui-icon",
+  "purpose": "Home menu icon for the research lab (spend research points on upgrades).",
+  "style": "ui-icon",
+  "prompt": "Subject: a glowing blueprint sheet with a small motor and a gear drawn on it, a flask-shaped beaker beside it.",
+  "final": { "path": "public/images/ui/icon-research.webp", "size": 256, "format": "webp", "square": true }
+}

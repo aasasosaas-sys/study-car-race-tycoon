@@ -75,7 +75,7 @@ export default function MachineSelect({ onBack, onRace }: { onBack: () => void; 
   const entry = lineupEntry(id);
   const course = useMemo(() => getCourse(profile.courseId), [profile.courseId]);
   const equipped = useMemo(() => fitEquipment(profile.parts.equipped, id, profile.parts.owned).equipped, [profile.parts.equipped, profile.parts.owned, id]);
-  const jobs = useMemo(() => [{ id, machine: buildMachine(machineSpecFor(id), equipped), course }], [id, equipped, course]);
+  const jobs = useMemo(() => [{ id, machine: buildMachine(machineSpecFor(id), equipped, profile.research), course }], [id, equipped, course, profile.research]);
   const bench = useBenches(jobs).results[id];
   const url = asset(machineModelUrl(id, g.garageLod));
   const rank = rankOf(entry);

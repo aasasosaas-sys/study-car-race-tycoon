@@ -45,13 +45,14 @@ export default function HomeScreen() {
           {!active && <div className="text-xs font-normal">コース → マシンを選んで勉強スタート</div>}
         </Link>
 
-        <nav className="grid grid-cols-3 gap-2 text-center text-sm font-semibold">
+        <nav className="grid grid-cols-4 gap-2 text-center text-xs font-semibold">
           {[
             ["/courses", "courses", "コース"],
             ["/builder", "builder", "コース作成"],
             ["/workshop", "workshop", "ワークショップ"],
             ["/shop", "shop", "ショップ"],
             ["/garage", "garage", "ガレージ"],
+            ["/research", "research", "研究所"],
             ["/settings", "settings", "画質設定"],
           ].map(([href, icon, label]) => (
             <Link key={href} href={href} className="flex flex-col items-center gap-1 rounded-2xl bg-white/[0.06] py-2.5 ring-1 ring-white/5">
@@ -64,8 +65,8 @@ export default function HomeScreen() {
 
         <div className="grid grid-cols-3 gap-2 text-center">
           <Card label="コイン" value={profile.wallet.coins.toLocaleString()} accent="text-amber-300" />
-          <Card label="研究pt" value={(profile.wallet.researchTenths / 10).toFixed(1)} accent="text-sky-300" />
-          <Card label="メダル" value={`${profile.wallet.medals}`} accent="text-fuchsia-300" />
+          <Link href="/research"><Card label="研究pt → 研究所" value={(profile.wallet.researchTenths / 10).toFixed(1)} accent="text-sky-300" /></Link>
+          <Link href="/research"><Card label="メダル → 交換所" value={`${profile.wallet.medals}`} accent="text-fuchsia-300" /></Link>
         </div>
         <div className="grid grid-cols-2 gap-2 text-center">
           <Card label="今日の勉強" value={formatDuration(todayMs)} />

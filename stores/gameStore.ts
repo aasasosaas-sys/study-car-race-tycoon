@@ -16,6 +16,8 @@ import { selectCourse } from "@/game/circuits/unlock";
 import { buyMod, createCustomMachine, deleteCustomCourse, saveCustomCourse, setLook, undoWork, workBatch, workOnMachine } from "@/game/custom/actions";
 import type { WorkOp } from "@/game/custom/machining";
 import { setCustomContent } from "@/game/custom/registry";
+import { doResearch } from "@/game/research/tree";
+import { exchangeMachine, exchangeMedals } from "@/game/shop/medals";
 import type { Segment } from "@/game/circuits/course";
 import type { Chassis } from "@/game/machines/lineup";
 import type { MOD_LIMITS } from "@/game/custom/types";
@@ -64,6 +66,9 @@ interface GameState {
   work: (machineId: string, op: WorkOp) => string | null;
   undoWork: (machineId: string, count?: number) => string | null;
   workBatch: (machineId: string, ops: WorkOp[]) => string | null;
+  research: (id: string) => string | null;
+  exchangeMedals: (itemId: string) => { label?: string; error?: string };
+  exchangeMachine: (id: string) => { label?: string; error?: string };
 }
 
 function newId(): string {
@@ -146,6 +151,20 @@ export const useGame = create<GameState>()(
         setState({ profile: r.profile });
         return null;
       },
+      // research changes the machine: locked while a session runs (live race and result must match)
+      research: (id) => (getState().active ? "走行中は研究できません。勉強を終了してから研究してください" : applyShop(doResearch(getState().profile, id))),
+      exchangeMedals: (itemId) => {
+        const r = exchangeMedals(getState().profile, itemId);
+        if (!r.ok) return { error: r.error };
+        setState({ profile: r.profile });
+        return { label: r.label };
+      },
+      exchangeMachine: (id) => {
+        const r = exchangeMachine(getState().profile, id);
+        if (!r.ok) return { error: r.error };
+        setState({ profile: r.profile });
+        return { label: r.label };
+      },
       openBox: (box) => {
         const r = openInventoryBox(getState().profile, box);
         if (!r.ok) return { error: r.error };
@@ -156,7 +175,7 @@ export const useGame = create<GameState>()(
     },
     {
       name: "study-race-tycoon",
-      version: 7,
+      version: 8,
       migrate: (persisted) => {
         const s = (persisted ?? {}) as { profile?: Partial<Profile> };
         return { ...s, profile: migrateProfile(s.profile ?? {}) } as never;

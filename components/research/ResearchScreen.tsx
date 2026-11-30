@@ -1,0 +1,216 @@
+"use client";
+
+/** Research lab (spend research points on permanent know-how) and the medal exchange. */
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import LoadingScreen from "@/components/ui/LoadingScreen";
+import LazyImg from "@/components/ui/LazyImg";
+import { useBenches } from "@/components/ui/useBenches";
+import { useGame } from "@/stores/gameStore";
+import { getCourse, getMachine } from "@/game/catalog";
+import { buildMachine } from "@/game/parts/build";
+import { fitEquipment } from "@/game/parts/compat";
+import { BRANCH_LABEL, RESEARCH, researchState, type ResearchBranch, type ResearchNode } from "@/game/research/tree";
+import { MEDAL_ITEMS, machineMedalPrice } from "@/game/shop/medals";
+import { LINEUP, machineThumbnail } from "@/game/machines/lineup";
+import { asset } from "@/lib/assetPath";
+
+const BRANCHES = Object.keys(BRANCH_LABEL) as ResearchBranch[];
+const BRANCH_COLOR: Record<ResearchBranch, string> = {
+  motor: "text-sky-300",
+  drive: "text-amber-300",
+  battery: "text-emerald-300",
+  chassis: "text-fuchsia-300",
+  aero: "text-cyan-300",
+  master: "text-rose-300",
+};
+
+export default function ResearchScreen() {
+  const { hydrated, profile, active, research, exchangeMedals, exchangeMachine } = useGame();
+  const [tab, setTab] = useState<"research" | "medals">("research");
+  const [pick, setPick] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const done = useMemo(() => profile.research ?? [], [profile.research]);
+  const points = profile.wallet.researchTenths / 10;
+  const node = RESEARCH.find((r) => r.id === pick) ?? null;
+
+  // before / after test run of the current machine for the picked research
+  const course = useMemo(() => getCourse(profile.courseId), [profile.courseId]);
+  const jobs = useMemo(() => {
+    if (!node || done.includes(node.id)) return [];
+    const base = getMachine(profile.machineId);
+    const eq = fitEquipment(profile.parts.equipped, profile.machineId, profile.parts.owned).equipped;
+    return [
+      { id: "before", machine: buildMachine(base, eq, done), course },
+      { id: "after", machine: buildMachine(base, eq, [...done, node.id]), course },
+    ];
+  }, [node, done, profile.machineId, profile.parts.equipped, profile.parts.owned, course]);
+  const { results } = useBenches(jobs);
+
+  if (!hydrated) return <LoadingScreen label="セーブデータを読み込み中" />;
+
+  return (
+    <div className="min-h-[100dvh] bg-[#0a0c11] pb-24 text-zinc-100">
+      <div className="mx-auto flex max-w-3xl flex-col gap-4 p-4">
+        <header className="flex items-center justify-between">
+          <Link href="/" className="rounded-lg bg-white/10 px-3 py-1.5 text-sm">
+            ← ホーム
+          </Link>
+          <div className="flex gap-4 text-right">
+            <div>
+              <div className="text-xs text-zinc-400">研究ポイント</div>
+              <div className="font-mono text-xl font-semibold text-sky-300">{points.toFixed(1)}</div>
+            </div>
+            <div>
+              <div className="text-xs text-zinc-400">メダル</div>
+              <div className="font-mono text-xl font-semibold text-fuchsia-300">{profile.wallet.medals}</div>
+            </div>
+          </div>
+        </header>
+
+        <nav className="flex gap-1">
+          <button onClick={() => setTab("research")} className={`rounded-full px-4 py-1.5 text-sm ${tab === "research" ? "bg-sky-500 text-black" : "bg-white/10"}`}>
+            研究所
+          </button>
+          <button onClick={() => setTab("medals")} className={`rounded-full px-4 py-1.5 text-sm ${tab === "medals" ? "bg-fuchsia-400 text-black" : "bg-white/10"}`}>
+            メダル交換所
+          </button>
+        </nav>
+
+        {message && (
+          <div className="rounded-xl bg-sky-500/15 px-3 py-2 text-sm text-sky-100" onClick={() => setMessage(null)}>
+            {message}
+          </div>
+        )}
+
+        {tab === "research" && (
+          <>
+            <p className="text-xs text-zinc-400">
+              研究ポイントは勉強1分で0.1（1時間で6）たまります。研究の効果はずっと続き、どのマシンにも効きます。
+              研究済み {done.length} / {RESEARCH.length}
+            </p>
+            {active && <div className="rounded-xl bg-amber-500/15 px-3 py-2 text-sm text-amber-100">走行中は研究できません（勉強を終えると研究できます）</div>}
+            {BRANCHES.map((b) => (
+              <section key={b} className="rounded-2xl bg-white/[0.03] p-3">
+                <div className={`mb-2 text-xs font-semibold tracking-widest ${BRANCH_COLOR[b]}`}>{BRANCH_LABEL[b]}</div>
+                <div className="flex items-stretch gap-1 overflow-x-auto pb-1">
+                  {RESEARCH.filter((r) => r.branch === b).map((r, i) => (
+                    <div key={r.id} className="flex items-center gap-1">
+                      {i > 0 && <span className="text-zinc-600">›</span>}
+                      <NodeCard r={r} state={researchState(r, done)} picked={pick === r.id} affordable={points >= r.cost} onPick={() => setPick(pick === r.id ? null : r.id)} />
+                    </div>
+                  ))}
+                </div>
+                {node?.branch === b && (
+                  <div className="mt-2 rounded-xl bg-black/40 p-3 text-sm">
+                    <div className="font-semibold">{node.name}</div>
+                    <div className="text-xs text-zinc-300">{node.effect}</div>
+                    {node.requires.length > 0 && (
+                      <div className="mt-1 text-[11px] text-zinc-500">必要な研究: {node.requires.map((x) => RESEARCH.find((r) => r.id === x)?.name).join("・")}</div>
+                    )}
+                    {!done.includes(node.id) && (
+                      <div className="mt-2 text-[11px] text-zinc-400">
+                        {results.before && results.after ? (
+                          <span>
+                            いまのマシン（{course.name}）: 最高速 {(results.before.topSpeed * 3.6).toFixed(1)} → <b className={tone(results.after.topSpeed - results.before.topSpeed)}>{(results.after.topSpeed * 3.6).toFixed(1)} km/h</b>
+                            {results.before.bestLapS && results.after.bestLapS && <> ／ ラップ {results.before.bestLapS.toFixed(2)} → <b className={tone(results.before.bestLapS - results.after.bestLapS)}>{results.after.bestLapS.toFixed(2)} 秒</b></>}
+                            {" "}／ 電池 {Math.round(results.before.batteryMinutes)} → <b className={tone(results.after.batteryMinutes - results.before.batteryMinutes)}>{Math.round(results.after.batteryMinutes)} 分</b>
+                          </span>
+                        ) : (
+                          "効果を試走で計算中…"
+                        )}
+                      </div>
+                    )}
+                    <div className="mt-2 flex justify-end">
+                      {done.includes(node.id) ? (
+                        <span className="rounded-lg bg-emerald-500/20 px-3 py-1.5 text-xs text-emerald-200">研究済み</span>
+                      ) : (
+                        <button
+                          disabled={researchState(node, done) !== "available" || points < node.cost || !!active}
+                          onClick={() => setMessage(research(node.id) ?? `「${node.name}」の研究が完了しました`)}
+                          className="rounded-lg bg-sky-500 px-4 py-1.5 text-sm font-semibold text-black disabled:bg-white/10 disabled:text-zinc-400"
+                        >
+                          研究する（{node.cost} pt）
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </section>
+            ))}
+          </>
+        )}
+
+        {tab === "medals" && (
+          <>
+            <p className="text-xs text-zinc-400">メダルは「1日60分勉強」の達成でもらえます。</p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {MEDAL_ITEMS.map((it) => (
+                <div key={it.id} className="flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                  <div>
+                    <div className="font-semibold">{it.name}</div>
+                    <div className="text-xs text-zinc-400">{it.description}</div>
+                  </div>
+                  <button
+                    disabled={profile.wallet.medals < it.medals}
+                    onClick={() => {
+                      const r = exchangeMedals(it.id);
+                      setMessage(r.error ?? r.label ?? null);
+                    }}
+                    className="shrink-0 rounded-lg bg-fuchsia-400 px-3 py-1.5 text-xs font-semibold text-black disabled:opacity-40"
+                  >
+                    🏅 {it.medals}
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div className="mt-2 text-xs text-zinc-400">マシンと交換（コインの代わりにメダルで。2,000コインごとにメダル1枚）</div>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {LINEUP.filter((m) => machineMedalPrice(m.id) !== null && !profile.machinesOwned.includes(m.id)).map((m) => {
+                const price = machineMedalPrice(m.id)!;
+                return (
+                  <div key={m.id} className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
+                    <LazyImg src={asset(machineThumbnail(m.id))} alt={m.name} className="h-20 w-full" />
+                    <div className="flex items-center justify-between gap-1 p-2">
+                      <div className="min-w-0 truncate text-xs font-semibold">{m.name}</div>
+                      <button
+                        disabled={profile.wallet.medals < price}
+                        onClick={() => {
+                          const r = exchangeMachine(m.id);
+                          setMessage(r.error ?? r.label ?? null);
+                        }}
+                        className="shrink-0 rounded-lg bg-fuchsia-400 px-2 py-1 text-[11px] font-semibold text-black disabled:opacity-40"
+                      >
+                        🏅 {price}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** green when better, red when worse (e.g. more torque draws more current → slightly shorter battery) */
+const tone = (gain: number) => (gain > 1e-6 ? "text-emerald-300" : gain < -1e-6 ? "text-rose-300" : "text-zinc-200");
+
+function NodeCard({ r, state, picked, affordable, onPick }: { r: ResearchNode; state: "done" | "available" | "locked"; picked: boolean; affordable: boolean; onPick: () => void }) {
+  const style =
+    state === "done"
+      ? "border-emerald-400/50 bg-emerald-500/10"
+      : state === "available"
+        ? affordable
+          ? "border-sky-400/70 bg-sky-500/10"
+          : "border-white/20 bg-white/5"
+        : "border-white/5 bg-white/[0.02] opacity-50";
+  return (
+    <button onClick={onPick} className={`w-32 shrink-0 rounded-xl border p-2 text-left ${style} ${picked ? "ring-2 ring-sky-300" : ""}`}>
+      <div className="text-[10px] text-zinc-400">{state === "done" ? "✓ 研究済み" : state === "locked" ? "🔒" : `${r.cost} pt`}</div>
+      <div className="text-xs font-semibold leading-tight">{r.name}</div>
+    </button>
+  );
+}

@@ -10,7 +10,7 @@ import type { CustomCourse, CustomMachine, MachineMods } from "../custom/types";
 import type { MachineWork } from "../custom/machining";
 import type { Equipped } from "../parts/build";
 
-export const PROFILE_VERSION = 7;
+export const PROFILE_VERSION = 8;
 
 export interface SessionRecord {
   id: string;
@@ -64,6 +64,8 @@ export interface Profile {
   machineWork: Record<string, MachineWork>;
   /** v7: pit chargers owned, spare packs and the relay machine */
   pit: PitState;
+  /** v8: completed research (game/research/tree.ts) */
+  research: string[];
 }
 
 export function newProfile(): Profile {
@@ -89,6 +91,7 @@ export function newProfile(): Profile {
     machineMods: {},
     machineWork: {},
     pit: newPitState(),
+    research: [],
   };
 }
 
@@ -113,6 +116,7 @@ export function migrateProfile(p: Partial<Profile>): Profile {
     wallet,
     machineMods,
     machineWork: p.machineWork ?? {},
+    research: p.research ?? [],
     ...migratePit(p),
     parts: { owned, equipped },
     rngCounter: p.rngCounter ?? base.rngCounter,

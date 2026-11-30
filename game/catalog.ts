@@ -16,7 +16,7 @@ export function getMachine(id: string): MachineSpec {
 
 /** The player's machine with equipped parts applied. */
 export function machineFor(p: Profile): MachineSpec {
-  return buildMachine(getMachine(p.machineId), fitEquipment(p.parts?.equipped ?? {}, p.machineId, p.parts?.owned ?? {}).equipped);
+  return buildMachine(getMachine(p.machineId), fitEquipment(p.parts?.equipped ?? {}, p.machineId, p.parts?.owned ?? {}).equipped, p.research);
 }
 
 export function getCourse(id: string): Course {
@@ -27,7 +27,7 @@ export function getCourse(id: string): Course {
 export function relayMachineFor(p: Profile): MachineSpec | null {
   const id = p.pit?.relayMachineId;
   if (!activeCharger(p.facilities).twin || !id || id === p.machineId || !p.machinesOwned.includes(id)) return null;
-  return buildMachine(getMachine(id), fitEquipment(p.parts?.equipped ?? {}, id, p.parts?.owned ?? {}).equipped);
+  return buildMachine(getMachine(id), fitEquipment(p.parts?.equipped ?? {}, id, p.parts?.owned ?? {}).equipped, p.research);
 }
 
 /** Battery, charger, spare packs and relay machine for a session starting at `at` (live view and confirmation). */
