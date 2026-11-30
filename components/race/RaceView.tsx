@@ -324,7 +324,9 @@ function Machine({ url, getState, geometry, camMode, glass, equipped, paint, wor
   const tmp = useMemo(() => ({ pos: new THREE.Vector3(), fwd: new THREE.Vector3(), cam: new THREE.Vector3(), look: new THREE.Vector3() }), []);
 
   const pitBlend = useRef(0);
-  const wobble = useRef(0);
+  // where the machine was last frame on the track, and the course-out flight
+  const last = useRef({ pos: new THREE.Vector3(), heading: 0, pitch: 0, roll: 0, v: 0, turn: 0 });
+  const crash = useRef({ on: false, pos: new THREE.Vector3(), vel: new THREE.Vector3(), spin: new THREE.Vector3(), heading: 0, pitch: 0, roll: 0 });
 
   useFrame((_, dt) => {
     const raw = getState();
@@ -351,13 +353,52 @@ function Machine({ url, getState, geometry, camMode, glass, equipped, paint, wor
       heading += dh * k;
       pitch *= 1 - k;
     }
-    // course-out: the machine jumps the wall and rolls until the marshal puts it back
     let roll = (-pose.roll + (st?.mode === "run" ? st.roll * turn : 0)) * (1 - k);
-    if (st?.mode === "course-out") {
-      wobble.current += dt;
-      tmp.pos.y += 0.04 + Math.abs(Math.sin(wobble.current * 6)) * 0.02;
-      roll = 0.9 + Math.sin(wobble.current * 5) * 0.2;
-    } else wobble.current = 0;
+    // course-out: the machine really leaves the track from where it was — thrown over the wall with its
+    // speed, tumbling, bouncing on the floor — until the marshal puts it back (the sim's penalty, 1 s)
+    const c = crash.current;
+    if (st?.mode === "course-out" && k === 0) {
+      if (!c.on) {
+        const h = last.current.heading;
+        const fwd = new THREE.Vector3(Math.cos(h), 0, -Math.sin(h));
+        const left = new THREE.Vector3(-Math.sin(h), 0, -Math.cos(h));
+        const v0 = Math.max(0.5, last.current.v);
+        c.on = true;
+        c.pos.copy(last.current.pos);
+        c.heading = h;
+        c.pitch = last.current.pitch;
+        c.roll = last.current.roll;
+        if (st.lastOut === "stall") {
+          // could not climb: slides back down and tips over
+          c.vel.copy(fwd).multiplyScalar(-0.35).setY(0.15);
+          c.spin.set(0, 0, 3);
+        } else {
+          const side = last.current.turn !== 0 ? -last.current.turn : (st.courseOuts % 2 ? 1 : -1);
+          c.vel.copy(fwd).multiplyScalar(v0 * 0.8).addScaledVector(left, side * (0.5 + 0.25 * v0)).setY(0.6 + 0.12 * v0);
+          c.spin.set(side * -(7 + v0 * 2), side * 3, 2 + v0);
+        }
+      }
+      c.vel.y -= 9.8 * dt;
+      c.pos.addScaledVector(c.vel, dt);
+      if (c.pos.y < 0.004) {
+        // hits the hall floor: bounce, scrub speed and spin
+        c.pos.y = 0.004;
+        c.vel.y = Math.abs(c.vel.y) * 0.3;
+        c.vel.x *= 0.55;
+        c.vel.z *= 0.55;
+        c.spin.multiplyScalar(0.5);
+      }
+      c.roll += c.spin.x * dt;
+      c.heading += c.spin.y * dt;
+      c.pitch += c.spin.z * dt;
+      tmp.pos.copy(c.pos);
+      roll = c.roll;
+      heading = c.heading;
+      pitch = c.pitch;
+    } else {
+      c.on = false;
+      if (st?.mode === "run") last.current = { pos: last.current.pos.copy(tmp.pos), heading, pitch, roll, v: st.v, turn };
+    }
     g.position.copy(tmp.pos);
     g.rotation.set(roll, heading, pitch, "YZX");
     if (!mine) {

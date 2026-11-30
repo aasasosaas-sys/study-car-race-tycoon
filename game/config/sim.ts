@@ -2,7 +2,7 @@
  * Simulation constants. Bump SIM_VERSION whenever results for the same input would change,
  * so stored race results can be re-verified with the matching engine version.
  */
-export const SIM_VERSION = 6; // 6: upgradeable pit chargers (spare packs, relay machines, fast-charge wear); 5: rigid-body physics on the unrolled profile (game/simulation/body.ts) // 2: banks, waves, washboards, jumps, lane-change bridges; 3: brakes, dampers, bearings, plates
+export const SIM_VERSION = 7; // 7: course-out recovery 1 s (was 3 s); 6: upgradeable pit chargers (spare packs, relay machines, fast-charge wear); 5: rigid-body physics on the unrolled profile (game/simulation/body.ts) // 2: banks, waves, washboards, jumps, lane-change bridges; 3: brakes, dampers, bearings, plates
 
 /** Fixed time step [s] (deterministic, independent of rendering frame rate) */
 export const SIM_DT = 0.02;
@@ -42,7 +42,7 @@ export const SCRAPE_KINK = (25 * Math.PI) / 180;
 export const SCRAPE_STUCK = 0.7;
 
 /** Time lost when the machine flies off the course and is put back by a marshal [s] */
-export const COURSE_OUT_PENALTY_S = 3;
+export const COURSE_OUT_PENALTY_S = 1;
 
 /** Charge current of the basic charger used during breaks [A] */
 export const BASIC_CHARGER_AMPS = 1.0;

@@ -194,3 +194,6 @@ export const useGame = create<GameState>()(
 useGame.subscribe((s, prev) => {
   if (s.profile !== prev.profile) setCustomContent(s.profile);
 });
+
+// dev only: lets a developer poke the store from the browser console (never in a production build)
+if (process.env.NODE_ENV === "development" && typeof window !== "undefined") (window as unknown as { __game?: typeof useGame }).__game = useGame;
