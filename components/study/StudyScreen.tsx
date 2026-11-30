@@ -5,7 +5,12 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useGame } from "@/stores/gameStore";
-import { getCourse } from "@/game/catalog";
+import { getCourse, machineFor } from "@/game/catalog";
+import { courseGeometry } from "@/game/circuits/geometry";
+import { useRaceAudio } from "@/audio/useRaceAudio";
+import { useSoundSettings } from "@/audio/useSoundSettings";
+import { resumeAudio } from "@/audio/context";
+import { useSettings } from "@/stores/settingsStore";
 import { machineModelUrl } from "@/game/machines/lineup";
 import { asset } from "@/lib/assetPath";
 import { useGraphics } from "@/stores/settingsStore";
@@ -46,6 +51,11 @@ export default function StudyScreen() {
   const g = useGraphics();
   const [fps, setFps] = useState(0);
   const modelUrl = asset(machineModelUrl(profile.machineId, g.raceLod));
+  const soundOn = useSoundSettings();
+  const setSoundOn = useSettings((x) => x.setSoundOn);
+  const machine = useMemo(() => machineFor(profile), [profile]);
+  const geometry = useMemo(() => courseGeometry(course), [course]);
+  useRaceAudio({ enabled: hydrated && soundOn && !!active, getState: () => (active ? tick(Date.now()) : null), machine, equipped: profile.parts.equipped, geometry, near: follow ? 1 : 0.55 });
 
   if (!hydrated) {
     return <LoadingScreen label="セーブデータを読み込み中" />;
@@ -66,6 +76,18 @@ export default function StudyScreen() {
           <Link href="/" className="pointer-events-auto rounded-lg bg-black/55 px-3 py-1.5 text-sm backdrop-blur">
             ← ホーム
           </Link>
+          <div className="ml-auto mr-2 flex">
+            <button
+              aria-label={soundOn ? "音を消す" : "音を出す"}
+              onClick={() => {
+                resumeAudio();
+                setSoundOn(!soundOn);
+              }}
+              className="pointer-events-auto rounded-lg bg-black/55 px-3 py-1.5 text-sm backdrop-blur"
+            >
+              {soundOn ? "🔊" : "🔇"}
+            </button>
+          </div>
           <button onClick={() => setFollow((f) => !f)} className="pointer-events-auto rounded-lg bg-black/55 px-3 py-1.5 text-sm backdrop-blur">
             {follow ? "全体を見る" : "マシンを追う"}
           </button>
@@ -107,7 +129,7 @@ export default function StudyScreen() {
                   </button>
                 ))}
               </div>
-              <button onClick={() => start(mode)} className="rounded-xl bg-emerald-400 py-3 text-lg font-semibold text-black">
+              <button onClick={() => { resumeAudio(); start(mode); }} className="rounded-xl bg-emerald-400 py-3 text-lg font-semibold text-black">
                 勉強スタート
               </button>
             </div>

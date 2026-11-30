@@ -2,6 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useGame } from "@/stores/gameStore";
+import { machineFor } from "@/game/catalog";
+import { previewMachineSound } from "@/audio/preview";
+import { useSoundSettings } from "@/audio/useSoundSettings";
+import { audioLevel } from "@/audio/context";
 import { PRESET_LABEL, PRESETS, autoPreset, isLikelyMobile, useGraphics, useSettings, type GraphicsDetail, type QualityPreset } from "@/stores/settingsStore";
 
 const PRESET_NOTE: Record<QualityPreset, string> = {
@@ -27,6 +32,8 @@ function gpuName(): string {
 export default function SettingsScreen() {
   const s = useSettings();
   const g = useGraphics();
+  useSoundSettings();
+  const profile = useGame((x) => x.profile);
   const [gpu, setGpu] = useState("…");
   useEffect(() => setGpu(gpuName()), []);
 
@@ -96,6 +103,39 @@ export default function SettingsScreen() {
           </Row>
         </section>
 
+        <section className="flex flex-col divide-y divide-white/5 rounded-2xl bg-white/5 px-3">
+          <div className="pt-3 text-xs text-zinc-400">サウンド</div>
+          <Row label="効果音" note="モーター・ギア・タイヤ・ローラーの音は装着したパーツで変わります">
+            <Toggle value={s.soundOn} onChange={s.setSoundOn} />
+          </Row>
+          <Row label="音量">
+            <div className="flex items-center gap-2">
+              <input
+                type="range"
+                min={0}
+                max={100}
+                value={Math.round(s.soundVolume * 100)}
+                onChange={(e) => s.setSoundVolume(Number(e.target.value) / 100)}
+                className="w-28 accent-sky-400"
+                aria-label="音量"
+              />
+              <span className="w-8 text-right font-mono text-xs">{Math.round(s.soundVolume * 100)}</span>
+            </div>
+          </Row>
+          <Row label="試しに鳴らす" note="いまのマシンで加速・コーナー・ウォッシュボードを再生">
+            <button
+              disabled={!s.soundOn}
+              onClick={() => previewMachineSound(machineFor(profile), profile.parts.equipped, 4)}
+              className="rounded-lg bg-sky-500 px-3 py-1.5 text-sm font-semibold text-black disabled:opacity-40"
+            >
+              🔊 再生
+            </button>
+          </Row>
+          <Row label="出力レベル">
+            <LevelMeter />
+          </Row>
+        </section>
+
         <button onClick={s.reset} className="rounded-xl bg-white/10 py-2.5 text-sm">
           初期設定に戻す
         </button>
@@ -155,6 +195,24 @@ function Segmented<T extends number>({ value, options, onChange }: { value: T; o
           {l}
         </button>
       ))}
+    </div>
+  );
+}
+
+function LevelMeter() {
+  const [lv, setLv] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const loop = () => {
+      raf = requestAnimationFrame(loop);
+      setLv(audioLevel());
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  return (
+    <div className="h-2 w-28 overflow-hidden rounded-full bg-white/10" role="meter" aria-label="出力レベル" aria-valuenow={Math.round(lv * 100)}>
+      <div className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-amber-300" style={{ width: `${Math.min(100, lv * 300)}%` }} />
     </div>
   );
 }

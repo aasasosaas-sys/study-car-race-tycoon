@@ -10,6 +10,8 @@ import { CATEGORY_LABEL, FACILITIES, PARTS, type Part, type PartCategory } from 
 import { BOX_LABEL, type BoxId } from "@/game/economy/boxes";
 import { LINEUP, machineSpecFor, machineThumbnail } from "@/game/machines/lineup";
 import { asset } from "@/lib/assetPath";
+import { previewMachineSound } from "@/audio/preview";
+import { useSoundSettings } from "@/audio/useSoundSettings";
 
 const CATEGORIES = Object.keys(CATEGORY_LABEL) as PartCategory[];
 const RARITY_STYLE: Record<Part["rarity"], string> = {
@@ -28,6 +30,7 @@ export default function ShopScreen() {
   const { hydrated, profile, active, buy, equip, buyFacility, openBox, buyMachine, selectMachine } = useGame();
   const [cat, setCat] = useState<PartCategory | "machine">("machine");
   const [message, setMessage] = useState<string | null>(null);
+  useSoundSettings();
   const course = useMemo(() => getCourse(profile.courseId), [profile.courseId]);
   const base = useMemo(() => getMachine(profile.machineId), [profile.machineId]);
   const current = useMemo(() => benchMachine(buildMachine(base, profile.parts.equipped), course), [base, profile.parts.equipped, course]);
@@ -142,7 +145,7 @@ export default function ShopScreen() {
                         <span>ラップ {b.bestLapS ? `${b.bestLapS.toFixed(2)}秒` : "完走できず"}</span>
                         <span>電池 {Math.round(b.batteryMinutes)}分</span>
                         <span>{Math.round(b.massG)}g</span>
-                        {b.cornerRisk > 1 && <span className="text-rose-300">コーナーで飛び出す</span>}
+                        {b.cornerRisk > 1 && <span className="text-rose-300">飛び出す</span>}
                       </div>
                     )}
                   </div>
@@ -165,6 +168,17 @@ export default function ShopScreen() {
                       {p.name} {p.rarity !== "common" && <span className="ml-1 text-[10px] uppercase text-sky-300">{p.rarity}</span>}
                     </div>
                     <div className="text-xs text-zinc-400">{p.description}</div>
+                    {p.category !== "battery" && (
+                      <button
+                        onClick={() => {
+                          const eq = { ...profile.parts.equipped, [p.category]: p.id };
+                          previewMachineSound(buildMachine(base, eq), eq, b?.topSpeed ?? current.topSpeed);
+                        }}
+                        className="mt-1 rounded-md bg-white/10 px-2 py-0.5 text-[11px]"
+                      >
+                        🔊 音を聞く
+                      </button>
+                    )}
                   </div>
                   {equipped ? (
                     <span className="shrink-0 rounded-lg bg-emerald-500/20 px-3 py-1.5 text-xs text-emerald-200">装着中</span>
@@ -187,7 +201,7 @@ export default function ShopScreen() {
                     <span>最高速 {fmtDelta((b.topSpeed - current.topSpeed) * 3.6, 1, "km/h") ?? "±0"}</span>
                     <span>ラップ {b.bestLapS && current.bestLapS ? fmtDelta(b.bestLapS - current.bestLapS, 2, "秒", false) ?? "±0" : b.bestLapS ? "完走可" : <span className="text-rose-300">完走できず</span>}</span>
                     <span>電池 {fmtDelta(b.batteryMinutes - current.batteryMinutes, 0, "分") ?? "±0"}</span>
-                    {b.cornerRisk > 1 && <span className="text-rose-300">コーナーで飛び出す</span>}
+                    {b.cornerRisk > 1 && <span className="text-rose-300">飛び出す</span>}
                   </div>
                 )}
               </div>

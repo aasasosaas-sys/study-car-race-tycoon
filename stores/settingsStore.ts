@@ -56,9 +56,14 @@ interface SettingsState {
   /** Manual overrides on top of the preset (cleared when a preset is chosen) */
   overrides: Partial<GraphicsDetail>;
   showFps: boolean;
+  soundOn: boolean;
+  /** 0..1 */
+  soundVolume: number;
   setPreset: (p: QualityPreset) => void;
   setDetail: <K extends keyof GraphicsDetail>(key: K, value: GraphicsDetail[K]) => void;
   setShowFps: (v: boolean) => void;
+  setSoundOn: (v: boolean) => void;
+  setSoundVolume: (v: number) => void;
   reset: () => void;
 }
 
@@ -68,9 +73,13 @@ export const useSettings = create<SettingsState>()(
       preset: "auto",
       overrides: {},
       showFps: false,
+      soundOn: true,
+      soundVolume: 0.7,
       setPreset: (preset) => set({ preset, overrides: {} }),
       setDetail: (key, value) => set((s) => ({ overrides: { ...s.overrides, [key]: value } })),
       setShowFps: (showFps) => set({ showFps }),
+      setSoundOn: (soundOn) => set({ soundOn }),
+      setSoundVolume: (soundVolume) => set({ soundVolume: Math.min(1, Math.max(0, soundVolume)) }),
       reset: () => set({ preset: "auto", overrides: {}, showFps: false }),
     }),
     { name: "study-race-graphics", version: 1, storage: createJSONStorage(() => localStorage) },

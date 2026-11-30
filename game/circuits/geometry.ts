@@ -30,6 +30,8 @@ export interface Section {
   end: number;
   kind: Piece["kind"];
   style?: string;
+  /** Hump spacing of a wave/washboard [m] */
+  wavelength?: number;
   launch?: boolean;
   bankDeg?: number;
 }
@@ -95,6 +97,7 @@ export function courseGeometry(course: Course): CourseGeometry {
       end: at + len,
       kind: piece.kind,
       style: piece.kind === "wave" ? piece.style : undefined,
+      wavelength: piece.kind === "wave" ? piece.wavelength : undefined,
       launch: piece.kind === "slope" ? piece.launch : undefined,
       bankDeg: piece.kind === "corner" ? piece.bankDeg : undefined,
     });
