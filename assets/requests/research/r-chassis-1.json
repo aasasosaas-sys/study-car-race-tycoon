@@ -1,0 +1,13 @@
+{
+  "id": "research-r-chassis-1",
+  "category": "ui-icon",
+  "purpose": "research lab image for r-chassis-1",
+  "style": "ui-icon",
+  "prompt": "Subject: a small rubber racing tyre being sanded smooth on a spinning jig. No text, no letters.",
+  "final": {
+    "path": "public/images/research/r-chassis-1.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

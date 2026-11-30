@@ -1,0 +1,13 @@
+{
+  "id": "research-r-motor-4",
+  "category": "ui-icon",
+  "purpose": "research lab image for r-motor-4",
+  "style": "ui-icon",
+  "prompt": "Subject: a pair of curved neodymium magnets with glowing blue magnetic field lines between them. No text, no letters.",
+  "final": {
+    "path": "public/images/research/r-motor-4.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

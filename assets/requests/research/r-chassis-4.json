@@ -1,0 +1,13 @@
+{
+  "id": "research-r-chassis-4",
+  "category": "ui-icon",
+  "purpose": "research lab image for r-chassis-4",
+  "style": "ui-icon",
+  "prompt": "Subject: a miniature chassis on a balance stand with a low center-of-gravity marker. No text, no letters.",
+  "final": {
+    "path": "public/images/research/r-chassis-4.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

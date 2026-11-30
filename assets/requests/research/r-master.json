@@ -1,0 +1,13 @@
+{
+  "id": "research-r-master",
+  "category": "ui-icon",
+  "purpose": "research lab image for r-master",
+  "style": "ui-icon",
+  "prompt": "Subject: a glowing golden trophy-like tuning emblem combining a gear, a battery and a motor. No text, no letters.",
+  "final": {
+    "path": "public/images/research/r-master.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "research-r-drive-2",
+  "category": "ui-icon",
+  "purpose": "research lab image for r-drive-2",
+  "style": "ui-icon",
+  "prompt": "Subject: a thin steel drive shaft on a precision alignment jig with laser line. No text, no letters.",
+  "final": {
+    "path": "public/images/research/r-drive-2.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

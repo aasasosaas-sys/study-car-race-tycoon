@@ -1,0 +1,13 @@
+{
+  "id": "research-r-aero-1",
+  "category": "ui-icon",
+  "purpose": "research lab image for r-aero-1",
+  "style": "ui-icon",
+  "prompt": "Subject: a sleek miniature car body in a wind tunnel with smooth blue airflow streamlines. No text, no letters.",
+  "final": {
+    "path": "public/images/research/r-aero-1.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

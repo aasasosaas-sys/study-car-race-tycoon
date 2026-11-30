@@ -1,0 +1,13 @@
+{
+  "id": "research-r-batt-1",
+  "category": "ui-icon",
+  "purpose": "research lab image for r-batt-1",
+  "style": "ui-icon",
+  "prompt": "Subject: a rechargeable AA cell on a charger with a glowing charge graph display. No text, no letters.",
+  "final": {
+    "path": "public/images/research/r-batt-1.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

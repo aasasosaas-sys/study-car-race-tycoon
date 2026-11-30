@@ -93,12 +93,10 @@ export default function ResearchScreen() {
             {BRANCHES.map((b) => (
               <section key={b} className="rounded-2xl bg-white/[0.03] p-3">
                 <div className={`mb-2 text-xs font-semibold tracking-widest ${BRANCH_COLOR[b]}`}>{BRANCH_LABEL[b]}</div>
-                <div className="flex items-stretch gap-1 overflow-x-auto pb-1">
+                {/* grid (not a sideways scroll) so every step is visible on a phone */}
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {RESEARCH.filter((r) => r.branch === b).map((r, i) => (
-                    <div key={r.id} className="flex items-center gap-1">
-                      {i > 0 && <span className="text-zinc-600">›</span>}
-                      <NodeCard r={r} state={researchState(r, done)} picked={pick === r.id} affordable={points >= r.cost} onPick={() => setPick(pick === r.id ? null : r.id)} />
-                    </div>
+                    <NodeCard key={r.id} r={r} step={i + 1} state={researchState(r, done)} picked={pick === r.id} affordable={points >= r.cost} onPick={() => setPick(pick === r.id ? null : r.id)} />
                   ))}
                 </div>
                 {node?.branch === b && (
@@ -198,19 +196,27 @@ export default function ResearchScreen() {
 /** green when better, red when worse (e.g. more torque draws more current → slightly shorter battery) */
 const tone = (gain: number) => (gain > 1e-6 ? "text-emerald-300" : gain < -1e-6 ? "text-rose-300" : "text-zinc-200");
 
-function NodeCard({ r, state, picked, affordable, onPick }: { r: ResearchNode; state: "done" | "available" | "locked"; picked: boolean; affordable: boolean; onPick: () => void }) {
+function NodeCard({ r, step, state, picked, affordable, onPick }: { r: ResearchNode; step: number; state: "done" | "available" | "locked"; picked: boolean; affordable: boolean; onPick: () => void }) {
   const style =
     state === "done"
-      ? "border-emerald-400/50 bg-emerald-500/10"
+      ? "border-emerald-400/60 bg-emerald-500/10"
       : state === "available"
         ? affordable
           ? "border-sky-400/70 bg-sky-500/10"
           : "border-white/20 bg-white/5"
-        : "border-white/5 bg-white/[0.02] opacity-50";
+        : "border-white/5 bg-white/[0.02]";
   return (
-    <button onClick={onPick} className={`w-32 shrink-0 rounded-xl border p-2 text-left ${style} ${picked ? "ring-2 ring-sky-300" : ""}`}>
-      <div className="text-[10px] text-zinc-400">{state === "done" ? "✓ 研究済み" : state === "locked" ? "🔒" : `${r.cost} pt`}</div>
-      <div className="text-xs font-semibold leading-tight">{r.name}</div>
+    <button onClick={onPick} className={`overflow-hidden rounded-xl border text-left ${style} ${picked ? "ring-2 ring-sky-300" : ""}`}>
+      <div className="relative">
+        <LazyImg src={asset(`/images/research/${r.id}.webp`)} className={`aspect-square w-full ${state === "locked" ? "opacity-35 grayscale" : ""}`} />
+        <span className="absolute left-1.5 top-1.5 rounded-md bg-black/60 px-1.5 py-0.5 text-[10px] text-zinc-200">STEP {step}</span>
+        {state === "done" && <span className="absolute right-1.5 top-1.5 rounded-md bg-emerald-500 px-1.5 py-0.5 text-[10px] font-bold text-black">✓ 研究済み</span>}
+        {state === "locked" && <span className="absolute inset-0 flex items-center justify-center text-2xl">🔒</span>}
+      </div>
+      <div className="p-2">
+        <div className="text-sm font-semibold leading-tight">{r.name}</div>
+        <div className={`mt-0.5 text-[11px] ${state === "done" ? "text-emerald-300" : "text-sky-300"}`}>{state === "done" ? "効果が出ています" : `${r.cost} pt`}</div>
+      </div>
     </button>
   );
 }

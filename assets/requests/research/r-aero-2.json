@@ -1,0 +1,13 @@
+{
+  "id": "research-r-aero-2",
+  "category": "ui-icon",
+  "purpose": "research lab image for r-aero-2",
+  "style": "ui-icon",
+  "prompt": "Subject: a few tiny lightweight aluminium screws and a digital scale. No text, no letters.",
+  "final": {
+    "path": "public/images/research/r-aero-2.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

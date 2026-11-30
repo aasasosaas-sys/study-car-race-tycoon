@@ -1,0 +1,13 @@
+{
+  "id": "research-r-batt-2",
+  "category": "ui-icon",
+  "purpose": "research lab image for r-batt-2",
+  "style": "ui-icon",
+  "prompt": "Subject: two AA cells with a battery capacity meter rising to full, energy glow. No text, no letters.",
+  "final": {
+    "path": "public/images/research/r-batt-2.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

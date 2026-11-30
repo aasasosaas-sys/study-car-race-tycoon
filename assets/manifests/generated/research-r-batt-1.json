@@ -1,0 +1,31 @@
+{
+  "id": "research-r-batt-1",
+  "category": "ui-icon",
+  "purpose": "research lab image for r-batt-1",
+  "request": "assets/requests/research/r-batt-1.json",
+  "license": "Generated with OpenAI image generation (Codex CLI $imagegen) under the user's ChatGPT subscription; usage subject to OpenAI terms",
+  "revisions": [
+    {
+      "version": 1,
+      "status": "ok",
+      "created_at": "2026-12-01T06:47:39+09:00",
+      "finished_at": "2026-12-01T06:48:30+09:00",
+      "tool": "Codex CLI (codex-cli 0.172.0) $imagegen built-in image_gen",
+      "request_hash": "61c85f80d7f4941b",
+      "prompt": "Subject: a rechargeable AA cell on a charger with a glowing charge graph display. No text, no letters.\n\nStyle: single game menu icon, glossy 3D-rendered object centered on a plain dark navy (#0a0c11) background, blue rim light, simple bold silhouette readable at 64 px, no text, no frame, square 1:1.\n\nVisual direction for every asset of this game: near-future, industrial, precise, premium. Dark garage atmosphere, blue and white accent lighting, carbon fiber, machined metal, metallic paint. Original designs only: no real brands, logos, trademarks or text unless explicitly requested. No watermark.",
+      "revise_note": null,
+      "raw": "assets/source/generated/research-r-batt-1/v1.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "exit_code": 0
+    }
+  ],
+  "final": {
+    "path": "public/images/research/r-batt-1.webp",
+    "from_version": 1,
+    "approved_at": "2026-12-01T06:48:30+09:00",
+    "bytes": 11004
+  }
+}
