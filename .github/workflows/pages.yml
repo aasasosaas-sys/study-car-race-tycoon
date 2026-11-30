@@ -32,6 +32,8 @@ jobs:
         env:
           STATIC_EXPORT: "1"
           NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+      # the ultra machine models (~460MB) are PC-only: keep them out of the web build
+      - run: find out/models -name "machine-ultra.glb" -delete
       - run: touch out/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:

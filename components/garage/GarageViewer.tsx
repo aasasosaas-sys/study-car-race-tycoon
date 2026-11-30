@@ -32,6 +32,7 @@ import FrameLimiter from "@/components/three/FrameLimiter";
 import MotorSwap from "@/three/machines/MotorSwap";
 import { machineMotion } from "@/three/machines/motion";
 import LoadingScreen from "@/components/ui/LoadingScreen";
+import { ULTRA_ENABLED } from "@/lib/features";
 
 const ROOT_NAME = "Machine_001";
 const HIDEABLE = ["Body", "Aero_Parts", "Rear_Wing", "Fasteners"] as const;
@@ -65,7 +66,7 @@ interface ModelProps {
   equipped: Partial<Equipped> | null;
 }
 
-function MachineModel({ url, paint, paintMaterial, spin, hidden, selected, onSelect, glass, equipped }: ModelProps) {
+export function MachineModel({ url, paint, paintMaterial, spin, hidden, selected, onSelect, glass, equipped }: ModelProps) {
   const gltf = useGLTF(url);
   // Clone so paint/highlight edits never leak into the shared loader cache.
   const scene = useMemo(() => {
@@ -220,7 +221,7 @@ function Stats({ onStats }: { onStats: (s: { fps: number; calls: number; tris: n
   return null;
 }
 
-function GarageSet({ quality, reflections, shadows }: { quality: "high" | "low"; reflections: number; shadows: boolean }) {
+export function GarageSet({ quality, reflections, shadows }: { quality: "high" | "low"; reflections: number; shadows: boolean }) {
   return (
     <>
       <Suspense fallback={<color attach="background" args={["#0a0c11"]} />}>
@@ -280,7 +281,7 @@ export default function GarageViewer() {
   const [error, setError] = useState<string | null>(null);
   const [stats, setStats] = useState({ fps: 0, calls: 0, tris: 0 });
 
-  const ultraInfo = meta?.lods?.ultra;
+  const ultraInfo = ULTRA_ENABLED ? meta?.lods?.ultra : undefined;
   const url = legacy && entry.legacy ? entry.legacy : ultra && ultraInfo ? asset(`/models/machines/${entry.id}/${ultraInfo.file}`) : entry.lods[lod];
 
   useEffect(() => {

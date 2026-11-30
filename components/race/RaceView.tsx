@@ -14,6 +14,7 @@ import MotorSwap from "@/three/machines/MotorSwap";
 import { machineMotion } from "@/three/machines/motion";
 import PropModel from "@/three/props/PropModel";
 import AssetBoundary from "@/components/three/AssetBoundary";
+import Staged from "@/components/three/Staged";
 import type { ChargerSpec } from "@/game/pit/chargers";
 import { applyPartVisuals } from "@/three/machines/partVisuals";
 import { applyMachining, type MachiningVisual } from "@/three/machines/machiningVisuals";
@@ -629,7 +630,10 @@ export default function RaceView({ course, getState, modelUrl, camMode, graphics
       </mesh>
       <AssetBoundary>
         <Suspense fallback={null}>
-          <Venue geometry={track.geometry} graphics={graphics} />
+          {/* decoration comes in after the track and machine, compiled off the first frame */}
+          <Staged delay={3}>
+            <Venue geometry={track.geometry} graphics={graphics} />
+          </Staged>
         </Suspense>
       </AssetBoundary>
       <mesh rotation-x={-Math.PI / 2} position={[0, -0.002, 0]}>
@@ -643,11 +647,13 @@ export default function RaceView({ course, getState, modelUrl, camMode, graphics
         <Machine url={modelUrl} getState={getState} geometry={track.geometry} camMode={camMode} glass={graphics.glassTransmission} equipped={equipped} paint={paint} work={work} index={0} twin={!!relay} drive={drive} />
       </Suspense>
       <Suspense fallback={null}>
-        {relay && <Machine url={relay.modelUrl} getState={getState} geometry={track.geometry} camMode={camMode} glass={graphics.glassTransmission} equipped={relay.equipped} paint={relay.paint} work={relay.work} index={1} twin drive={relay.drive} />}
+        {relay && <Staged delay={8}><Machine url={relay.modelUrl} getState={getState} geometry={track.geometry} camMode={camMode} glass={graphics.glassTransmission} equipped={relay.equipped} paint={relay.paint} work={relay.work} index={1} twin drive={relay.drive} /></Staged>}
       </Suspense>
       <AssetBoundary>
         <Suspense fallback={null}>
-          <PitBox geometry={track.geometry} getState={getState} charger={charger} />
+          <Staged delay={5}>
+            <PitBox geometry={track.geometry} getState={getState} charger={charger} />
+          </Staged>
         </Suspense>
       </AssetBoundary>
       <OverviewCamera geometry={track.geometry} active={camMode === "overview"} />

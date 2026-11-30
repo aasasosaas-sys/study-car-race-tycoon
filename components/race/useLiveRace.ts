@@ -37,7 +37,8 @@ export function useLiveRace(active: StudySessionLog | null, profile: Profile) {
       };
     }
     const sim = simRef.current.sim;
-    feedLive(sim, buildIntervals(a, now));
+    // at most ~8 ms of simulation per call: catching up after a reload never freezes the screen
+    feedLive(sim, buildIntervals(a, now), { maxMs: 8, now: () => performance.now() });
     return sim.state();
   }, []);
 

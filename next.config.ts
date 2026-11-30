@@ -6,6 +6,8 @@ const staticExport = process.env.STATIC_EXPORT === "1";
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 const nextConfig: NextConfig = {
+  // the ultra machine models are not deployed to the web build (see lib/features.ts)
+  env: { NEXT_PUBLIC_ULTRA: staticExport ? "0" : "1" },
   // Cache Components / partial prefetching need a server (PPR); not available in static export mode
   cacheComponents: !staticExport,
   partialPrefetching: !staticExport,

@@ -6,7 +6,9 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useGame } from "@/stores/gameStore";
 import { getCourse, getMachine } from "@/game/catalog";
-import { benchMachine, buildMachine, type BenchResult } from "@/game/parts/build";
+import { buildMachine } from "@/game/parts/build";
+import LazyImg from "@/components/ui/LazyImg";
+import { useBenches, type BenchJob } from "@/components/ui/useBenches";
 import { CATEGORY_LABEL, PARTS, type Part, type PartCategory } from "@/game/parts/catalog";
 import { BOX_LABEL, type BoxId } from "@/game/economy/boxes";
 import { LINEUP, machineSpecFor, machineThumbnail } from "@/game/machines/lineup";
@@ -32,26 +34,28 @@ function fmtDelta(v: number, digits = 2, unit = "", higherIsBetter = true) {
 
 export default function ShopScreen() {
   const { hydrated, profile, active, buy, equip, openBox, buyMachine, selectMachine } = useGame();
-  const [cat, setCat] = useState<PartCategory | "machine">("machine");
+  const [cat, setCat] = useState<PartCategory | "machine" | "charger">("machine");
   const [message, setMessage] = useState<string | null>(null);
   useSoundSettings();
   const course = useMemo(() => getCourse(profile.courseId), [profile.courseId]);
   const base = useMemo(() => getMachine(profile.machineId), [profile.machineId]);
   const entry = lineupEntry(profile.machineId);
   const fitted = useMemo(() => fitEquipment(profile.parts.equipped, profile.machineId, profile.parts.owned).equipped, [profile.parts.equipped, profile.parts.owned, profile.machineId]);
-  const current = useMemo(() => benchMachine(buildMachine(base, fitted), course), [base, fitted, course]);
-  const benches = useMemo(() => {
-    const out: Record<string, BenchResult> = {};
+  // only the open tab is tested, a few machines at a time after the list is shown (see useBenches)
+  const jobs = useMemo(() => {
+    const out: BenchJob[] = [{ id: "__current", machine: buildMachine(base, fitted), course }];
     if (cat === "machine") {
-      for (const m of LINEUP) out[m.id] = benchMachine(buildMachine(machineSpecFor(m.id), fitEquipment(profile.parts.equipped, m.id, profile.parts.owned).equipped), course);
-      return out;
-    }
-    for (const p of PARTS.filter((x) => x.category === cat)) {
-      if (!partFits(p, entry, fitted).ok) continue;
-      out[p.id] = benchMachine(buildMachine(base, fitEquipment({ ...fitted, [cat]: p.id }, profile.machineId, { ...profile.parts.owned, [p.id]: 1 }).equipped), course);
+      for (const m of LINEUP) out.push({ id: m.id, machine: buildMachine(machineSpecFor(m.id), fitEquipment(profile.parts.equipped, m.id, profile.parts.owned).equipped), course });
+    } else if (cat !== "charger") {
+      for (const p of PARTS) {
+        if (p.category !== cat || !partFits(p, entry, fitted).ok) continue;
+        out.push({ id: p.id, machine: buildMachine(base, fitEquipment({ ...fitted, [cat]: p.id }, profile.machineId, { ...profile.parts.owned, [p.id]: 1 }).equipped), course });
+      }
     }
     return out;
   }, [cat, base, fitted, course, entry, profile.parts.equipped, profile.parts.owned, profile.machineId]);
+  const { results: benches, pending } = useBenches(jobs);
+  const current = benches.__current;
 
   if (!hydrated) return <LoadingScreen label="セーブデータを読み込み中" />;
 
@@ -74,10 +78,10 @@ export default function ShopScreen() {
         <section className="rounded-2xl bg-gradient-to-br from-[#121a2b] to-[#0c0f16] p-4">
           <div className="text-xs tracking-widest text-sky-300">CURRENT SETUP</div>
           <div className="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-            <Metric label="最高速度" value={`${(current.topSpeed * 3.6).toFixed(1)} km/h`} />
-            <Metric label="ベストラップ" value={current.bestLapS ? `${current.bestLapS.toFixed(2)} 秒` : "完走できず"} />
-            <Metric label="電池の持ち" value={`約 ${Math.round(current.batteryMinutes)} 分`} />
-            <Metric label="飛び出し" value={current.cornerRisk > 1 ? "飛び出す！" : current.cornerRisk > 0.95 ? "ギリギリ" : "安定"} warn={current.cornerRisk > 0.95} />
+            <Metric label="最高速度" value={current ? `${(current.topSpeed * 3.6).toFixed(1)} km/h` : "計算中…"} />
+            <Metric label="ベストラップ" value={!current ? "計算中…" : current.bestLapS ? `${current.bestLapS.toFixed(2)} 秒` : "完走できず"} />
+            <Metric label="電池の持ち" value={current ? `約 ${Math.round(current.batteryMinutes)} 分` : "計算中…"} />
+            <Metric label="飛び出し" value={!current ? "計算中…" : current.cornerRisk > 1 ? "飛び出す！" : current.cornerRisk > 0.95 ? "ギリギリ" : "安定"} warn={!!current && current.cornerRisk > 0.95} />
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
             {CATEGORIES.map((c) => {
@@ -85,8 +89,7 @@ export default function ShopScreen() {
               return (
                 <button key={c} onClick={() => setCat(c)} className={`flex flex-col items-center gap-1 rounded-xl p-1.5 text-center ${cat === c ? "bg-sky-500/25" : "bg-white/5"}`}>
                   {part && PART_IMAGES.has(part.id) ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={asset(`/images/parts/${part.id}.webp`)} alt="" className="h-14 w-14 rounded-lg object-cover" loading="lazy" />
+                    <LazyImg src={asset(`/images/parts/${part.id}.webp`)} className="h-14 w-14 rounded-lg" />
                   ) : (
                     <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-white/5 text-[10px] text-zinc-500">{part?.price === 0 && /none/.test(part.id) ? "なし" : "画像準備中"}</div>
                   )}
@@ -137,7 +140,11 @@ export default function ShopScreen() {
               {CATEGORY_LABEL[c]}
             </button>
           ))}
+          <button onClick={() => setCat("charger")} className={`shrink-0 rounded-full px-4 py-1.5 text-sm ${cat === "charger" ? "bg-sky-500 text-black" : "bg-white/10"}`}>
+            充電台
+          </button>
         </nav>
+        {pending && cat !== "charger" && <div className="-mt-2 text-[11px] text-zinc-500">性能を計算中…（わかったものから表示します）</div>}
 
         {cat === "machine" && (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -147,8 +154,7 @@ export default function ShopScreen() {
               const b = benches[m.id];
               return (
                 <div key={m.id} className={`overflow-hidden rounded-2xl border bg-white/[0.03] ${selected ? "border-emerald-400/60" : "border-white/10"}`}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={asset(machineThumbnail(m.id))} alt={m.name} className="h-32 w-full object-cover" loading="lazy" />
+                  <LazyImg src={asset(machineThumbnail(m.id))} alt={m.name} className="h-32 w-full" />
                   <div className="p-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -187,7 +193,7 @@ export default function ShopScreen() {
         )}
 
         <div className="flex flex-col gap-2">
-          {cat !== "machine" && PARTS.filter((p) => p.category === cat)
+          {cat !== "machine" && cat !== "charger" && PARTS.filter((p) => p.category === cat)
             .map((p) => ({ p, fit: partFits(p, entry, fitted) }))
             .sort((a, b) => Number(b.fit.ok) - Number(a.fit.ok))
             .map(({ p, fit }) => {
@@ -197,9 +203,10 @@ export default function ShopScreen() {
             return (
               <div key={p.id} className={`rounded-2xl border bg-white/[0.03] p-3 ${RARITY_STYLE[p.rarity]} ${fit.ok ? "" : "opacity-60"}`}>
                 <div className="flex items-start justify-between gap-2">
-                  {PART_IMAGES.has(p.id) && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={asset(`/images/parts/${p.id}.webp`)} alt="" className="h-20 w-20 shrink-0 rounded-xl object-cover" loading="lazy" />
+                  {PART_IMAGES.has(p.id) ? (
+                    <LazyImg src={asset(`/images/parts/${p.id}.webp`)} className="h-20 w-20 shrink-0 rounded-xl" />
+                  ) : (
+                    <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-white/5 text-[10px] text-zinc-500">画像準備中</div>
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold">
@@ -211,7 +218,7 @@ export default function ShopScreen() {
                       <button
                         onClick={() => {
                           const eq = { ...profile.parts.equipped, [p.category]: p.id };
-                          previewMachineSound(buildMachine(base, eq), eq, b?.topSpeed ?? current.topSpeed);
+                          previewMachineSound(buildMachine(base, eq), eq, b?.topSpeed ?? current?.topSpeed ?? 3);
                         }}
                         className="mt-1 rounded-md bg-white/10 px-2 py-0.5 text-[11px]"
                       >
@@ -239,7 +246,8 @@ export default function ShopScreen() {
                     </button>
                   )}
                 </div>
-                {b && !equipped && (
+                {!b && !equipped && fit.ok && <div className="mt-2 text-[11px] text-zinc-600">性能を計算中…</div>}
+                {b && current && !equipped && (
                   <div className="mt-2 flex flex-wrap gap-x-3 text-[11px] text-zinc-400">
                     <span>最高速 {fmtDelta((b.topSpeed - current.topSpeed) * 3.6, 1, "km/h") ?? "±0"}</span>
                     <span>ラップ {b.bestLapS && current.bestLapS ? fmtDelta(b.bestLapS - current.bestLapS, 2, "秒", false) ?? "±0" : b.bestLapS ? "完走可" : <span className="text-rose-300">完走できず</span>}</span>
@@ -252,7 +260,7 @@ export default function ShopScreen() {
           })}
         </div>
 
-        <ChargerSection say={say} />
+        {cat === "charger" && <ChargerSection say={say} />}
       </div>
     </div>
   );

@@ -32,15 +32,17 @@ export default function HomeScreen() {
 
         <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#121a2b] to-[#0c0f16]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={asset(machineThumbnail(profile.machineId))} alt={machineDisplayName(profile.machineId)} className="h-44 w-full object-cover opacity-90" />
+          <img src={asset(machineThumbnail(profile.machineId))} decoding="async" alt={machineDisplayName(profile.machineId)} className="h-44 w-full object-cover opacity-90" />
           <div className="absolute bottom-2 left-3 text-sm font-semibold">{machineDisplayName(profile.machineId)}</div>
           <Link href="/garage" className="absolute bottom-2 right-3 rounded-lg bg-black/60 px-3 py-1 text-xs backdrop-blur">
             ガレージ →
           </Link>
         </div>
 
-        <Link href="/study" className="rounded-2xl bg-emerald-400 py-4 text-center text-lg font-semibold text-black">
-          {active ? "勉強を続ける（走行中）" : "勉強をはじめる"}
+        {/* new race: course → machine → study; a race in progress goes straight back to it */}
+        <Link href={active ? "/study" : "/race"} className="rounded-2xl bg-emerald-400 py-4 text-center text-lg font-semibold text-black">
+          {active ? "勉強を続ける（走行中）" : "レースを始める"}
+          {!active && <div className="text-xs font-normal">コース → マシンを選んで勉強スタート</div>}
         </Link>
 
         <nav className="grid grid-cols-3 gap-2 text-center text-sm font-semibold">

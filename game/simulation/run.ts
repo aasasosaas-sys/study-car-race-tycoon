@@ -571,10 +571,19 @@ export function simulate(input: SimInput): SimResult {
  * Feed a live simulator with everything new since its last call. `intervals` must be the
  * current full interval list of the session (the last one grows with time).
  */
-export function feedLive(sim: Simulator, intervals: Interval[]): void {
-  const from = sim.fedUntil();
+export function feedLive(sim: Simulator, intervals: Interval[], budget?: { maxMs: number; now: () => number }): boolean {
+  // with a budget (display only), a long catch-up — e.g. reopening the page 40 minutes into a session —
+  // is spread over several frames in 10 s steps instead of freezing one frame. Returns true when caught up.
+  const t0 = budget?.now() ?? 0;
   for (const iv of intervals) {
-    const start = from === null ? iv.start : Math.max(iv.start, from);
-    if (iv.end > start) sim.advance(iv.kind, start, iv.end);
+    for (;;) {
+      const from = sim.fedUntil();
+      const start = from === null ? iv.start : Math.max(iv.start, from);
+      if (iv.end <= start) break;
+      const end = budget ? Math.min(iv.end, start + 10_000) : iv.end;
+      sim.advance(iv.kind, start, end);
+      if (budget && budget.now() - t0 > budget.maxMs) return false;
+    }
   }
+  return true;
 }

@@ -10,7 +10,7 @@ import type { Course } from "@/game/circuits/course";
 import { courseGeometry } from "@/game/circuits/geometry";
 import { isCourseUnlocked, msUntilUnlock } from "@/game/circuits/unlock";
 import { machineFor } from "@/game/catalog";
-import { benchMachine } from "@/game/parts/build";
+import { useBenches } from "@/components/ui/useBenches";
 import { cleanRatio, difficultyStars, prizeMultiplier } from "@/game/economy/coursePrize";
 
 const FEATURE_LABEL: Record<string, string> = {
@@ -98,22 +98,26 @@ function CourseMap({ course }: { course: Course }) {
   );
 }
 
-export default function CoursesScreen() {
+/** `pick`: step 1 of starting a race (course → machine); choosing a course moves on via onPicked. */
+export default function CoursesScreen({ pick = false, onPicked }: { pick?: boolean; onPicked?: () => void } = {}) {
   const { hydrated, profile, active, selectCourse } = useGame();
   const [message, setMessage] = useState<string | null>(null);
   const machine = useMemo(() => machineFor(profile), [profile]);
   // built-in courses + the player's own (index follows the profile)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const allCourses = useMemo(() => [...COURSES, ...customCourseList()], [profile.customCourses]);
-  const benches = useMemo(() => Object.fromEntries(allCourses.map((c) => [c.id, benchMachine(machine, c)])), [machine, allCourses]);
-  // 10-minute test run per course → clean-lap ratio → expected coins per hour of study
+  // test runs are computed a few at a time after the list is shown (only for unlocked courses)
+  const jobs = useMemo(() => allCourses.filter((c) => isCourseUnlocked(c, profile)).map((c) => ({ id: c.id, machine, course: c })), [allCourses, machine, profile]);
+  const { results: benches } = useBenches(jobs);
+  // test run per course → clean-lap ratio → expected coins per hour of study
   const earnings = useMemo(
     () =>
       Object.fromEntries(
-        allCourses.map((c) => {
+        allCourses.flatMap((c) => {
           const r = benches[c.id];
+          if (!r) return [];
           const ratio = cleanRatio(r.laps, r.courseOuts);
-          return [c.id, { ratio, perHour: Math.floor(600 + 600 * (prizeMultiplier(c) - 1) * ratio) }];
+          return [[c.id, { ratio, perHour: Math.floor(600 + 600 * (prizeMultiplier(c) - 1) * ratio) }]];
         }),
       ),
     [benches, allCourses],
@@ -129,7 +133,7 @@ export default function CoursesScreen() {
             ← ホーム
           </Link>
           <div className="text-right">
-            <div className="text-xs tracking-widest text-sky-300">COURSES</div>
+            <div className="text-xs tracking-widest text-sky-300">{pick ? "STEP 1 / 2 ・ コースを選ぶ" : "COURSES"}</div>
             <div className="text-[11px] text-zinc-400">累計 {(profile.lifetimeStudyMs / 3_600_000).toFixed(1)} 時間</div>
           </div>
         </header>
@@ -163,7 +167,16 @@ export default function CoursesScreen() {
                   </span>
                 ))}
               </div>
-              {unlocked ? (
+              {unlocked && !b ? (
+                <div className="mt-3 flex items-end justify-between gap-2">
+                  <div className="text-xs text-zinc-500">試走を計算中…</div>
+                  {pick && (
+                    <button onClick={() => { const err = selectCourse(c.id); if (err) setMessage(err); else onPicked?.(); }} className="rounded-xl bg-emerald-400 px-4 py-2 text-sm font-semibold text-black">
+                      このコースで走る ›
+                    </button>
+                  )}
+                </div>
+              ) : unlocked ? (
                 <div className="mt-3 flex items-end justify-between gap-2">
                   <div className="grid grid-cols-4 gap-3 text-xs">
                     <div>
@@ -184,7 +197,11 @@ export default function CoursesScreen() {
                       <div className={`font-mono ${b.cornerRisk > 0.95 ? "text-rose-300" : ""}`}>{b.cornerRisk > 1 ? "飛び出す！" : b.cornerRisk > 0.95 ? "ギリギリ" : "安定"}</div>
                     </div>
                   </div>
-                  {selected ? (
+                  {pick ? (
+                    <button onClick={() => { const err = selected ? null : selectCourse(c.id); if (err) setMessage(err); else onPicked?.(); }} className="shrink-0 rounded-xl bg-emerald-400 px-4 py-2 text-sm font-semibold text-black">
+                      このコースで走る ›
+                    </button>
+                  ) : selected ? (
                     <span className="rounded-xl bg-sky-500/20 px-3 py-2 text-sm text-sky-200">選択中</span>
                   ) : (
                     <button

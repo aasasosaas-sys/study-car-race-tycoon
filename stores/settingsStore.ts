@@ -5,6 +5,7 @@
  */
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { ULTRA_ENABLED } from "@/lib/features";
 
 export type QualityPreset = "auto" | "ultra" | "high" | "medium" | "low";
 export type LodChoice = "auto" | 0 | 1 | 2;
@@ -34,6 +35,11 @@ export const PRESETS: Record<Exclude<QualityPreset, "auto">, GraphicsDetail> = {
   medium: { maxDpr: 1.5, shadows: true, reflections: 128, antialias: true, raceLod: 1, garageLod: 1, glassTransmission: false, adaptive: true, fpsLimit: 60 },
   low: { maxDpr: 1, shadows: false, reflections: 64, antialias: false, raceLod: 2, garageLod: 2, glassTransmission: false, adaptive: true, fpsLimit: 30 },
 };
+
+/** Presets offered on this build (no "ultra" on the web). */
+export function availablePresets(): QualityPreset[] {
+  return (Object.keys(PRESET_LABEL) as QualityPreset[]).filter((p) => p !== "ultra" || ULTRA_ENABLED);
+}
 
 export const PRESET_LABEL: Record<QualityPreset, string> = {
   auto: "自動",
@@ -91,6 +97,9 @@ export const useSettings = create<SettingsState>()(
 /** Effective graphics detail = preset (auto resolved for this device) + manual overrides. */
 export function useGraphics(): GraphicsDetail & { preset: QualityPreset; resolved: Exclude<QualityPreset, "auto">; showFps: boolean } {
   const { preset, overrides, showFps } = useSettings();
-  const resolved = preset === "auto" ? autoPreset() : preset;
-  return { ...PRESETS[resolved], ...overrides, preset, resolved, showFps };
+  // without the ultra models (web build) an "ultra" choice saved earlier falls back to "high"
+  const resolved = preset === "auto" ? autoPreset() : preset === "ultra" && !ULTRA_ENABLED ? "high" : preset;
+  const d = { ...PRESETS[resolved], ...overrides };
+  if (!ULTRA_ENABLED && d.raceLod === 3) d.raceLod = 0;
+  return { ...d, preset, resolved, showFps };
 }

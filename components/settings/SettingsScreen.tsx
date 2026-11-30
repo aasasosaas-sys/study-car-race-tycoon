@@ -7,7 +7,8 @@ import { machineFor } from "@/game/catalog";
 import { previewMachineSound } from "@/audio/preview";
 import { useSoundSettings } from "@/audio/useSoundSettings";
 import { audioLevel } from "@/audio/context";
-import { PRESET_LABEL, PRESETS, autoPreset, isLikelyMobile, useGraphics, useSettings, type GraphicsDetail, type QualityPreset } from "@/stores/settingsStore";
+import { ULTRA_ENABLED } from "@/lib/features";
+import { availablePresets, PRESET_LABEL, PRESETS, autoPreset, isLikelyMobile, useGraphics, useSettings, type GraphicsDetail, type QualityPreset } from "@/stores/settingsStore";
 
 const PRESET_NOTE: Record<QualityPreset, string> = {
   auto: "端末に合わせて自動で選びます。重くなったら自動で下げます",
@@ -55,7 +56,7 @@ export default function SettingsScreen() {
         <section className="rounded-2xl bg-white/5 p-3">
           <div className="mb-2 text-xs text-zinc-400">プリセット{custom && "（カスタム調整中）"}</div>
           <div className="grid grid-cols-5 gap-2">
-            {(Object.keys(PRESET_LABEL) as QualityPreset[]).map((p) => (
+            {availablePresets().map((p) => (
               <button
                 key={p}
                 onClick={() => s.setPreset(p)}
@@ -79,7 +80,7 @@ export default function SettingsScreen() {
             <Segmented value={g.fpsLimit} options={[[30, "30"], [60, "60"], [120, "120"], [0, "無制限"]]} onChange={(v) => set("fpsLimit", v)} />
           </Row>
           <Row label="レースのモデル" note="走行画面のマシンの細かさ">
-            <Segmented value={g.raceLod} options={[[3, LOD_LABEL[3]], [0, LOD_LABEL[0]], [1, LOD_LABEL[1]], [2, LOD_LABEL[2]]]} onChange={(v) => set("raceLod", v)} />
+            <Segmented value={g.raceLod} options={[...(ULTRA_ENABLED ? [[3, LOD_LABEL[3]] as [0 | 1 | 2 | 3, string]] : []), [0, LOD_LABEL[0]], [1, LOD_LABEL[1]], [2, LOD_LABEL[2]]]} onChange={(v) => set("raceLod", v)} />
           </Row>
           <Row label="ガレージのモデル" note="3D ビューアの初期表示">
             <Segmented value={g.garageLod} options={[[0, LOD_LABEL[0]], [1, LOD_LABEL[1]], [2, LOD_LABEL[2]]]} onChange={(v) => set("garageLod", v)} />
