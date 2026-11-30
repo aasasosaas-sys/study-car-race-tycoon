@@ -24,6 +24,11 @@
       "file": "machine-lod2.glb",
       "triangles": 7555,
       "bytes": 545292
+    },
+    "ultra": {
+      "file": "machine-ultra.glb",
+      "triangles": 462356,
+      "bytes": 15733156
     }
   },
   "parts": [

@@ -1,0 +1,588 @@
+{
+  "id": "machine-005",
+  "display_name": "Silver Comet",
+  "root_name": "Machine_005",
+  "status": "in-progress",
+  "standard": "assets/standards/chassis_standard.json",
+  "concepts": "assets/source/concepts/machine-005/hero.png",
+  "paint_color": [
+    0.62,
+    0.64,
+    0.68
+  ],
+  "chassis": {
+    "plate_z": 0.0045,
+    "plate_thickness": 0.0016,
+    "roller_x": [
+      0.071,
+      -0.073
+    ],
+    "roller_y": 0.04
+  },
+  "motor": {
+    "x": -0.0297,
+    "z": 0.0202,
+    "radius": 0.0085,
+    "length": 0.024
+  },
+  "body": {
+    "subdiv": 3,
+    "crease_scale": 0.3,
+    "arch_mode": "cut",
+    "sharp_angle_deg": 50,
+    "stations": [
+      {
+        "x": -0.074,
+        "wb": 0.026,
+        "ws": 0.027,
+        "zs": 0.02,
+        "cw": 0.022,
+        "cz": 0.022,
+        "vw": 0.016,
+        "vz": 0.023,
+        "sw": 0.009,
+        "sz": 0.024
+      },
+      {
+        "x": -0.06,
+        "wb": 0.033,
+        "ws": 0.034,
+        "zs": 0.027,
+        "cw": 0.029,
+        "cz": 0.029,
+        "vw": 0.02,
+        "vz": 0.028,
+        "sw": 0.011,
+        "sz": 0.029
+      },
+      {
+        "x": -0.04,
+        "wb": 0.036,
+        "ws": 0.037,
+        "zs": 0.031,
+        "cw": 0.032,
+        "cz": 0.036,
+        "vw": 0.022,
+        "vz": 0.031,
+        "sw": 0.013,
+        "sz": 0.032
+      },
+      {
+        "x": -0.022,
+        "wb": 0.035,
+        "ws": 0.036,
+        "zs": 0.029,
+        "cw": 0.031,
+        "cz": 0.031,
+        "vw": 0.022,
+        "vz": 0.032,
+        "sw": 0.014,
+        "sz": 0.035
+      },
+      {
+        "x": -0.004,
+        "wb": 0.034,
+        "ws": 0.035,
+        "zs": 0.027,
+        "cw": 0.03,
+        "cz": 0.029,
+        "vw": 0.021,
+        "vz": 0.032,
+        "sw": 0.014,
+        "sz": 0.036
+      },
+      {
+        "x": 0.016,
+        "wb": 0.034,
+        "ws": 0.035,
+        "zs": 0.027,
+        "cw": 0.03,
+        "cz": 0.029,
+        "vw": 0.02,
+        "vz": 0.03,
+        "sw": 0.013,
+        "sz": 0.033
+      },
+      {
+        "x": 0.04,
+        "wb": 0.036,
+        "ws": 0.037,
+        "zs": 0.031,
+        "cw": 0.032,
+        "cz": 0.036,
+        "vw": 0.019,
+        "vz": 0.025,
+        "sw": 0.01,
+        "sz": 0.026
+      },
+      {
+        "x": 0.058,
+        "wb": 0.033,
+        "ws": 0.033,
+        "zs": 0.024,
+        "cw": 0.028,
+        "cz": 0.026,
+        "vw": 0.016,
+        "vz": 0.019,
+        "sw": 0.008,
+        "sz": 0.019
+      },
+      {
+        "x": 0.076,
+        "wb": 0.02,
+        "ws": 0.02,
+        "zs": 0.012,
+        "cw": 0.016,
+        "cz": 0.013,
+        "vw": 0.01,
+        "vz": 0.011,
+        "sw": 0.004,
+        "sz": 0.011
+      }
+    ],
+    "material_bands": [
+      {
+        "material": "paint2",
+        "bands": [
+          1
+        ],
+        "x": [
+          -0.08,
+          0.08
+        ]
+      }
+    ],
+    "cuts": [],
+    "canopy": {
+      "style": "bubble",
+      "center": [
+        0.0,
+        0.0,
+        0.03
+      ],
+      "length": 0.07,
+      "width": 0.03,
+      "height": 0.013,
+      "front_taper": 0.55,
+      "rear_taper": 0.35
+    },
+    "blades": [
+      {
+        "name": "comet_streak",
+        "material": "paint2",
+        "mirror_y": true,
+        "points": [
+          [
+            0.072,
+            0.012
+          ],
+          [
+            0.055,
+            0.022
+          ],
+          [
+            0.035,
+            0.028
+          ],
+          [
+            0.01,
+            0.031
+          ],
+          [
+            -0.02,
+            0.032
+          ]
+        ],
+        "widths": [
+          0.0005,
+          0.003,
+          0.004,
+          0.003,
+          0.0005
+        ],
+        "thick": 0.0007,
+        "snap": true,
+        "lift": 0.0003
+      }
+    ],
+    "aero": [
+      {
+        "name": "headlight_led",
+        "part": "body",
+        "center": [
+          0.066,
+          0.02,
+          0.017
+        ],
+        "size": [
+          0.008,
+          0.0022,
+          0.0008
+        ],
+        "material": "led",
+        "mirror_y": true,
+        "rot_deg": [
+          0,
+          22,
+          -25
+        ]
+      },
+      {
+        "name": "tail_light_bar",
+        "part": "body",
+        "center": [
+          -0.0745,
+          0.0,
+          0.0185
+        ],
+        "size": [
+          0.0008,
+          0.034,
+          0.0012
+        ],
+        "material": "led"
+      }
+    ],
+    "decals": [
+      {
+        "name": "side_number",
+        "texture": "public/textures/decals/machine-005-number.png",
+        "axis": "side",
+        "center": [
+          -0.004,
+          0.019
+        ],
+        "size": [
+          0.016,
+          0.008
+        ],
+        "mirror_y": true,
+        "rot_deg": 0.0
+      },
+      {
+        "name": "nose_stripe",
+        "texture": "public/textures/decals/machine-005-stripe.png",
+        "axis": "top",
+        "center": [
+          0.052,
+          0.0
+        ],
+        "size": [
+          0.006,
+          0.03
+        ],
+        "mirror_y": false,
+        "rot_deg": 90
+      }
+    ]
+  },
+  "wing": {
+    "span": 0.064,
+    "chord": 0.016,
+    "le_x": -0.054,
+    "z": 0.035,
+    "aoa_deg": 2,
+    "sweep": 0.002,
+    "tip_rise": 0.002,
+    "endplate": {
+      "outline": [
+        [
+          -0.053,
+          0.031
+        ],
+        [
+          -0.052,
+          0.037500000000000006
+        ],
+        [
+          -0.057,
+          0.041
+        ],
+        [
+          -0.077,
+          0.0415
+        ],
+        [
+          -0.079,
+          0.037000000000000005
+        ],
+        [
+          -0.076,
+          0.0305
+        ]
+      ]
+    },
+    "stay": {
+      "y": 0.012,
+      "outline": [
+        [
+          -0.0545,
+          0.0053
+        ],
+        [
+          -0.0552,
+          0.012
+        ],
+        [
+          -0.0602,
+          0.025
+        ],
+        [
+          -0.0612,
+          0.033800000000000004
+        ],
+        [
+          -0.0652,
+          0.033800000000000004
+        ],
+        [
+          -0.0648,
+          0.025
+        ],
+        [
+          -0.0588,
+          0.0053
+        ]
+      ],
+      "hole": [
+        -0.0585,
+        0.017,
+        0.0009
+      ],
+      "screws": [
+        [
+          -0.0567,
+          0.008
+        ],
+        [
+          -0.0632,
+          0.0315
+        ]
+      ]
+    }
+  },
+  "fasteners": [
+    [
+      0.054,
+      0.022,
+      0.00525
+    ],
+    [
+      0.054,
+      -0.022,
+      0.00525
+    ],
+    [
+      0.066,
+      0.016,
+      0.00525
+    ],
+    [
+      0.066,
+      -0.016,
+      0.00525
+    ],
+    [
+      -0.054,
+      0.024,
+      0.00525
+    ],
+    [
+      -0.054,
+      -0.024,
+      0.00525
+    ],
+    [
+      -0.068,
+      0.016,
+      0.00525
+    ],
+    [
+      -0.068,
+      -0.016,
+      0.00525
+    ],
+    [
+      0.05,
+      0.0275,
+      0.0113
+    ],
+    [
+      0.05,
+      -0.0275,
+      0.0113
+    ],
+    [
+      -0.05,
+      0.0275,
+      0.0113
+    ],
+    [
+      -0.05,
+      -0.0275,
+      0.0113
+    ]
+  ],
+  "parts_meta": {
+    "Body": {
+      "kind": "body",
+      "material": "paint_metallic_blue+carbon",
+      "mass_g": 12.0,
+      "standard": "common-chassis-v1/body",
+      "swappable": true,
+      "machinable": true,
+      "affects_performance": "aero, mass"
+    },
+    "Aero_Parts": {
+      "kind": "aero",
+      "material": "carbon_fiber",
+      "mass_g": 1.5,
+      "swappable": true,
+      "machinable": true,
+      "affects_performance": "aero"
+    },
+    "Chassis": {
+      "kind": "chassis",
+      "material": "abs_black",
+      "mass_g": 18.0,
+      "standard": "common-chassis-v1",
+      "swappable": true,
+      "machinable": true
+    },
+    "Motor": {
+      "kind": "motor",
+      "material": "steel",
+      "mass_g": 17.0,
+      "rotation_axis": "Y",
+      "swappable": true,
+      "machinable": false
+    },
+    "Gearbox": {
+      "kind": "gearbox",
+      "material": "pom+brass",
+      "mass_g": 4.0,
+      "swappable": true,
+      "machinable": false
+    },
+    "Battery": {
+      "kind": "battery",
+      "material": "AA cell",
+      "mass_g": 23.0,
+      "swappable": true,
+      "machinable": false
+    },
+    "Wheel": {
+      "kind": "wheel",
+      "material": "aluminum_machined",
+      "mass_g": 1.5,
+      "rotation_axis": "Y",
+      "standard": "26mm-tire",
+      "swappable": true,
+      "machinable": false
+    },
+    "Tire": {
+      "kind": "tire",
+      "material": "rubber",
+      "mass_g": 1.2,
+      "rotation_axis": "Y",
+      "standard": "26mm-tire",
+      "swappable": true,
+      "machinable": false
+    },
+    "Roller": {
+      "kind": "guide-roller",
+      "material": "aluminum_machined+anodized",
+      "mass_g": 2.4,
+      "rotation_axis": "Z",
+      "swappable": true,
+      "machinable": false
+    },
+    "Front_Bumper": {
+      "kind": "bumper-plate",
+      "material": "carbon_fiber",
+      "mass_g": 3.5,
+      "swappable": true,
+      "machinable": true
+    },
+    "Rear_Bumper": {
+      "kind": "bumper-plate",
+      "material": "carbon_fiber",
+      "mass_g": 3.5,
+      "swappable": true,
+      "machinable": true
+    },
+    "Rear_Wing": {
+      "kind": "rear-wing",
+      "material": "carbon_fiber+paint",
+      "mass_g": 3.0,
+      "swappable": true,
+      "machinable": true,
+      "affects_performance": "aero, mass"
+    },
+    "Fasteners": {
+      "kind": "fasteners",
+      "material": "steel",
+      "mass_g": 2.0,
+      "swappable": false,
+      "machinable": false
+    }
+  },
+  "lod": {
+    "lod1_target": 16000,
+    "lod2_target": 4000,
+    "lod2_remove": [
+      "Fasteners",
+      "Gearbox",
+      "Battery_Left",
+      "Battery_Right",
+      "Motor"
+    ]
+  },
+  "output": {
+    "dir": "public/models/machines/machine-005",
+    "blend": "assets/source/blender/machine-005-ai.blend",
+    "reviews": "assets/reviews/machine-005"
+  },
+  "paint2_color": [
+    0.03,
+    0.12,
+    0.6
+  ],
+  "anodized_color": [
+    0.04,
+    0.22,
+    0.95
+  ],
+  "paint_metallic": 1.0,
+  "rim_color": [
+    0.04,
+    0.2,
+    0.85
+  ],
+  "rim_metallic": 0.6,
+  "roller_color": [
+    0.04,
+    0.2,
+    0.85
+  ],
+  "ai_body": {
+    "length": 0.142,
+    "max_length": 0.15,
+    "half_width": 0.0375,
+    "arch_top": 0.0275,
+    "tris": [
+      60000,
+      14000,
+      4000
+    ],
+    "texture": [
+      2048,
+      1024,
+      512
+    ],
+    "roughness": 0.3,
+    "metallic": 0.05,
+    "clearcoat": 1.0,
+    "mesh": "assets/source/raw-3d/machine-005/hy3d-ultra/body_painted.ply"
+  }
+}
