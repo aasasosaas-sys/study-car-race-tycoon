@@ -16,6 +16,9 @@ export const metadata: Metadata = {
   title: "勉強サーキット",
   description: "勉強した時間だけミニ四駆が走る、勉強記録×レーシングゲーム",
   applicationName: "勉強サーキット",
+  // static file (public/manifest.webmanifest) with relative URLs: works in dev (cacheComponents) and in the
+  // GitHub Pages static export alike; only the link needs the deployment base path
+  manifest: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/manifest.webmanifest`,
   appleWebApp: { capable: true, title: "勉強サーキット", statusBarStyle: "black-translucent" },
 };
 
