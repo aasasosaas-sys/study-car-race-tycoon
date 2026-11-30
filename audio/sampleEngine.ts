@@ -16,7 +16,7 @@ import type { MachineGeometry } from "./machineAudio";
 import { asset } from "@/lib/assetPath";
 
 export interface LoopSet {
-  /** reference value the loop was generated at (motor rev/s for motor/gear, m/s for tyres/rollers) */
+  /** reference value of the loop (motor/gear: fraction of the motor's no-load speed; tyres/rollers: m/s) */
   files: { file: string; ref: number }[];
 }
 
@@ -158,7 +158,7 @@ export class SampleMachineAudio {
     this.geo = geo;
     this.bus = ctx.createGain();
     this.bus.gain.value = 0;
-    this.bus.gain.setTargetAtTime(1, ctx.currentTime, 0.3);
+    this.bus.gain.setTargetAtTime(1.8, ctx.currentTime, 0.3);
     this.panner = new PannerNode(ctx, { panningModel: "HRTF", distanceModel: "inverse", refDistance: 0.5, maxDistance: 30, rolloffFactor: 0.7 });
     this.dry = ctx.createGain();
     this.wet = ctx.createGain();
@@ -310,10 +310,13 @@ export class SampleMachineAudio {
 
     const load = Math.min(1, Math.abs(state.current) / 1.6);
     if (running) L2.motorRps = f.motorRps * unload;
+    // motor/gear loops are referenced to the fraction of the motor's no-load speed
+    const noLoadRps = (this.geo.motor?.noLoadRpm ?? 15000) / 60;
+    const frac = (rps: number) => rps / noLoadRps;
     const motorTc = running ? 0.05 : state.mode === "course-out" ? 0.15 : 0.35;
     const motorTarget = running ? L2.motorRps : state.mode === "course-out" ? L2.motorRps * 1.25 : 0.3 * L2.motorRps;
-    this.layers.motor?.set(motorTarget, running ? this.profile.motor.gain * 1.4 * (0.45 + 0.55 * load) : 0, motorTc);
-    this.layers.gear?.set(running ? L2.motorRps : 1, running ? this.profile.gear.gain * 2.2 * Math.min(1, v / 4) : 0, motorTc);
+    this.layers.motor?.set(frac(motorTarget), running ? this.profile.motor.gain * 1.4 * (0.45 + 0.55 * load) : 0, motorTc);
+    this.layers.gear?.set(running ? frac(L2.motorRps) : 0.05, running ? this.profile.gear.gain * 2.2 * Math.min(1, v / 4) : 0, motorTc);
     const ground = running && !airborne;
     this.layers.tire?.set(Math.max(0.2, v), ground ? this.profile.tire.gain * 1.6 * Math.min(1, v / 4) : 0);
     const corner = ground && section?.kind === "corner" ? Math.min(1.2, (v * v) / 9) : 0;

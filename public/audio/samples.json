@@ -1,0 +1,352 @@
+{
+  "version": 1,
+  "motor": {
+    "standard": {
+      "files": [
+        {
+          "file": "motor-standard-high.m4a",
+          "ref": 0.3
+        },
+        {
+          "file": "motor-standard-mid.m4a",
+          "ref": 0.55
+        },
+        {
+          "file": "motor-standard-low.m4a",
+          "ref": 0.85
+        }
+      ]
+    },
+    "atomic": {
+      "files": [
+        {
+          "file": "motor-atomic-high.m4a",
+          "ref": 0.3
+        },
+        {
+          "file": "motor-atomic-low.m4a",
+          "ref": 0.55
+        },
+        {
+          "file": "motor-atomic-mid.m4a",
+          "ref": 0.85
+        }
+      ]
+    },
+    "torque": {
+      "files": [
+        {
+          "file": "motor-torque-low.m4a",
+          "ref": 0.3
+        },
+        {
+          "file": "motor-torque-mid.m4a",
+          "ref": 0.55
+        },
+        {
+          "file": "motor-torque-high.m4a",
+          "ref": 0.85
+        }
+      ]
+    },
+    "rev": {
+      "files": [
+        {
+          "file": "motor-rev-high.m4a",
+          "ref": 0.3
+        },
+        {
+          "file": "motor-rev-mid.m4a",
+          "ref": 0.55
+        },
+        {
+          "file": "motor-rev-low.m4a",
+          "ref": 0.85
+        }
+      ]
+    },
+    "light": {
+      "files": [
+        {
+          "file": "motor-light-low.m4a",
+          "ref": 0.3
+        },
+        {
+          "file": "motor-light-high.m4a",
+          "ref": 0.55
+        },
+        {
+          "file": "motor-light-mid.m4a",
+          "ref": 0.85
+        }
+      ]
+    },
+    "speed": {
+      "files": [
+        {
+          "file": "motor-speed-high.m4a",
+          "ref": 0.3
+        },
+        {
+          "file": "motor-speed-low.m4a",
+          "ref": 0.55
+        },
+        {
+          "file": "motor-speed-mid.m4a",
+          "ref": 0.85
+        }
+      ]
+    },
+    "power": {
+      "files": [
+        {
+          "file": "motor-power-high.m4a",
+          "ref": 0.3
+        },
+        {
+          "file": "motor-power-low.m4a",
+          "ref": 0.55
+        },
+        {
+          "file": "motor-power-mid.m4a",
+          "ref": 0.85
+        }
+      ]
+    },
+    "hyper": {
+      "files": [
+        {
+          "file": "motor-hyper-low.m4a",
+          "ref": 0.3
+        },
+        {
+          "file": "motor-hyper-mid.m4a",
+          "ref": 0.55
+        },
+        {
+          "file": "motor-hyper-high.m4a",
+          "ref": 0.85
+        }
+      ]
+    },
+    "sprint": {
+      "files": [
+        {
+          "file": "motor-sprint-high.m4a",
+          "ref": 0.3
+        },
+        {
+          "file": "motor-sprint-low.m4a",
+          "ref": 0.55
+        },
+        {
+          "file": "motor-sprint-mid.m4a",
+          "ref": 0.85
+        }
+      ]
+    },
+    "mach": {
+      "files": [
+        {
+          "file": "motor-mach-low.m4a",
+          "ref": 0.3
+        },
+        {
+          "file": "motor-mach-high.m4a",
+          "ref": 0.55
+        },
+        {
+          "file": "motor-mach-mid.m4a",
+          "ref": 0.85
+        }
+      ]
+    }
+  },
+  "tire": {
+    "standard": {
+      "files": [
+        {
+          "file": "tire-standard.m4a",
+          "ref": 3.5
+        }
+      ]
+    },
+    "hard": {
+      "files": [
+        {
+          "file": "tire-hard.m4a",
+          "ref": 3.5
+        }
+      ]
+    },
+    "sponge": {
+      "files": [
+        {
+          "file": "tire-sponge.m4a",
+          "ref": 3.5
+        }
+      ]
+    },
+    "large": {
+      "files": [
+        {
+          "file": "tire-large.m4a",
+          "ref": 3.5
+        }
+      ]
+    },
+    "low": {
+      "files": [
+        {
+          "file": "tire-standard.m4a",
+          "ref": 3.5
+        }
+      ]
+    },
+    "low-hard": {
+      "files": [
+        {
+          "file": "tire-hard.m4a",
+          "ref": 3.5
+        }
+      ]
+    },
+    "large-hard": {
+      "files": [
+        {
+          "file": "tire-hard.m4a",
+          "ref": 3.5
+        }
+      ]
+    },
+    "xl": {
+      "files": [
+        {
+          "file": "tire-large.m4a",
+          "ref": 3.5
+        }
+      ]
+    }
+  },
+  "roller": {
+    "plastic": {
+      "files": [
+        {
+          "file": "roller-plastic.m4a",
+          "ref": 3.5
+        }
+      ]
+    },
+    "bearing": {
+      "files": [
+        {
+          "file": "roller-bearing.m4a",
+          "ref": 3.5
+        }
+      ]
+    },
+    "ring": {
+      "files": [
+        {
+          "file": "roller-ring.m4a",
+          "ref": 3.5
+        }
+      ]
+    },
+    "alu-ring": {
+      "files": [
+        {
+          "file": "roller-ring.m4a",
+          "ref": 3.5
+        }
+      ]
+    },
+    "2stage": {
+      "files": [
+        {
+          "file": "roller-ring.m4a",
+          "ref": 3.5
+        }
+      ]
+    },
+    "wide": {
+      "files": [
+        {
+          "file": "roller-ring.m4a",
+          "ref": 3.5
+        }
+      ]
+    },
+    "low-friction": {
+      "files": [
+        {
+          "file": "roller-bearing.m4a",
+          "ref": 3.5
+        }
+      ]
+    },
+    "plastic-19": {
+      "files": [
+        {
+          "file": "roller-plastic.m4a",
+          "ref": 3.5
+        }
+      ]
+    }
+  },
+  "oneShots": {
+    "land": [
+      "sfx-land-1.m4a",
+      "sfx-land-2.m4a"
+    ],
+    "bump": [
+      "sfx-bump-1.m4a",
+      "sfx-bump-2.m4a"
+    ],
+    "crash": [
+      "sfx-crash-1.m4a",
+      "sfx-crash-2.m4a"
+    ],
+    "lap": [
+      "sfx-lap-1.m4a",
+      "sfx-lap-2.m4a"
+    ],
+    "pitBeep": [
+      "sfx-pitBeep-1.m4a",
+      "sfx-pitBeep-2.m4a"
+    ],
+    "whoosh": [
+      "sfx-whoosh-1.m4a",
+      "sfx-whoosh-2.m4a"
+    ],
+    "buzzer": [
+      "sfx-buzzer-1.m4a",
+      "sfx-buzzer-2.m4a"
+    ]
+  },
+  "gear": {
+    "files": [
+      {
+        "file": "gear.m4a",
+        "ref": 0.7
+      }
+    ]
+  },
+  "washboard": {
+    "files": [
+      {
+        "file": "washboard.m4a",
+        "ref": 3.0
+      }
+    ]
+  },
+  "brake": {
+    "files": [
+      {
+        "file": "brake.m4a",
+        "ref": 3.0
+      }
+    ]
+  },
+  "ambience": "ambience.m4a"
+}

@@ -111,9 +111,36 @@ def normalise(a: np.ndarray, peak=0.9) -> np.ndarray:
     return a * (peak / m)
 
 
-def make_loop(a: np.ndarray, sr: int, fade_s=0.25) -> np.ndarray:
-    # drop the first 0.3 s (onset), crossfade the tail into the head
-    a = a[int(0.3 * sr) :]
+def steady_region(a: np.ndarray, sr: int, want_s=3.0) -> np.ndarray:
+    """The longest stretch where the sound is on (generated clips may end early in silence),
+    trimmed to its middle `want_s` seconds (skips onset and fade-out, where pitch drifts)."""
+    hop = int(0.05 * sr)
+    rms = np.array([np.sqrt((a[i : i + hop] ** 2).mean()) for i in range(0, len(a) - hop, hop)])
+    on = rms > max(np.median(rms) * 0.4, 1e-4)
+    best, cur, start, bs = 0, 0, 0, 0
+    for i, v in enumerate(on):
+        if v:
+            if cur == 0:
+                start = i
+            cur += 1
+            if cur > best:
+                best, bs = cur, start
+        else:
+            cur = 0
+    seg = a[bs * hop : (bs + best) * hop]
+    margin = int(0.25 * sr)
+    if len(seg) > 2 * margin + int(1.0 * sr):
+        seg = seg[margin:-margin]
+    n = int(want_s * sr)
+    if len(seg) > n:
+        mid = (len(seg) - n) // 2
+        seg = seg[mid : mid + n]
+    return seg
+
+
+def make_loop(a: np.ndarray, sr: int, fade_s=0.2) -> np.ndarray:
+    # keep the steady part, then crossfade the tail into the head for a seamless loop
+    a = steady_region(a, sr)
     f = int(fade_s * sr)
     head, body, tail = a[:f], a[f:-f], a[-f:]
     w = np.linspace(0, 1, f)
@@ -189,7 +216,12 @@ def main():
             files = [f for f in files if f["file"] != f"{name}.m4a"] + [{"file": f"{name}.m4a", "ref": round(hz / 3, 2)}]
             record(name, {"prompt": prompt, "seed": seed, "dominant_hz": hz, "kind": "loop"})
             print(f"[ok] {name} {hz:.0f} Hz")
-        manifest["motor"][fam] = {"files": sorted(files, key=lambda f: f["ref"])}
+        # the model does not follow "low/mid/high rpm" exactly: order the loops by measured pitch and give
+        # them references as a fraction of the motor's no-load speed (the engine plays each near its natural pitch)
+        hz = {f["file"]: json.loads((MAN / (Path(f["file"]).stem + ".json")).read_text(encoding="utf-8"))["dominant_hz"] for f in files}
+        ordered = sorted(files, key=lambda f: hz[f["file"]])
+        refs = [0.3, 0.55, 0.85][: len(ordered)]
+        manifest["motor"][fam] = {"files": [{"file": f["file"], "ref": r} for f, r in zip(ordered, refs)]}
 
     for name, (prompt, kind, ref) in LOOPS.items():
         seed += 1
@@ -202,7 +234,7 @@ def main():
         if kind == "pitch":
             hz = dominant_hz(a, SR_OUT, 300, 8000)
             info["dominant_hz"] = hz
-            manifest["gear"] = {"files": [{"file": f"{name}.m4a", "ref": round(hz / 8, 2)}]}
+            manifest["gear"] = {"files": [{"file": f"{name}.m4a", "ref": 0.7}]}
         elif kind == "speed":
             entry = {"files": [{"file": f"{name}.m4a", "ref": ref}]}
             if name.startswith("tire-"):

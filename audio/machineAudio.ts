@@ -14,6 +14,7 @@ import { voiceFrequencies, type SoundProfile } from "./profiles";
 export interface MachineGeometry {
   gearRatio: number;
   tireRadius: number;
+  motor?: { noLoadRpm: number };
 }
 
 export interface AudioFrame {

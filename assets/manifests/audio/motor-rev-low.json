@@ -1,0 +1,10 @@
+{
+  "name": "motor-rev-low",
+  "tool": "Stable Audio Open Small (local, stable-audio-tools)",
+  "license": "Stability AI Community License",
+  "created_at": "2026-11-30T16:06:30+09:00",
+  "prompt": "small electric DC brushed motor of a toy racing car spinning at low rpm, steady constant pitch, light airy high whine, high quality close-up studio recording, clean, no music, no voices",
+  "seed": 1010,
+  "dominant_hz": 1738.5,
+  "kind": "loop"
+}

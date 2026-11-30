@@ -195,6 +195,12 @@ docs/         ドキュメント
   - 解放は累計勉強時間（`game/circuits/unlock.ts`）。画面は `/courses`（地図・特徴・今のマシンの予想ラップと飛び出し）。走行中は変更できない
   - バランス確認: `npx tsx scripts/sim/course-probe.ts`
   - 3D: バンクの傾き、橋脚（下を別のコースが通る場所には立てない）、区間ごとの色、ジャンプ中の小さな跳ね
+- 2026-11-30 **音をサンプル方式に（レースゲームと同じ作り方）**
+  - 素材は Stable Audio Open Small をローカル GPU で生成（Stability AI Community License、ユーザーが HF で同意済み）。環境は `tools/.venv-audio`（torch 2.7.1+cu128、numpy<2、pytorch_lightning、imageio-ffmpeg）
+  - `scripts/audio/build-samples.py [--only 名前] [--force]`: 生成 → 鳴っている安定区間だけ切り出し → つなぎ目を重ねてループに（単発音は前後を切って減衰）→ AAC(.m4a) → `public/audio/` と `public/audio/samples.json`、元の wav は `assets/source/audio/`、記録は `assets/manifests/audio/`
+  - モーターは系統ごとに3本。AI は回転数の指示を守らないので、測った音の高さの順に並べ、モーターの無負荷回転に対する割合（0.3/0.55/0.85）を基準値にする
+  - `audio/sampleEngine.ts`: ループを再生速度で高さを変えて重ね、隣どうしを滑らかに切り替える。HRTF の立体音響（`audio/spatial.ts` に 3D 画面が位置を書く）、会場の響き、会場の環境音。samples.json がなければ合成音（machineAudio.ts）で鳴る
+  - 確認: 生成した音のスペクトログラムを画像にして見た（`assets/reviews/audio-spec-test.png`）。ブラウザで出力レベルを確認。**実際の聞こえ方は人の耳では未確認**
 - 2026-11-30 **画像生成パイプライン（Codex CLI 方式に決定）**
   - ChatGPT のブラウザを自動操作して出力を取り出すのは、OpenAI の利用規約（出力を自動・プログラムで取り出すことの禁止）に当たるのでやらない。ユーザーは Codex CLI 方式を選んだ
   - `scripts/imagegen/imagegen.py`（Pillow のある `tools/.venv-triposr` の python で実行）: `generate <request.json> [--revise "直したい点"] [--force]` / `approve <id> [--version N]`（`public/` に書き出す）/ `status`
