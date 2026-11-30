@@ -3,6 +3,7 @@
  * Drivetrain parts (motor, gear, tires, rollers, battery) are common and swappable.
  */
 import { MACHINE_001 } from "./catalog";
+import { MACHINE_COLORS } from "./colors";
 import { customMachine, machineMods, machineWork } from "../custom/registry";
 import { workEffect } from "../custom/machining";
 import type { MachineSpec } from "./types";
@@ -118,4 +119,14 @@ export function machineModelUrl(id: string, lod: 0 | 1 | 2 | 3): string {
 
 export function machineThumbnail(id: string): string {
   return `/models/machines/${machineModelId(id)}/thumbnail.webp`;
+}
+
+/** Transparent three-quarter render used on the home screen (scripts/blender/render_hero.py). */
+export function machineHero(id: string): string {
+  return `/models/machines/${machineModelId(id)}/hero.webp`;
+}
+
+/** Theme colour of a machine: the player's paint if set, else the colour of its body. */
+export function machineColor(id: string): string {
+  return machineMods(id).paint || MACHINE_COLORS[machineModelId(id)] || "#3b82f6";
 }
