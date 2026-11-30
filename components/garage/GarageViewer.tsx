@@ -1,6 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { applyPartVisuals } from "@/three/machines/partVisuals";
+import { useGame } from "@/stores/gameStore";
+import { fitEquipment } from "@/game/parts/compat";
+import type { Equipped } from "@/game/parts/build";
 import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
@@ -53,9 +57,11 @@ interface ModelProps {
   selected: string | null;
   onSelect: (name: string | null) => void;
   glass: boolean;
+  /** Equipped parts to show on the model (tyres, rollers, motor colour, plates, brake, dampers) */
+  equipped: Partial<Equipped> | null;
 }
 
-function MachineModel({ url, paint, paintMaterial, spin, hidden, selected, onSelect, glass }: ModelProps) {
+function MachineModel({ url, paint, paintMaterial, spin, hidden, selected, onSelect, glass, equipped }: ModelProps) {
   const gltf = useGLTF(url);
   // Clone so paint/highlight edits never leak into the shared loader cache.
   const scene = useMemo(() => {
@@ -71,8 +77,10 @@ function MachineModel({ url, paint, paintMaterial, spin, hidden, selected, onSel
         mesh.receiveShadow = true;
       }
     });
+    const ride = equipped ? applyPartVisuals(s, equipped).rideHeight : 0;
+    s.position.y += ride;
     return s;
-  }, [gltf, glass]);
+  }, [gltf, glass, equipped]);
 
   useEffect(
     () => () => {
@@ -232,6 +240,12 @@ function GarageSet({ quality, reflections, shadows }: { quality: "high" | "low";
 export default function GarageViewer() {
   const [machineIdx, setMachineIdx] = useState(0);
   const entry = MACHINE_MODELS[machineIdx];
+  const game = useGame();
+  const [showParts, setShowParts] = useState(true);
+  const equipped = useMemo(
+    () => (showParts && game.hydrated ? fitEquipment(game.profile.parts.equipped, entry.id, game.profile.parts.owned).equipped : null),
+    [showParts, game.hydrated, game.profile.parts.equipped, game.profile.parts.owned, entry.id],
+  );
   const [isMobile] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 768px)").matches);
   const g = useGraphics();
   const [lod, setLod] = useState<LodLevel>(g.garageLod);
@@ -286,6 +300,7 @@ export default function GarageViewer() {
         <ModelErrorBoundary onError={setError} resetKey={url}>
           <Suspense fallback={null}>
             <MachineModel
+            equipped={equipped}
               key={url}
               url={url}
               paint={paint}
@@ -383,6 +398,9 @@ export default function GarageViewer() {
                 改善前と比較
               </button>
             )}
+            <button onClick={() => setShowParts((v) => !v)} className={`rounded-full px-3 py-1 ${showParts ? "bg-sky-500 text-black" : "bg-white/10"}`}>
+              装着パーツを表示
+            </button>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-zinc-400">パーツ</span>

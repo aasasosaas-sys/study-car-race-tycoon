@@ -8,6 +8,7 @@ import { useGame } from "@/stores/gameStore";
 import { getCourse, machineFor } from "@/game/catalog";
 import { courseGeometry } from "@/game/circuits/geometry";
 import { useRaceAudio } from "@/audio/useRaceAudio";
+import { fitEquipment } from "@/game/parts/compat";
 import { useSoundSettings } from "@/audio/useSoundSettings";
 import { resumeAudio } from "@/audio/context";
 import { useSettings } from "@/stores/settingsStore";
@@ -55,6 +56,7 @@ export default function StudyScreen() {
   const setSoundOn = useSettings((x) => x.setSoundOn);
   const machine = useMemo(() => machineFor(profile), [profile]);
   const geometry = useMemo(() => courseGeometry(course), [course]);
+  const fitted = useMemo(() => fitEquipment(profile.parts.equipped, profile.machineId, profile.parts.owned).equipped, [profile.parts.equipped, profile.parts.owned, profile.machineId]);
   useRaceAudio({ enabled: hydrated && soundOn && !!active, getState: () => (active ? tick(Date.now()) : null), machine, equipped: profile.parts.equipped, geometry, near: follow ? 1 : 0.55 });
 
   if (!hydrated) {
@@ -69,7 +71,7 @@ export default function StudyScreen() {
   return (
     <div className="relative flex h-[100dvh] flex-col overflow-hidden bg-[#0a0c11] text-zinc-100">
       <div className="relative min-h-0 flex-1">
-        <RaceView course={course} getState={() => tick(Date.now())} modelUrl={modelUrl} follow={follow} graphics={g} onFps={g.showFps ? setFps : undefined} />
+        <RaceView course={course} getState={() => tick(Date.now())} modelUrl={modelUrl} follow={follow} graphics={g} onFps={g.showFps ? setFps : undefined} equipped={fitted} />
         <ModelProgress />
         {g.showFps && <div className="pointer-events-none absolute left-3 top-12 rounded bg-black/60 px-2 py-0.5 font-mono text-[11px]">{fps} fps</div>}
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-3">

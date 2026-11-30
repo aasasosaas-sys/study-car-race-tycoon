@@ -8,6 +8,8 @@ import { courseGeometry, type Pose, type Section } from "@/game/circuits/geometr
 import type { Course } from "@/game/circuits/course";
 import type { SimState } from "@/game/simulation/run";
 import FrameLimiter from "@/components/three/FrameLimiter";
+import { applyPartVisuals } from "@/three/machines/partVisuals";
+import type { Equipped } from "@/game/parts/build";
 
 const LANE_WIDTH = 0.115;
 const WALL_HEIGHT = 0.045;
@@ -153,7 +155,7 @@ function pitPose(geometry: ReturnType<typeof courseGeometry>) {
   return { pos, heading: p.heading };
 }
 
-function Machine({ url, getState, geometry, follow, glass }: { url: string; getState: () => SimState | null; geometry: ReturnType<typeof courseGeometry>; follow: boolean; glass: boolean }) {
+function Machine({ url, getState, geometry, follow, glass, equipped }: { url: string; getState: () => SimState | null; geometry: ReturnType<typeof courseGeometry>; follow: boolean; glass: boolean; equipped?: Partial<Equipped> }) {
   const pit = useMemo(() => pitPose(geometry), [geometry]);
   const gltf = useGLTF(url);
   const scene = useMemo(() => {
@@ -168,8 +170,9 @@ function Machine({ url, getState, geometry, follow, glass }: { url: string; getS
         (mesh.material as THREE.MeshPhysicalMaterial).transmission = 0;
       }
     });
+    if (equipped) s.position.y += applyPartVisuals(s, equipped).rideHeight;
     return s;
-  }, [gltf, glass]);
+  }, [gltf, glass, equipped]);
   const group = useRef<THREE.Group>(null);
   const spinners = useMemo(() => {
     const out: THREE.Object3D[] = [];
@@ -326,7 +329,7 @@ function FpsProbe({ onFps }: { onFps: (fps: number) => void }) {
   return null;
 }
 
-export default function RaceView({ course, getState, modelUrl, follow, graphics, onFps }: { course: Course; getState: () => SimState | null; modelUrl: string; follow: boolean; graphics: RaceGraphics; onFps?: (fps: number) => void }) {
+export default function RaceView({ course, getState, modelUrl, follow, graphics, onFps, equipped }: { course: Course; getState: () => SimState | null; modelUrl: string; follow: boolean; graphics: RaceGraphics; onFps?: (fps: number) => void; equipped?: Partial<Equipped> }) {
   const [dpr, setDpr] = useState(graphics.maxDpr);
   useEffect(() => setDpr(graphics.maxDpr), [graphics.maxDpr]);
   const track = useMemo(() => buildTrack(course), [course]);
@@ -368,7 +371,7 @@ export default function RaceView({ course, getState, modelUrl, follow, graphics,
       </mesh>
       {graphics.shadows && <ContactShadows position={[0, 0.0008, 0]} scale={12} blur={1.5} opacity={0.5} far={0.3} resolution={512} />}
       <Suspense fallback={null}>
-        <Machine url={modelUrl} getState={getState} geometry={track.geometry} follow={follow} glass={graphics.glassTransmission} />
+        <Machine url={modelUrl} getState={getState} geometry={track.geometry} follow={follow} glass={graphics.glassTransmission} equipped={equipped} />
       </Suspense>
       <PitBox geometry={track.geometry} getState={getState} />
       <OverviewCamera geometry={track.geometry} active={!follow} />
