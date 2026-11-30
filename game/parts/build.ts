@@ -81,6 +81,7 @@ export function buildMachine(base: MachineSpec, equipped: Partial<Equipped>): Ma
         extraMass += p.massKg;
         cgDelta += p.cgDelta;
         bodyStrength *= p.strength;
+        if (p.dragFactor) m.dragArea = base.dragArea * p.dragFactor;
         break;
       case "electric":
         resistanceDelta += p.resistanceDelta;

@@ -1,0 +1,12 @@
+{
+  "id": "machine-026-hero",
+  "category": "machine-concept",
+  "purpose": "新マシン Solar Arrow のコンセプト",
+  "style": "machine-concept",
+  "prompt": "Solar Arrow: original 1/32 Mini 4WD style racing toy, aerodynamic land speed racer: very long narrow needle nose, tiny canopy, tail fin, gold and white, solid disc wheels, gold rollers. Common: ORIGINAL design, no real brands; exposed chassis, wide front bumper, colored guide rollers on front and rear bumpers, abstract racing stickers; product photo, front 3/4 from slightly above, light gray studio background.",
+  "final": {
+    "path": "assets/source/concepts/machine-026/hero.png",
+    "format": "png",
+    "square": false
+  }
+}

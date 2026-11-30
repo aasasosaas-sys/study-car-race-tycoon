@@ -6,7 +6,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
-export type QualityPreset = "auto" | "high" | "medium" | "low";
+export type QualityPreset = "auto" | "ultra" | "high" | "medium" | "low";
 export type LodChoice = "auto" | 0 | 1 | 2;
 
 export interface GraphicsDetail {
@@ -14,10 +14,10 @@ export interface GraphicsDetail {
   maxDpr: number;
   shadows: boolean;
   /** Environment reflection map resolution */
-  reflections: 64 | 128 | 256;
+  reflections: 64 | 128 | 256 | 512;
   antialias: boolean;
-  /** Model detail in the race view */
-  raceLod: 0 | 1 | 2;
+  /** Model detail in the race view (3 = ultra: the dense PC model, ~460k triangles) */
+  raceLod: 0 | 1 | 2 | 3;
   /** Model detail in the garage */
   garageLod: 0 | 1 | 2;
   /** See-through canopy glass (costly extra render pass) */
@@ -29,6 +29,7 @@ export interface GraphicsDetail {
 }
 
 export const PRESETS: Record<Exclude<QualityPreset, "auto">, GraphicsDetail> = {
+  ultra: { maxDpr: 2, shadows: true, reflections: 512, antialias: true, raceLod: 3, garageLod: 0, glassTransmission: true, adaptive: false, fpsLimit: 0 },
   high: { maxDpr: 2, shadows: true, reflections: 256, antialias: true, raceLod: 1, garageLod: 0, glassTransmission: true, adaptive: false, fpsLimit: 0 },
   medium: { maxDpr: 1.5, shadows: true, reflections: 128, antialias: true, raceLod: 1, garageLod: 1, glassTransmission: false, adaptive: true, fpsLimit: 60 },
   low: { maxDpr: 1, shadows: false, reflections: 64, antialias: false, raceLod: 2, garageLod: 2, glassTransmission: false, adaptive: true, fpsLimit: 30 },
@@ -36,6 +37,7 @@ export const PRESETS: Record<Exclude<QualityPreset, "auto">, GraphicsDetail> = {
 
 export const PRESET_LABEL: Record<QualityPreset, string> = {
   auto: "自動",
+  ultra: "超高",
   high: "高",
   medium: "中",
   low: "低",

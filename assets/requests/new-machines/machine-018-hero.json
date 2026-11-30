@@ -1,0 +1,12 @@
+{
+  "id": "machine-018-hero",
+  "category": "machine-concept",
+  "purpose": "新マシン Blaze Hornet のコンセプト",
+  "style": "machine-concept",
+  "prompt": "Blaze Hornet: original 1/32 Mini 4WD style racing toy, Racing Mini 4WD buggy style: low open buggy body with exposed roll hoop, big rear wing, yellow and black hornet stripes, gold wheels, black rollers. Common: ORIGINAL design, no real brands; exposed chassis, wide front bumper, colored guide rollers on front and rear bumpers, abstract racing stickers; product photo, front 3/4 from slightly above, light gray studio background.",
+  "final": {
+    "path": "assets/source/concepts/machine-018/hero.png",
+    "format": "png",
+    "square": false
+  }
+}

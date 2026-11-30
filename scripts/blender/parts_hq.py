@@ -351,13 +351,20 @@ def build_gearbox(spec, std, M):
     L.orient(spur, "Y")
     spur.location = (ax["rear_x"], y, ax["height_z"])
     housing = L.box("housing", ((mo["x"] + ax["rear_x"]) / 2 - 0.002, y + 0.0032, 0.0135), (0.034, 0.0014, 0.020), M["satin"], bevel_w=0.0004)
-    parts = [pin, spur, housing]
+    parts = [housing]
     for (sx, sz) in ((-0.050, 0.006), (-0.050, 0.021), (-0.026, 0.006), (-0.026, 0.021)):
         sc = L.cap_screw("gs", (0, 0, 0), M["steel"], head_r=0.0012, head_h=0.0009)
         L.orient(sc, "Y")
         sc.location = (sx, y + 0.0039, sz)
         parts.append(sc)
-    return L.join(parts, "Gearbox")
+    box = L.join(parts, "Gearbox")
+    # the gears stay separate children (origin on their axle) so the game can turn them
+    for g, name in ((pin, "Gear_Pinion"), (spur, "Gear_Spur")):
+        g.name = name
+        world = g.matrix_world.copy()
+        g.parent = box
+        g.matrix_world = world
+    return box
 
 
 def build_battery(tag, y, M):

@@ -36,6 +36,22 @@ NEW_MACHINES = {
     "machine-014": {"display_name": "Terra Crawler", "rim": [0.03, 0.03, 0.035], "roller": [0.95, 0.42, 0.05], "anod": [0.95, 0.42, 0.05], "ai": {"arch_top": 0.033, "half_width": 0.039}},
     "machine-015": {"display_name": "Dune Striker", "rim": [0.9, 0.9, 0.92], "roller": [0.95, 0.4, 0.02], "anod": [0.95, 0.4, 0.02], "ai": {"arch_top": 0.031, "half_width": 0.0385}},
     "machine-016": {"display_name": "Rust Runner", "rim": [0.85, 0.86, 0.88], "roller": [0.92, 0.88, 0.75], "anod": [0.1, 0.6, 0.6], "ai": {"arch_top": 0.030}},
+    "machine-017": {"display_name": "Storm Rider", "rim": [0.85, 0.86, 0.88], "roller": [0.8, 0.05, 0.05], "anod": [0.8, 0.05, 0.05], "ai": {}},
+    "machine-018": {"display_name": "Blaze Hornet", "rim": [0.8, 0.62, 0.2], "roller": [0.03, 0.03, 0.035], "anod": [0.03, 0.03, 0.035], "ai": {}},
+    "machine-019": {"display_name": "Frost Phantom", "rim": [0.9, 0.9, 0.92], "roller": [0.5, 0.75, 0.95], "anod": [0.5, 0.75, 0.95], "ai": {}},
+    "machine-020": {"display_name": "Sand Viper", "rim": [0.03, 0.03, 0.035], "roller": [0.75, 0.6, 0.4], "anod": [0.75, 0.6, 0.4], "ai": {"arch_top": 0.032, "half_width": 0.039}},
+    "machine-021": {"display_name": "Neon Surge", "rim": [0.03, 0.03, 0.035], "roller": [0.9, 0.1, 0.7], "anod": [0.9, 0.1, 0.7], "ai": {}},
+    "machine-022": {"display_name": "Iron Titan", "rim": [0.03, 0.03, 0.035], "roller": [0.8, 0.05, 0.05], "anod": [0.8, 0.05, 0.05], "ai": {"arch_top": 0.033, "half_width": 0.039}},
+    "machine-023": {"display_name": "Azure Wing", "rim": [0.1, 0.25, 0.85], "roller": [0.9, 0.9, 0.92], "anod": [0.9, 0.9, 0.92], "ai": {}},
+    "machine-024": {"display_name": "Crimson Fury", "rim": [0.9, 0.9, 0.92], "roller": [0.95, 0.8, 0.05], "anod": [0.95, 0.8, 0.05], "ai": {}},
+    "machine-025": {"display_name": "Mud Bulldog", "rim": [0.03, 0.03, 0.035], "roller": [0.95, 0.42, 0.05], "anod": [0.95, 0.42, 0.05], "ai": {"arch_top": 0.033, "half_width": 0.039}},
+    "machine-026": {"display_name": "Solar Arrow", "rim": [0.85, 0.68, 0.2], "roller": [0.85, 0.68, 0.2], "anod": [0.85, 0.68, 0.2], "ai": {}},
+    "machine-027": {"display_name": "Ghost Ronin", "rim": [0.03, 0.03, 0.035], "roller": [0.75, 0.05, 0.05], "anod": [0.75, 0.05, 0.05], "ai": {}},
+    "machine-028": {"display_name": "Coral Breeze", "rim": [0.9, 0.9, 0.92], "roller": [0.92, 0.88, 0.75], "anod": [0.92, 0.88, 0.75], "ai": {}},
+    "machine-029": {"display_name": "Thunder Hawk", "rim": [0.6, 0.4, 0.2], "roller": [0.95, 0.45, 0.05], "anod": [0.95, 0.45, 0.05], "ai": {}},
+    "machine-030": {"display_name": "Quantum Pulse", "rim": [0.9, 0.9, 0.92], "roller": [0.1, 0.6, 0.6], "anod": [0.1, 0.6, 0.6], "ai": {}},
+    "machine-031": {"display_name": "Rally Comet", "rim": [0.9, 0.9, 0.92], "roller": [0.1, 0.3, 0.9], "anod": [0.1, 0.3, 0.9], "ai": {}},
+    "machine-032": {"display_name": "Obsidian King", "rim": [0.85, 0.68, 0.2], "roller": [0.03, 0.03, 0.035], "anod": [0.03, 0.03, 0.035], "ai": {}},
 }
 
 

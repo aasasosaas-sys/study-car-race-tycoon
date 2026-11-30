@@ -1,0 +1,12 @@
+{
+  "id": "machine-029-hero",
+  "category": "machine-concept",
+  "purpose": "新マシン Thunder Hawk のコンセプト",
+  "style": "machine-concept",
+  "prompt": "Thunder Hawk: original 1/32 Mini 4WD style racing toy, hawk shaped racer: wing-like front fenders, beak nose, feather pattern graphics, bronze and dark brown, bronze wheels, orange rollers. Common: ORIGINAL design, no real brands; exposed chassis, wide front bumper, colored guide rollers on front and rear bumpers, abstract racing stickers; product photo, front 3/4 from slightly above, light gray studio background.",
+  "final": {
+    "path": "assets/source/concepts/machine-029/hero.png",
+    "format": "png",
+    "square": false
+  }
+}

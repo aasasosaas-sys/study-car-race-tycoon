@@ -140,6 +140,13 @@ export function applyPartVisuals(scene: THREE.Object3D, equipped: Partial<Equipp
   const root = scene.getObjectByName("Machine_001") ?? scene.children[0] ?? scene;
   // clear (polycarbonate) body: the shell turns see-through so the chassis, motor and batteries show
   const body = getPart(equipped.body ?? "");
+  // body taken off: hide the shell and everything moulded on it (the wing is part of the shell)
+  if (body && body.category === "body" && body.look === "none") {
+    for (const name of ["Body", "Aero_Parts", "Rear_Wing"]) {
+      const o = scene.getObjectByName(name);
+      if (o) o.visible = false;
+    }
+  }
   if (body && body.category === "body" && body.look !== "solid") {
     root.traverse((o) => {
       const mesh = o as THREE.Mesh;
@@ -248,15 +255,31 @@ export function applyPartVisuals(scene: THREE.Object3D, equipped: Partial<Equipp
   }
   const damper = getPart(equipped.damper ?? "");
   if (damper && damper.category === "damper" && damper.id !== "damper-none") {
-    const heavy = damper.id === "damper-heavy";
-    const brass = damper.id !== "damper-heavy";
-    const r = heavy ? 0.0065 : 0.0048;
-    const h = heavy ? 0.009 : 0.006;
-    const mat = std(brass ? "#c9a227" : "#9aa0a8", 1, 0.25);
-    for (const y of [0.026, -0.026]) {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 24), mat);
-      m.position.copy(pos(-0.062, y, 0.012 + h / 2));
-      added.add(m);
+    if (damper.id.startsWith("damper-slide")) {
+      // sliding damper: a plate unit at the bumper that shifts sideways (animated in motion.ts)
+      const x = damper.id.endsWith("front") ? 0.07 : -0.072;
+      for (const [y, tag] of [[0.03, "L"], [-0.03, "R"]] as const) {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.004, 0.014), std("#2a2e36", 0.6, 0.35));
+        m.name = `SlideDamper_${tag}`;
+        m.position.copy(pos(x, y, 0.012));
+        added.add(m);
+      }
+    } else {
+      const heavy = damper.massKg >= 0.01;
+      const side = damper.id.includes("side");
+      const brass = !heavy;
+      const r = heavy ? 0.0065 : 0.0048;
+      const h = heavy ? 0.009 : damper.id.includes("slim") ? 0.003 : 0.006;
+      const mat = std(brass ? "#c9a227" : "#9aa0a8", 1, 0.25);
+      for (const [y, tag] of [[side ? 0.034 : 0.026, "L"], [side ? -0.034 : -0.026, "R"]] as const) {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 24), mat);
+        // the weight rides on a bolt: it bobs up and down (motion.ts)
+        m.name = `MassDamper_${tag}`;
+        m.position.copy(pos(side ? 0 : -0.062, y, 0.012 + h / 2));
+        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.0007, 0.0007, h + 0.006, 8), std("#c8ccd2", 1, 0.3));
+        bolt.position.copy(pos(side ? 0 : -0.062, y, 0.012 + h / 2));
+        added.add(bolt, m);
+      }
     }
   }
   root.add(added);

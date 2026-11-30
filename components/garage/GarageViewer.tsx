@@ -30,6 +30,7 @@ import {
 import { useGraphics } from "@/stores/settingsStore";
 import FrameLimiter from "@/components/three/FrameLimiter";
 import MotorSwap from "@/three/machines/MotorSwap";
+import { machineMotion } from "@/three/machines/motion";
 import LoadingScreen from "@/components/ui/LoadingScreen";
 
 const ROOT_NAME = "Machine_001";
@@ -134,20 +135,14 @@ function MachineModel({ url, paint, paintMaterial, spin, hidden, selected, onSel
     };
   }, [scene, selected]);
 
-  // rotating parts (wheel axis = glTF Z, roller axis = glTF Y)
-  const spinners = useMemo(() => {
-    const wheels: THREE.Object3D[] = [];
-    const rollers: THREE.Object3D[] = [];
-    scene.traverse((o) => {
-      if (/^(Wheel|Tire)_(FL|FR|RL|RR)$/.test(o.name)) wheels.push(o);
-      if (/^Roller_(FL|FR|RL|RR)_(lower|upper)$/.test(o.name)) rollers.push(o);
-    });
-    return { wheels, rollers };
-  }, [scene]);
+  // the spin demo turns wheels, gears and rollers (and gives the dampers a little bounce now and then)
+  const motion = useMemo(() => machineMotion(scene), [scene]);
+  const tick = useRef(0);
   useFrame((_, dt) => {
     if (!spin) return;
-    spinners.wheels.forEach((o) => o.rotateZ(-dt * 6));
-    spinners.rollers.forEach((o) => o.rotateY(dt * 4));
+    tick.current += dt;
+    const hop = tick.current % 3 < 0.25;
+    motion.step(dt, { v: 1.2, gearRatio: 4, tireRadius: 0.013, cornering: 1, airborne: hop, lift: hop ? 0.004 : 0 });
   });
 
   return (

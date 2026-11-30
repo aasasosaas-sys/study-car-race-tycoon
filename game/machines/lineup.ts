@@ -94,7 +94,9 @@ export function machineModelId(id: string): string {
 }
 
 /** Path under /public (prefix with the deployment base path via lib/assetPath when used as a URL). */
-export function machineModelUrl(id: string, lod: 0 | 1 | 2): string {
+/** lod 3 = the PC ultra model (machine-ultra.glb). */
+export function machineModelUrl(id: string, lod: 0 | 1 | 2 | 3): string {
+  if (lod === 3) return `/models/machines/${machineModelId(id)}/machine-ultra.glb`;
   return `/models/machines/${machineModelId(id)}/machine-lod${lod}.glb`;
 }
 

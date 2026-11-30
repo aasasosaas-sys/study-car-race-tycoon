@@ -51,7 +51,7 @@ export type Part =
   | (PartBase & { category: "bearing"; lossFactor: number; efficiencyBonus: number; massKg: number })
   | (PartBase & { category: "plate"; spanBonus: number; massKg: number })
   | (PartBase & { category: "battery"; battery: BatterySpec })
-  | (PartBase & { category: "body"; massKg: number; cgDelta: number; strength: number; look: "solid" | "clear" | "smoke" })
+  | (PartBase & { category: "body"; massKg: number; cgDelta: number; strength: number; look: "solid" | "clear" | "smoke" | "none"; /** multiplies the machine's drag area */ dragFactor?: number })
   /** terminals and cooling: total circuit resistance change [Ω], extra motor cooling */
   | (PartBase & { category: "electric"; resistanceDelta: number; coolingBonus: number; massKg: number });
 
@@ -97,6 +97,19 @@ export const PARTS: Part[] = [
   // ---- body shell material (same shape; the shell itself is swapped)
   { id: "body-abs", category: "body", name: "標準ボディ（ABS）", description: "丈夫な標準ボディ。", price: 0, rarity: "common", massKg: 0, cgDelta: 0, strength: 1, look: "solid" },
   { id: "body-clear", category: "body", name: "クリヤーボディ（ポリカ）", description: "薄いポリカーボネート製。軽くて中が透けて見える。軽い分ジャンプで飛ばされやすい。", price: 2400, rarity: "rare", massKg: -0.006, cgDelta: -0.0004, strength: 0.9, look: "clear" },
+  {
+    id: "body-none",
+    category: "body",
+    name: "ボディなし（シャーシむき出し）",
+    description: "ボディを外して走る。9g軽く重心も下がる。正面の面積は減るが、むき出しのモーターや電池で空気が乱れるので、空気抵抗は約15%減にとどまる。",
+    price: 0,
+    rarity: "common",
+    massKg: -0.009,
+    cgDelta: -0.002,
+    strength: 1,
+    look: "none",
+    dragFactor: 0.85,
+  },
   { id: "body-smoke", category: "body", name: "スモーククリヤーボディ", description: "うっすら黒いクリヤー。軽さはクリヤーと同じ。", price: 2600, rarity: "rare", massKg: -0.006, cgDelta: -0.0004, strength: 0.9, look: "smoke" },
   // ---- motors: single shaft
   M("motor-standard", MOTOR_STANDARD, "single", "扱いやすく省エネ。最初の1台に。", 0),

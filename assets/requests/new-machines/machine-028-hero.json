@@ -1,0 +1,12 @@
+{
+  "id": "machine-028-hero",
+  "category": "machine-concept",
+  "purpose": "新マシン Coral Breeze のコンセプト",
+  "style": "machine-concept",
+  "prompt": "Coral Breeze: original 1/32 Mini 4WD style racing toy, retro van racer: rounded 1960s minivan body lowered into a racer, two-tone coral and cream, chrome trim, surfboard on the roof, white wall tyres, cream rollers. Common: ORIGINAL design, no real brands; exposed chassis, wide front bumper, colored guide rollers on front and rear bumpers, abstract racing stickers; product photo, front 3/4 from slightly above, light gray studio background.",
+  "final": {
+    "path": "assets/source/concepts/machine-028/hero.png",
+    "format": "png",
+    "square": false
+  }
+}

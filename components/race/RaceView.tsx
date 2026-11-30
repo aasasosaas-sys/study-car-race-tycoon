@@ -11,6 +11,7 @@ import type { SimState } from "@/game/simulation/run";
 import FrameLimiter from "@/components/three/FrameLimiter";
 import Venue from "@/components/race/Venue";
 import MotorSwap from "@/three/machines/MotorSwap";
+import { machineMotion } from "@/three/machines/motion";
 import PropModel from "@/three/props/PropModel";
 import AssetBoundary from "@/components/three/AssetBoundary";
 import type { ChargerSpec } from "@/game/pit/chargers";
@@ -287,7 +288,7 @@ function pitPose(geometry: ReturnType<typeof courseGeometry>, along = 0) {
 /** parking spot of each machine when two take turns (relay station) */
 const SLOT_ALONG = 0.1;
 
-function Machine({ url, getState, geometry, camMode, glass, equipped, paint, work, index = 0, twin = false }: { url: string; getState: () => SimState | null; geometry: ReturnType<typeof courseGeometry>; camMode: CameraMode; glass: boolean; equipped?: Partial<Equipped>; paint?: string; work?: MachineWork; index?: 0 | 1; twin?: boolean }) {
+function Machine({ url, getState, geometry, camMode, glass, equipped, paint, work, index = 0, twin = false, drive }: { url: string; getState: () => SimState | null; geometry: ReturnType<typeof courseGeometry>; camMode: CameraMode; glass: boolean; equipped?: Partial<Equipped>; paint?: string; work?: MachineWork; index?: 0 | 1; twin?: boolean; drive?: { gearRatio: number; tireRadius: number } }) {
   const pit = useMemo(() => pitPose(geometry, twin ? (index === 0 ? -SLOT_ALONG : SLOT_ALONG) : 0), [geometry, twin, index]);
   const gltf = useGLTF(url);
   const scene = useMemo(() => {
@@ -316,13 +317,8 @@ function Machine({ url, getState, geometry, camMode, glass, equipped, paint, wor
     };
   }, [scene, work]);
   const group = useRef<THREE.Group>(null);
-  const spinners = useMemo(() => {
-    const out: THREE.Object3D[] = [];
-    scene.traverse((o) => {
-      if (/^(Wheel|Tire)_(FL|FR|RL|RR)$/.test(o.name)) out.push(o);
-    });
-    return out;
-  }, [scene]);
+  // wheels, gears, rollers and dampers move with the simulation
+  const motion = useMemo(() => machineMotion(scene), [scene]);
   const { camera } = useThree();
   const tmp = useMemo(() => ({ pos: new THREE.Vector3(), fwd: new THREE.Vector3(), cam: new THREE.Vector3(), look: new THREE.Vector3() }), []);
 
@@ -376,7 +372,7 @@ function Machine({ url, getState, geometry, camMode, glass, equipped, paint, wor
     spatial.up = [camera.up.x, camera.up.y, camera.up.z];
     spatial.fresh = true;
     const v = st?.v ?? 0;
-    spinners.forEach((o) => o.rotateZ((-v / 0.013) * dt));
+    motion.step(dt, { v, gearRatio: drive?.gearRatio ?? 4, tireRadius: drive?.tireRadius ?? 0.013, cornering: st?.mode === "run" ? turn : 0, airborne: !!st?.airborne, lift: st?.mode === "run" ? st.lift : 0 });
     machining.current?.update();
     // on-board view: the camera sits at the nose, so the machine itself is hidden
     g.visible = !(camMode === "onboard" && k < 0.5 && st?.mode !== "course-out");
@@ -580,12 +576,13 @@ export type CameraMode = "chase" | "onboard" | "overview";
 
 export interface RelayMachineView {
   modelUrl: string;
+  drive?: { gearRatio: number; tireRadius: number };
   equipped?: Partial<Equipped>;
   paint?: string;
   work?: MachineWork;
 }
 
-export default function RaceView({ course, getState, modelUrl, camMode, graphics, onFps, equipped, paint, work, charger, relay }: { course: Course; getState: () => SimState | null; modelUrl: string; camMode: CameraMode; graphics: RaceGraphics; onFps?: (fps: number) => void; equipped?: Partial<Equipped>; paint?: string; work?: MachineWork; charger: ChargerSpec; relay?: RelayMachineView | null }) {
+export default function RaceView({ course, getState, modelUrl, camMode, graphics, onFps, equipped, paint, work, charger, relay, drive }: { course: Course; getState: () => SimState | null; modelUrl: string; camMode: CameraMode; graphics: RaceGraphics; onFps?: (fps: number) => void; equipped?: Partial<Equipped>; paint?: string; work?: MachineWork; charger: ChargerSpec; relay?: RelayMachineView | null; drive?: { gearRatio: number; tireRadius: number } }) {
   const [dpr, setDpr] = useState(graphics.maxDpr);
   useEffect(() => setDpr(graphics.maxDpr), [graphics.maxDpr]);
   const track = useMemo(() => buildTrack(course), [course]);
@@ -643,10 +640,10 @@ export default function RaceView({ course, getState, modelUrl, camMode, graphics
       </mesh>
       {graphics.shadows && <ContactShadows position={[0, 0.0008, 0]} scale={12} blur={1.5} opacity={0.5} far={0.3} resolution={512} />}
       <Suspense fallback={null}>
-        <Machine url={modelUrl} getState={getState} geometry={track.geometry} camMode={camMode} glass={graphics.glassTransmission} equipped={equipped} paint={paint} work={work} index={0} twin={!!relay} />
+        <Machine url={modelUrl} getState={getState} geometry={track.geometry} camMode={camMode} glass={graphics.glassTransmission} equipped={equipped} paint={paint} work={work} index={0} twin={!!relay} drive={drive} />
       </Suspense>
       <Suspense fallback={null}>
-        {relay && <Machine url={relay.modelUrl} getState={getState} geometry={track.geometry} camMode={camMode} glass={graphics.glassTransmission} equipped={relay.equipped} paint={relay.paint} work={relay.work} index={1} twin />}
+        {relay && <Machine url={relay.modelUrl} getState={getState} geometry={track.geometry} camMode={camMode} glass={graphics.glassTransmission} equipped={relay.equipped} paint={relay.paint} work={relay.work} index={1} twin drive={relay.drive} />}
       </Suspense>
       <AssetBoundary>
         <Suspense fallback={null}>

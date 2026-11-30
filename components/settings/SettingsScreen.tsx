@@ -11,12 +11,13 @@ import { PRESET_LABEL, PRESETS, autoPreset, isLikelyMobile, useGraphics, useSett
 
 const PRESET_NOTE: Record<QualityPreset, string> = {
   auto: "端末に合わせて自動で選びます。重くなったら自動で下げます",
+  ultra: "高性能なPC向け。レース中も超高画質モデル（約46万ポリゴン・4Kテクスチャ）で走らせる。読み込みに時間がかかる",
   high: "PC向け。高品質モデル・影・反射・透けるキャノピー",
   medium: "スマホ・タブレット向けのバランス",
   low: "古い端末・電池節約向け。軽量モデル、影なし",
 };
 
-const LOD_LABEL = ["高品質", "標準", "軽量"] as const;
+const LOD_LABEL = ["高品質", "標準", "軽量", "超高画質"] as const;
 
 function gpuName(): string {
   try {
@@ -53,7 +54,7 @@ export default function SettingsScreen() {
 
         <section className="rounded-2xl bg-white/5 p-3">
           <div className="mb-2 text-xs text-zinc-400">プリセット{custom && "（カスタム調整中）"}</div>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-5 gap-2">
             {(Object.keys(PRESET_LABEL) as QualityPreset[]).map((p) => (
               <button
                 key={p}
@@ -78,7 +79,7 @@ export default function SettingsScreen() {
             <Segmented value={g.fpsLimit} options={[[30, "30"], [60, "60"], [120, "120"], [0, "無制限"]]} onChange={(v) => set("fpsLimit", v)} />
           </Row>
           <Row label="レースのモデル" note="走行画面のマシンの細かさ">
-            <Segmented value={g.raceLod} options={[[0, LOD_LABEL[0]], [1, LOD_LABEL[1]], [2, LOD_LABEL[2]]]} onChange={(v) => set("raceLod", v)} />
+            <Segmented value={g.raceLod} options={[[3, LOD_LABEL[3]], [0, LOD_LABEL[0]], [1, LOD_LABEL[1]], [2, LOD_LABEL[2]]]} onChange={(v) => set("raceLod", v)} />
           </Row>
           <Row label="ガレージのモデル" note="3D ビューアの初期表示">
             <Segmented value={g.garageLod} options={[[0, LOD_LABEL[0]], [1, LOD_LABEL[1]], [2, LOD_LABEL[2]]]} onChange={(v) => set("garageLod", v)} />
