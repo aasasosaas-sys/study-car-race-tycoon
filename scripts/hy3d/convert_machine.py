@@ -79,11 +79,32 @@ def convert(mid, skip_shape=False):
     run([BLENDER, "--background", "--factory-startup", "--python", os.path.join(ROOT, "scripts", "blender", "build_machine_hq.py"), "--", os.path.relpath(ai_path, ROOT).replace("\\", "/"), "--render"])
 
 
+def ultra(mid):
+    """PC ultra model: finer shape (octree 512), dense body, 4K livery → machine-ultra.glb (run after the normal build)."""
+    concept = os.path.join(ROOT, "assets", "source", "concepts", mid)
+    front = next(p for p in (os.path.join(concept, "body-shell-diffuse.png"), os.path.join(concept, "body-shell.png")) if os.path.exists(p) or p.endswith("body-shell.png"))
+    out = os.path.join(ROOT, "assets", "source", "raw-3d", mid, "hy3d-ultra")
+    glb = os.path.join(out, "body.glb")
+    if not os.path.exists(glb):
+        run([PY_HY, os.path.join(ROOT, "scripts", "hy3d", "shape.py"), front, glb, "--octree", "512"])
+    images = [front] + [p for p in [os.path.join(concept, "body-shell-rear.png")] if os.path.exists(p)]
+    run([PY_HY, os.path.join(ROOT, "scripts", "hy3d", "project_colors.py"), glb, os.path.join(out, "body_painted.ply"), *images])
+    specs = os.path.join(ROOT, "assets", "source", "blender", "specs")
+    spec = json.load(open(os.path.join(specs, f"{mid}-ai.json"), encoding="utf-8-sig"))
+    spec["ai_body"]["mesh"] = f"assets/source/raw-3d/{mid}/hy3d-ultra/body_painted.ply"
+    up = os.path.join(specs, f"{mid}-ultra.json")
+    json.dump(spec, open(up, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+    run([BLENDER, "--background", "--factory-startup", "--python", os.path.join(ROOT, "scripts", "blender", "build_machine_hq.py"), "--", os.path.relpath(up, ROOT).replace("\\", "/"), "--ultra"])
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     for mid in args:
         print(f"===== {mid}", flush=True)
-        convert(mid, skip_shape="--skip-shape" in sys.argv)
+        if "--ultra" in sys.argv:
+            ultra(mid)
+        else:
+            convert(mid, skip_shape="--skip-shape" in sys.argv)
 
 
 if __name__ == "__main__":

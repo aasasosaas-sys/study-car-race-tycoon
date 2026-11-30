@@ -12,18 +12,18 @@
   "lods": {
     "lod0": {
       "file": "machine-lod0.glb",
-      "triangles": 121844,
-      "bytes": 4180324
+      "triangles": 121840,
+      "bytes": 4214828
     },
     "lod1": {
       "file": "machine-lod1.glb",
       "triangles": 27442,
-      "bytes": 1062996
+      "bytes": 1076388
     },
     "lod2": {
       "file": "machine-lod2.glb",
-      "triangles": 7547,
-      "bytes": 430252
+      "triangles": 7548,
+      "bytes": 435356
     }
   },
   "parts": [
@@ -491,5 +491,5 @@
   },
   "license": "Body shell generated with Tencent Hunyuan3D-2mini (Tencent Hunyuan 3D 2.0 Community License; outputs are not model derivatives), painted from an OpenAI-generated concept image; chassis and parts procedural.",
   "validation": "OK",
-  "build_seconds": 30.2
+  "build_seconds": 35.0
 }

@@ -162,6 +162,11 @@ def main():
         p, fit = fit_camera(v, img)
         cams.append({"image": os.path.relpath(path).replace("\\", "/"), "azimuth_deg": float(np.degrees(p[0])), "elevation_deg": float(np.degrees(p[1])), "roll_deg": float(np.degrees(p[2])), "dist": float(p[3]), "focal_w": float(p[4]), "cx": float(p[5]), "cy": float(p[6]), "silhouette_iou": float(fit)})
         print(f"{path}: IoU {fit:.3f} az/el {np.degrees(p[0]):.1f}/{np.degrees(p[1]):.1f}", flush=True)
+        if sources and fit < 0.75:
+            # an extra view whose body differs too much from the mesh would paint colours in the wrong places
+            print(f"  skipped (silhouette match below 0.75)", flush=True)
+            cams[-1]["skipped"] = True
+            continue
         u, w_, s, c = view_scores(v, normals, p, img)
         sources.append((os.path.abspath(clean), u, w_, s, c))
         # mirrored: the mirror image of each vertex, as seen by this camera (usable where that point is visible)
