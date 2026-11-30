@@ -9,6 +9,8 @@ import type { Course } from "@/game/circuits/course";
 import type { SimState } from "@/game/simulation/run";
 import FrameLimiter from "@/components/three/FrameLimiter";
 import { applyPartVisuals } from "@/three/machines/partVisuals";
+import { applyMachining, type MachiningVisual } from "@/three/machines/machiningVisuals";
+import type { MachineWork } from "@/game/custom/machining";
 import { spatial } from "@/audio/spatial";
 import type { Equipped } from "@/game/parts/build";
 
@@ -156,7 +158,7 @@ function pitPose(geometry: ReturnType<typeof courseGeometry>) {
   return { pos, heading: p.heading };
 }
 
-function Machine({ url, getState, geometry, camMode, glass, equipped, paint }: { url: string; getState: () => SimState | null; geometry: ReturnType<typeof courseGeometry>; camMode: CameraMode; glass: boolean; equipped?: Partial<Equipped>; paint?: string }) {
+function Machine({ url, getState, geometry, camMode, glass, equipped, paint, work }: { url: string; getState: () => SimState | null; geometry: ReturnType<typeof courseGeometry>; camMode: CameraMode; glass: boolean; equipped?: Partial<Equipped>; paint?: string; work?: MachineWork }) {
   const pit = useMemo(() => pitPose(geometry), [geometry]);
   const gltf = useGLTF(url);
   const scene = useMemo(() => {
@@ -174,6 +176,16 @@ function Machine({ url, getState, geometry, camMode, glass, equipped, paint }: {
     if (equipped) s.position.y += applyPartVisuals(s, equipped, paint).rideHeight;
     return s;
   }, [gltf, glass, equipped, paint]);
+  // drilled holes / sanding / paint from the machining bench
+  const machining = useRef<MachiningVisual | null>(null);
+  useEffect(() => {
+    const root = scene.getObjectByName("Machine_001") ?? scene.children[0] ?? scene;
+    machining.current = work?.ops.length ? applyMachining(root, work) : null;
+    return () => {
+      machining.current?.dispose();
+      machining.current = null;
+    };
+  }, [scene, work]);
   const group = useRef<THREE.Group>(null);
   const spinners = useMemo(() => {
     const out: THREE.Object3D[] = [];
@@ -228,6 +240,7 @@ function Machine({ url, getState, geometry, camMode, glass, equipped, paint }: {
     spatial.fresh = true;
     const v = st?.v ?? 0;
     spinners.forEach((o) => o.rotateZ((-v / 0.013) * dt));
+    machining.current?.update();
     // on-board view: the camera sits at the nose, so the machine itself is hidden
     g.visible = !(camMode === "onboard" && k < 0.5 && st?.mode !== "course-out");
     if (camMode === "onboard" && k < 0.5 && st?.mode !== "course-out") {
@@ -346,7 +359,7 @@ function FpsProbe({ onFps }: { onFps: (fps: number) => void }) {
 
 export type CameraMode = "chase" | "onboard" | "overview";
 
-export default function RaceView({ course, getState, modelUrl, camMode, graphics, onFps, equipped, paint }: { course: Course; getState: () => SimState | null; modelUrl: string; camMode: CameraMode; graphics: RaceGraphics; onFps?: (fps: number) => void; equipped?: Partial<Equipped>; paint?: string }) {
+export default function RaceView({ course, getState, modelUrl, camMode, graphics, onFps, equipped, paint, work }: { course: Course; getState: () => SimState | null; modelUrl: string; camMode: CameraMode; graphics: RaceGraphics; onFps?: (fps: number) => void; equipped?: Partial<Equipped>; paint?: string; work?: MachineWork }) {
   const [dpr, setDpr] = useState(graphics.maxDpr);
   useEffect(() => setDpr(graphics.maxDpr), [graphics.maxDpr]);
   const track = useMemo(() => buildTrack(course), [course]);
@@ -388,7 +401,7 @@ export default function RaceView({ course, getState, modelUrl, camMode, graphics
       </mesh>
       {graphics.shadows && <ContactShadows position={[0, 0.0008, 0]} scale={12} blur={1.5} opacity={0.5} far={0.3} resolution={512} />}
       <Suspense fallback={null}>
-        <Machine url={modelUrl} getState={getState} geometry={track.geometry} camMode={camMode} glass={graphics.glassTransmission} equipped={equipped} paint={paint} />
+        <Machine url={modelUrl} getState={getState} geometry={track.geometry} camMode={camMode} glass={graphics.glassTransmission} equipped={equipped} paint={paint} work={work} />
       </Suspense>
       <PitBox geometry={track.geometry} getState={getState} />
       <OverviewCamera geometry={track.geometry} active={camMode === "overview"} />

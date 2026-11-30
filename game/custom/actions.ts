@@ -5,6 +5,7 @@ import { LINEUP } from "../machines/lineup";
 import type { Profile } from "../player/profile";
 import { fitEquipment } from "../parts/compat";
 import { setCustomContent } from "./registry";
+import { addOp, type WorkOp } from "./machining";
 import { assembleCourse, judgeCourse } from "./judge";
 import { CUSTOM_MACHINE_PRICE, MOD_LIMITS, MOD_PRICE, NO_MODS, type CustomCourse, type JudgeResult, type MachineMods } from "./types";
 
@@ -88,6 +89,33 @@ export function createCustomMachine(p: Profile, args: { name: string; baseModel:
     machineMods: args.paint ? { ...p.machineMods, [id]: { ...NO_MODS, paint: args.paint } } : p.machineMods,
   };
   return withRegistry(next);
+}
+
+/** Hands-on body work: add one operation (drill / sand / paint). Machines cannot be worked on while racing (checked by the store). */
+export function workOnMachine(p: Profile, machineId: string, op: WorkOp): CustomResult {
+  if (!p.machinesOwned.includes(machineId)) return { ok: false, error: "持っていないマシンです" };
+  const r = addOp(p.machineWork[machineId], op);
+  if (!r.ok) return r;
+  return withRegistry({ ...p, machineWork: { ...p.machineWork, [machineId]: r.work } });
+}
+
+/** Several operations at once (one stroke of the sander / spray / pen). */
+export function workBatch(p: Profile, machineId: string, ops: WorkOp[]): CustomResult {
+  let cur = p;
+  for (const op of ops) {
+    const r = workOnMachine(cur, machineId, op);
+    if (!r.ok) return cur === p ? r : { ok: true, profile: cur };
+    cur = r.profile;
+  }
+  return { ok: true, profile: cur };
+}
+
+/** Undo the last `count` operations (a fresh body shell for `count = Infinity`). */
+export function undoWork(p: Profile, machineId: string, count = 1): CustomResult {
+  const ops = p.machineWork[machineId]?.ops ?? [];
+  if (!ops.length) return { ok: false, error: "元に戻す加工がありません" };
+  const left = ops.slice(0, Math.max(0, ops.length - count));
+  return withRegistry({ ...p, machineWork: { ...p.machineWork, [machineId]: { ops: left } } });
 }
 
 /** Keep the lookup index in sync and the equipment valid (e.g. after creating a double-shaft car). */

@@ -62,6 +62,8 @@ export interface MachineSpec {
   damper?: number;
   /** Scrape multiplier from a lowered body (1 = stock; higher scrapes more on banks and steep climbs) */
   rideLow?: number;
+  /** Body shell strength after machining (1 = intact); a weak shell cracks on hard landings */
+  bodyStrength?: number;
 }
 
 export interface BatteryState {

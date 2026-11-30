@@ -5,19 +5,14 @@ import { useMemo, useState } from "react";
 import LoadingScreen from "@/components/ui/LoadingScreen";
 import { useGame } from "@/stores/gameStore";
 import { CHASSIS_LABEL, LINEUP, lineupEntry, machineDisplayName, machineSpecFor, machineThumbnail, type Chassis } from "@/game/machines/lineup";
-import { CUSTOM_MACHINE_PRICE, MOD_LABEL, MOD_LIMITS, MOD_PRICE, NO_MODS } from "@/game/custom/types";
+import { CUSTOM_MACHINE_PRICE, NO_MODS } from "@/game/custom/types";
 import { totalMass } from "@/game/machines/types";
 import { asset } from "@/lib/assetPath";
 
 const SWATCHES = ["#1f4fd8", "#d81f2a", "#f2c200", "#1fa84f", "#ff7a00", "#7a2bd1", "#e9ecef", "#202226", "#00b3c7", "#ff4fa3"];
-const MOD_EFFECT = {
-  lighten: "−3g／段：加速と最高速が伸びる。軽いほどジャンプで飛ばされやすい",
-  lowdown: "重心−0.6mm／段：コーナーが速くなる。バンクや急坂の入口で擦れやすくなる",
-  aero: "空気抵抗−0.0002／段：最高速が伸びる。カウルの分 +2g",
-} as const;
 
 export default function Workshop() {
-  const { hydrated, profile, active, buyMod, setLook, createMachine, selectMachine } = useGame();
+  const { hydrated, profile, active, setLook, createMachine, selectMachine } = useGame();
   const [target, setTarget] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [newCar, setNewCar] = useState({ name: "マイマシン", baseModel: "machine-001", chassis: "single" as Chassis, maxTireMm: 28 as 26 | 28 | 31, paint: "#1f4fd8" });
@@ -124,27 +119,12 @@ export default function Workshop() {
         </section>
 
         <section className="rounded-2xl bg-white/5 p-3">
-          <div className="mb-2 text-sm font-semibold">ボディ改造</div>
-          {(Object.keys(MOD_LIMITS) as (keyof typeof MOD_LIMITS)[]).map((k) => (
-            <div key={k} className="mb-3">
-              <div className="flex items-center justify-between text-sm">
-                <span>{MOD_LABEL[k]}</span>
-                <span className="flex items-center gap-1">
-                  <button disabled={mods[k] <= 0} onClick={() => say(buyMod(id, k, mods[k] - 1), `${MOD_LABEL[k]} を1段戻しました`)} className="h-7 w-7 rounded bg-white/10 disabled:opacity-30">
-                    −
-                  </button>
-                  <span className="w-12 text-center font-mono">
-                    {mods[k]}/{MOD_LIMITS[k]}
-                  </span>
-                  <button disabled={mods[k] >= MOD_LIMITS[k]} onClick={() => say(buyMod(id, k, mods[k] + 1), `${MOD_LABEL[k]} を1段上げました（−${MOD_PRICE[k]}コイン）`)} className="h-7 rounded bg-amber-400 px-2 text-xs font-semibold text-black disabled:opacity-30">
-                    ＋ 🪙{MOD_PRICE[k]}
-                  </button>
-                </span>
-              </div>
-              <div className="text-[11px] text-zinc-400">{MOD_EFFECT[k]}</div>
-            </div>
-          ))}
-          <div className="text-[11px] text-zinc-500">段を下げるのは無料（元に戻すだけ）。走行中のマシンは改造できません。</div>
+          <div className="mb-1 text-sm font-semibold">ボディ加工</div>
+          <div className="mb-2 text-xs text-zinc-400">ドリルで穴を開ける・やすりで削る・スプレーやペンで描く。削った分だけ軽く・重心が低くなるが、削りすぎると強度が落ちる。</div>
+          <div className="mb-2 text-xs text-zinc-400">加工 {profile.machineWork[id]?.ops.length ?? 0} 回</div>
+          <Link href={`/machining?id=${encodeURIComponent(id)}`} className="block rounded-xl bg-sky-500 py-2.5 text-center font-semibold text-black">
+            🛠 加工台へ
+          </Link>
         </section>
 
         <section className="rounded-2xl border border-sky-500/30 bg-[#0f1726] p-3">

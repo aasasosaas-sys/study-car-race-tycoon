@@ -8,9 +8,10 @@ import { stepBattery } from "../physics/powertrain";
 import { FREE_PARTS, STARTER_PARTS } from "../parts/catalog";
 import { fitEquipment } from "../parts/compat";
 import type { CustomCourse, CustomMachine, MachineMods } from "../custom/types";
+import type { MachineWork } from "../custom/machining";
 import type { Equipped } from "../parts/build";
 
-export const PROFILE_VERSION = 5;
+export const PROFILE_VERSION = 6;
 
 export interface SessionRecord {
   id: string;
@@ -60,6 +61,8 @@ export interface Profile {
   customCourses: CustomCourse[];
   customMachines: CustomMachine[];
   machineMods: Record<string, MachineMods>;
+  /** v6: hands-on body work (drill / sand / paint operations) per machine */
+  machineWork: Record<string, MachineWork>;
 }
 
 export function newProfile(): Profile {
@@ -83,6 +86,7 @@ export function newProfile(): Profile {
     customCourses: [],
     customMachines: [],
     machineMods: {},
+    machineWork: {},
   };
 }
 
@@ -93,9 +97,20 @@ export function migrateProfile(p: Partial<Profile>): Profile {
   const machineId = p.machineId ?? base.machineId;
   // v4: new part categories get their starter parts; anything not fitting the chassis is swapped
   const { equipped } = fitEquipment({ ...base.parts.equipped, ...(p.parts?.equipped ?? {}) }, machineId, owned);
+  // v6: the numeric body mods (lighten / lowdown / aero) became hands-on machining → refund them
+  let refund = 0;
+  const machineMods: Record<string, MachineMods> = {};
+  for (const [id, m] of Object.entries(p.machineMods ?? {})) {
+    refund += (m.lighten ?? 0) * 800 + (m.lowdown ?? 0) * 1000 + (m.aero ?? 0) * 1200;
+    machineMods[id] = { ...m, lighten: 0, lowdown: 0, aero: 0 };
+  }
+  const wallet = p.wallet ? { ...p.wallet, coins: p.wallet.coins + refund } : base.wallet;
   return {
     ...base,
     ...p,
+    wallet,
+    machineMods,
+    machineWork: p.machineWork ?? {},
     parts: { owned, equipped },
     rngCounter: p.rngCounter ?? base.rngCounter,
     machinesOwned: Array.from(new Set([...(p.machinesOwned ?? []), "machine-001", p.machineId ?? "machine-001"])),

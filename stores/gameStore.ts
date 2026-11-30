@@ -13,7 +13,8 @@ import type { BoxId } from "@/game/economy/boxes";
 import { migrateProfile, newProfile, type Profile, type SessionRecord } from "@/game/player/profile";
 import { confirmSession } from "@/game/session/confirm";
 import { selectCourse } from "@/game/circuits/unlock";
-import { buyMod, createCustomMachine, deleteCustomCourse, saveCustomCourse, setLook } from "@/game/custom/actions";
+import { buyMod, createCustomMachine, deleteCustomCourse, saveCustomCourse, setLook, undoWork, workBatch, workOnMachine } from "@/game/custom/actions";
+import type { WorkOp } from "@/game/custom/machining";
 import { setCustomContent } from "@/game/custom/registry";
 import type { Segment } from "@/game/circuits/course";
 import type { Chassis } from "@/game/machines/lineup";
@@ -57,6 +58,9 @@ interface GameState {
   buyMod: (machineId: string, mod: keyof typeof MOD_LIMITS, level: number) => string | null;
   setLook: (machineId: string, look: { paint?: string | null; nickname?: string }) => string | null;
   createMachine: (args: { name: string; baseModel: string; chassis: Chassis; maxTireMm: 26 | 28 | 31; paint?: string }) => string | null;
+  work: (machineId: string, op: WorkOp) => string | null;
+  undoWork: (machineId: string, count?: number) => string | null;
+  workBatch: (machineId: string, ops: WorkOp[]) => string | null;
 }
 
 function newId(): string {
@@ -125,6 +129,9 @@ export const useGame = create<GameState>()(
       buyMod: (machineId, mod, level) => (getState().active && getState().profile.machineId === machineId ? "走行中のマシンは改造できません" : applyShop(buyMod(getState().profile, machineId, mod, level))),
       setLook: (machineId, look) => applyShop(setLook(getState().profile, machineId, look)),
       createMachine: (args) => applyShop(createCustomMachine(getState().profile, { ...args, now: Date.now() })),
+      work: (machineId, op) => (getState().active && getState().profile.machineId === machineId ? "走行中のマシンは加工できません" : applyShop(workOnMachine(getState().profile, machineId, op))),
+      workBatch: (machineId, ops) => (getState().active && getState().profile.machineId === machineId ? "走行中のマシンは加工できません" : applyShop(workBatch(getState().profile, machineId, ops))),
+      undoWork: (machineId, count) => (getState().active && getState().profile.machineId === machineId ? "走行中のマシンは加工できません" : applyShop(undoWork(getState().profile, machineId, count))),
       selectCourse: (id) => {
         if (getState().active) return "走行中はコースを変更できません";
         const r = selectCourse(getState().profile, id);
@@ -142,7 +149,7 @@ export const useGame = create<GameState>()(
     },
     {
       name: "study-race-tycoon",
-      version: 5,
+      version: 6,
       migrate: (persisted) => {
         const s = (persisted ?? {}) as { profile?: Partial<Profile> };
         return { ...s, profile: migrateProfile(s.profile ?? {}) } as never;

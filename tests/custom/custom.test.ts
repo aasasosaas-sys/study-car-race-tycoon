@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { buyMod, createCustomMachine, deleteCustomCourse, previewCourse, saveCustomCourse, setLook } from "../../game/custom/actions";
+import { createCustomMachine, deleteCustomCourse, previewCourse, saveCustomCourse, setLook } from "../../game/custom/actions";
 import { setCustomContent } from "../../game/custom/registry";
 import { newProfile, type Profile } from "../../game/player/profile";
 import { getCourse, machineFor } from "../../game/catalog";
@@ -47,21 +47,6 @@ describe("custom courses", () => {
 });
 
 describe("custom machines and body mods", () => {
-  it("mods trade one thing for another and cost coins per level", () => {
-    let p = rich(newProfile());
-    const before = machineSpecFor("machine-001");
-    p = ok(buyMod(p, "machine-001", "lighten", 2)).profile;
-    p = ok(buyMod(p, "machine-001", "lowdown", 3)).profile;
-    setCustomContent(p);
-    const after = machineSpecFor("machine-001");
-    expect(after.baseMassKg).toBeLessThan(before.baseMassKg);
-    expect(after.cgHeight).toBeLessThan(before.cgHeight);
-    expect(after.rideLow).toBeGreaterThan(1);
-    expect(p.wallet.coins).toBe(100_000 - 2 * 800 - 3 * 1000);
-    const broke = { ...newProfile(), wallet: { coins: 1000, researchTenths: 0, medals: 0 } };
-    expect(buyMod(broke, "machine-001", "aero", 2).ok).toBe(false); // 2 × 1200 > 1000
-  });
-
   it("paint and nickname are free and validated", () => {
     const p = newProfile();
     expect(setLook(p, "machine-001", { paint: "red" }).ok).toBe(false);

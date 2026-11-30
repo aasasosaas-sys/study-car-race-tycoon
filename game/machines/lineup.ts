@@ -3,7 +3,8 @@
  * Drivetrain parts (motor, gear, tires, rollers, battery) are common and swappable.
  */
 import { MACHINE_001 } from "./catalog";
-import { customMachine, machineMods } from "../custom/registry";
+import { customMachine, machineMods, machineWork } from "../custom/registry";
+import { workEffect } from "../custom/machining";
 import type { MachineSpec } from "./types";
 
 export interface LineupEntry {
@@ -68,16 +69,18 @@ export function machineSpecFor(id: string): MachineSpec {
   const mods = machineMods(id);
   // the double-shaft layout drives both axles directly: fewer drivetrain losses
   const eff = e.chassis === "double" ? MACHINE_001.drivetrainEfficiency + 0.05 : MACHINE_001.drivetrainEfficiency;
+  void mods;
+  // hands-on body work: drilled / sanded shell is lighter, lower CG, but weaker
+  const fx = workEffect(machineWork(id), e.baseMassKg + MACHINE_001.motor.massKg + MACHINE_001.battery.massKg, e.cgHeight);
   return {
     ...MACHINE_001,
     id: e.id,
     name: e.name,
-    // body mods: lighter (but easier to throw off), lower (but scrapes more), aero (less drag, a little heavier)
-    baseMassKg: Math.max(0.035, e.baseMassKg - 0.003 * mods.lighten + 0.002 * mods.aero),
-    cgHeight: e.cgHeight - 0.0006 * mods.lowdown,
-    dragArea: Math.max(0.0008, e.dragArea - 0.0002 * mods.aero),
+    baseMassKg: Math.max(0.035, e.baseMassKg - fx.massRemovedKg),
+    cgHeight: e.cgHeight + fx.cgDelta,
+    dragArea: e.dragArea,
     drivetrainEfficiency: eff,
-    rideLow: 1 + 0.4 * mods.lowdown,
+    bodyStrength: fx.strength,
   };
 }
 

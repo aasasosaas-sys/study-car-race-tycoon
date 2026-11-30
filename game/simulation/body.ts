@@ -98,6 +98,7 @@ export interface BodyParams {
   bearingLoss: number;
   rollerFriction: number;
   mu: number;
+  landSpeed: number;
 }
 
 export function bodyParams(m: MachineSpec): BodyParams {
@@ -124,6 +125,8 @@ export function bodyParams(m: MachineSpec): BodyParams {
     bearingLoss: m.bearingLoss,
     rollerFriction: m.rollerFriction,
     mu: BODY.tyreMu,
+    // a weakened (heavily drilled / sanded) shell cracks on softer landings
+    landSpeed: BODY.landSpeed * (0.55 + 0.45 * (m.bodyStrength ?? 1)),
   };
 }
 
@@ -284,7 +287,7 @@ function microStep(p: TrackProfile, bp: BodyParams, b: BodyState, h: number, env
   // ---- course-out checks
   const rel = b.th - groundSlope;
   if (Math.abs(rel) > BODY.flipAngle) return "flip";
-  if (landingImpact > 0 && (Math.abs(rel) > BODY.landAngle || landingImpact > BODY.landSpeed)) return "landing";
+  if (landingImpact > 0 && (Math.abs(rel) > BODY.landAngle || landingImpact > bp.landSpeed)) return "landing";
   if (!anyRoad && b.lift > 0.025) {
     // fell below the edge of a gap
     const road = roadAt(p, b.X, b.hint);
