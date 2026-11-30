@@ -1,0 +1,12 @@
+{
+  "id": "machine-013-body-rear",
+  "category": "machine-reference",
+  "purpose": "4章: 画像→3D の色付け用（ボディだけ、斜め後ろ上から）",
+  "style": "machine-concept",
+  "prompt": "Design: 'Aurora Edge', an original 1/32 Mini 4WD style racing toy. Long low cab-forward body with a pointed shark nose, a teardrop bubble canopy set slightly forward, flat side pods with three horizontal air slits, open rear wheel arches, a twin-element rear wing on two swan-neck stays, white body with teal and black geometric stripes, gold wheels, black tyres, teal guide rollers on wide front and rear bumpers, visible black chassis and silver motor cover at the rear. IMPORTANT: show ONLY the plastic body shell of this exact car, removed from the chassis: no wheels, no tyres, no chassis, no rollers, no bumpers, no motor. Open wheel arch cut-outs visible. Rear wing attached. REAR three-quarter view from above (seen from behind and to the left, showing the top of the rear wing, the rear end and the left side), the whole body visible with margin, centered, plain pure white background, soft even studio lighting with minimal reflections, no shadow, no text.",
+  "final": {
+    "path": "assets/source/concepts/machine-013/body-shell-rear.png",
+    "format": "png",
+    "square": false
+  }
+}

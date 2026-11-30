@@ -1,0 +1,81 @@
+{
+  "id": "machine-013-ai-body",
+  "purpose": "指示書4章: 生成画像に近い3Dボディ（画像→3D→色の投影→Blender→GLB）",
+  "steps": [
+    {
+      "step": "ボディだけのコンセプト画像",
+      "files": [
+        "assets/source/concepts/machine-013/body-shell.png",
+        "assets/source/concepts/machine-013/body-shell-rear.png"
+      ],
+      "tool": "Codex CLI $imagegen (ChatGPT subscription)",
+      "manifests": [
+        "assets/manifests/generated/machine-013-body.json",
+        "assets/manifests/generated/machine-013-body-rear.json"
+      ]
+    },
+    {
+      "step": "形の生成",
+      "file": "assets/source/raw-3d/machine-013/hy3d/body.glb",
+      "script": "scripts/hy3d/shape.py",
+      "tool": "Tencent Hunyuan3D-2mini (hunyuan3d-dit-v2-mini, shape only)",
+      "license": "Tencent Hunyuan 3D 2.0 Community License (territory excludes EU/UK/South Korea); outputs are not model derivatives",
+      "input": "assets/source/concepts/machine-013/body-shell.png",
+      "seed": 0,
+      "steps": 50,
+      "octree_resolution": 384,
+      "load_s": 23.6,
+      "infer_s": 55.8,
+      "peak_vram_gb": 4.98,
+      "vertices": 248258,
+      "faces": 496540,
+      "created": "2026-11-30T19:37:36"
+    },
+    {
+      "step": "色の投影（カメラ推定・左右反転・最も正面から写る画像を選ぶ）",
+      "script": "scripts/hy3d/project_colors.py",
+      "result": {
+        "cameras": [
+          {
+            "image": "assets/source/concepts/machine-013/body-shell.png",
+            "azimuth_deg": 317.0415246230966,
+            "elevation_deg": 17.85845510679386,
+            "roll_deg": 3.5187624123853816,
+            "dist": 4.455738840569587,
+            "focal_w": 2.360941646673896,
+            "cx": 0.4871607148005427,
+            "cy": 0.4661438412356109,
+            "silhouette_iou": 0.9077066500932256
+          },
+          {
+            "image": "assets/source/concepts/machine-013/body-shell-rear.png",
+            "azimuth_deg": 230.9779277877067,
+            "elevation_deg": 13.238716686593515,
+            "roll_deg": -1.5913095578927088,
+            "dist": 4.478154839632958,
+            "focal_w": 2.1664581644105256,
+            "cx": 0.44323614606816464,
+            "cy": 0.3752339524328827,
+            "silhouette_iou": 0.8327575848603184
+          }
+        ],
+        "source_share": [
+          0.19520015467779486,
+          0.15049263266440557,
+          0.13282552828106245,
+          0.11790153791620009
+        ],
+        "unseen_share": 0.403580146460537
+      }
+    },
+    {
+      "step": "組み立て",
+      "script": "scripts/blender/build_machine_hq.py + scripts/blender/ai_body.py",
+      "spec": "assets/source/blender/specs/machine-013-ai.json",
+      "blend": "assets/source/blender/machine-013-ai.blend",
+      "output": "public/models/machines/machine-013/"
+    }
+  ],
+  "notes": "斜め後ろの画像は正面側とボディの形が少し違う（輪郭一致 0.83）。後ろの塗り分けは正面画像ほど正確ではない。ボディの塗装変更（ワークショップ）はテクスチャ方式のボディには効かない。",
+  "license": "Hunyuan3D-2mini: Tencent Hunyuan 3D 2.0 Community License（EU・英国・韓国を除く。出力はモデルの派生物ではない）"
+}

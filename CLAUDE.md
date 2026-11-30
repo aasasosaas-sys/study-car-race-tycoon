@@ -206,6 +206,12 @@ docs/         ドキュメント
   - ブーリアンのタイヤアーチが細いボディで失敗すると、型がボディに残って幅オーバーになる（validation=width）。前のフェンダーを太らせて解決
   - 参照画像との差: ストライプが細い、ウイングの支柱が白鳥の首形ではない、モーターカバーの露出が少ない（改善の余地）
   - ラインナップは13台（12000コイン、両軸、タイヤ28mmまで）
+- 2026-11-30 **生成画像に近い3Dボディ（Hunyuan3D-2mini、13台目で試作）**
+  - ユーザーの希望: 「画像生成みたいなかっこいい車」。手作りのロフトでは面の折れ・塗り分けが出ない
+  - `tools/Hunyuan3D-2`（git 管理外）+ 重み `tencent/Hunyuan3D-2mini` の `hunyuan3d-dit-v2-mini`（形だけ。推論約1分、VRAM 5GB）。依存は `tools/.venv-sf3d` に追加（huggingface-hub<1.0, diffusers<0.36 に固定）。色付け（paint）は 8GB では無理なので使わない
+  - 流れ: ボディだけの画像（白背景）→ `scripts/hy3d/shape.py`（白背景を自前で透過）→ `scripts/hy3d/project_colors.py <glb> <out.ply> <画像...>`（各画像のカメラを輪郭一致で推定、頂点ごとに一番正面から写る画像か左右反転を選ぶ）→ spec の `ai_body`（`scripts/blender/ai_body.py`: 向き合わせ（+Y が上、ウイングのある端が後ろ）、アーチを車軸へ、全長 150mm 以内、タイヤのすき間を削る、LOD、元画像から直接テクスチャへ焼き付け、彩度とコントラストを少し戻す）
+  - 13台目は `assets/source/blender/specs/machine-013-ai.json` で作り直し済み（旧ロフト版は git の履歴にある）。記録 `assets/manifests/machine-013_hy3d.json`
+  - 注意: 2枚目（斜め後ろ）の画像は形が少し違い、後ろの塗りは粗い。テクスチャ方式なのでワークショップの塗装変更は効かない。Blender の相対パス出力は `C:\assets` に出ることがある（render_preview）
 - 2026-11-30 **コースの見た目（会場の作り込み）**
   - 画像生成: `assets/requests/course/`（壁の質感 track-wall、マット track-mat、柵のバナー banner-a/b/c、ゲート横断幕 gate-banner（柱まで描かれたので上下を切り落とし、manifest の postprocess に記録）、ピットの床 pit-deck）
   - `components/race/Venue.tsx`: マット＋縁の LED、バナーの柵、照明のトラス塔（棒はまとめて instancedMesh）と光の筋、上のトラス、スタートゲート（幅 ±0.18m・高さ 0.34m。狭いと追従カメラをふさぐ）

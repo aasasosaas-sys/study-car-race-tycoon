@@ -54,3 +54,8 @@ assets/source/raw-3d/
 # portable Node.js
 tools/node/
 
+tools/Hunyuan3D-2/
+
+# image-to-3D intermediates (rebuilt in seconds by scripts/hy3d/project_colors.py)
+assets/source/raw-3d/**/hy3d/*.ply
+assets/source/raw-3d/**/hy3d/*_proj.npz

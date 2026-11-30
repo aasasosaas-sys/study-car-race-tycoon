@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import mlib as L  # noqa: E402
 import parts_hq as P  # noqa: E402
 import body_hq as B  # noqa: E402
+import ai_body as AI  # noqa: E402
 
 argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
 spec = json.load(open(os.path.join(L.ROOT, argv[0]), encoding="utf-8-sig"))
@@ -76,8 +77,17 @@ for tag, x, side in (("FL", ch["roller_x"][0], 1), ("FR", ch["roller_x"][0], -1)
     add(f"Roller_{tag}", r)
 log(f"wheels + rollers done ({time.time()-T0:.0f}s)")
 
-add("Rear_Wing", P.build_wing(spec, M))
-body, aero = B.build_body(spec, std, M)
+
+def make_body(lod=0):
+    """Hand-designed lofted body, or an image-to-3D body shell (its wing is part of the shell)."""
+    if spec.get("ai_body"):
+        return AI.build_ai_body(spec, std, M, lod=lod)
+    return B.build_body(spec, std, M, lod=lod)
+
+
+if not spec.get("ai_body"):
+    add("Rear_Wing", P.build_wing(spec, M))
+body, aero = make_body(0)
 add("Body", body)
 if aero:
     add("Aero_Parts", aero)
@@ -191,7 +201,7 @@ if DO_LOD:
             if o:
                 props[name] = {k: o[k] for k in o.keys() if not k.startswith("_")}
                 bpy.data.objects.remove(o, do_unlink=True)
-        nb, na = B.build_body(spec, std, M, lod=lod)
+        nb, na = make_body(lod)
         for name, o in (("Body", nb), ("Aero_Parts", na)):
             if o is None:
                 continue
@@ -248,10 +258,10 @@ meta = {
     "parts": parts_meta,
     "rotating_parts": {"wheels": [f"Wheel_{t}" for t in ("FL", "FR", "RL", "RR")], "tires": [f"Tire_{t}" for t in ("FL", "FR", "RL", "RR")],
                        "rollers": [f"Roller_{t}_{p}" for t in ("FL", "FR", "RL", "RR") for p in ("lower", "upper")], "wheel_axis": "Y (glTF: -Z)", "roller_axis": "Z (glTF: Y)"},
-    "paintable_materials": ["paint_main", "paint_secondary"],
+    "paintable_materials": [] if spec.get("ai_body") else ["paint_main", "paint_secondary"],
     "source": {"blend": out["blend"], "spec": argv[0], "scripts": ["scripts/blender/build_machine_hq.py", "scripts/blender/body_hq.py", "scripts/blender/parts_hq.py", "scripts/blender/mlib.py"],
                "concepts": "assets/source/concepts/machine-001/"},
-    "license": "Original procedural model created in this project. Concept images generated with OpenAI image generation (ChatGPT subscription).",
+    "license": ("Body shell generated with Tencent Hunyuan3D-2mini (Tencent Hunyuan 3D 2.0 Community License; outputs are not model derivatives), painted from an OpenAI-generated concept image; chassis and parts procedural." if spec.get("ai_body") else "Original procedural model created in this project. Concept images generated with OpenAI image generation (ChatGPT subscription)."),
     "validation": problems or "OK",
     "build_seconds": round(time.time() - T0, 1),
 }
