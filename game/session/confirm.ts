@@ -5,6 +5,7 @@
  */
 import { DAILY_MILESTONES } from "../config/economy";
 import { computeSessionReward, dayKey } from "../economy/rewards";
+import { coursePrize } from "../economy/coursePrize";
 import type { Course } from "../circuits/course";
 import type { MachineSpec } from "../machines/types";
 import { batteryAt, type Profile, type SessionRecord } from "../player/profile";
@@ -68,7 +69,9 @@ export function confirmSession(params: {
     recordSamples: false,
   });
 
-  const wallet = { ...profile.wallet, coins: profile.wallet.coins + reward.coins, researchTenths: profile.wallet.researchTenths + reward.researchTenths };
+  // harder courses pay prize money on top, scaled by how cleanly the machine ran
+  const prize = coursePrize(reward.coins, course, sim);
+  const wallet = { ...profile.wallet, coins: profile.wallet.coins + reward.coins + prize.coins, researchTenths: profile.wallet.researchTenths + reward.researchTenths };
   const inventory = { ...profile.inventory };
   const unlockedLabels: string[] = [];
   for (const id of reward.dailyUnlocked) {
@@ -91,7 +94,12 @@ export function confirmSession(params: {
     distanceM: sim.distanceM,
     courseOuts: sim.courseOuts,
     pitStops: sim.pitStops,
-    coins: reward.coins,
+    coins: reward.coins + prize.coins,
+    studyCoins: reward.coins,
+    prizeCoins: prize.coins,
+    prizeMultiplier: prize.multiplier,
+    cleanRatio: prize.cleanRatio,
+    courseId: course.id,
     researchTenths: reward.researchTenths,
     unlocked: [...reward.dailyUnlocked, ...reward.lifetimeUnlocked],
     simVersion: sim.simVersion,

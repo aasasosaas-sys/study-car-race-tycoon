@@ -10,6 +10,8 @@ import { courseGeometry } from "@/game/circuits/geometry";
 import { isCourseUnlocked, msUntilUnlock } from "@/game/circuits/unlock";
 import { machineFor } from "@/game/catalog";
 import { benchMachine } from "@/game/parts/build";
+import { cleanRatio, difficultyStars, prizeMultiplier } from "@/game/economy/coursePrize";
+import { simulate } from "@/game/simulation/run";
 
 const FEATURE_LABEL: Record<string, string> = {
   bank: "20°バンク",
@@ -101,6 +103,18 @@ export default function CoursesScreen() {
   const [message, setMessage] = useState<string | null>(null);
   const machine = useMemo(() => machineFor(profile), [profile]);
   const benches = useMemo(() => Object.fromEntries(COURSES.map((c) => [c.id, benchMachine(machine, c)])), [machine]);
+  // 10-minute test run per course → clean-lap ratio → expected coins per hour of study
+  const earnings = useMemo(
+    () =>
+      Object.fromEntries(
+        COURSES.map((c) => {
+          const r = simulate({ machine, course: c, intervals: [{ kind: "study", start: 0, end: 600_000 }], battery: { soc: 1, wear: 0 }, facilities: { autoPitCharger: false }, recordSamples: false });
+          const ratio = cleanRatio(r.laps, r.courseOuts);
+          return [c.id, { ratio, perHour: Math.floor(600 + 600 * (prizeMultiplier(c) - 1) * ratio) }];
+        }),
+      ),
+    [machine],
+  );
 
   if (!hydrated) return <LoadingScreen label="セーブデータを読み込み中" />;
 
@@ -119,7 +133,7 @@ export default function CoursesScreen() {
         {active && <div className="rounded-xl bg-amber-500/15 px-3 py-2 text-sm text-amber-200">走行中はコースを変えられません（勉強を終えると変更できます）</div>}
         {message && <div className="rounded-xl bg-white/10 px-3 py-2 text-sm">{message}</div>}
 
-        {COURSES.map((c) => {
+        {[...COURSES].sort((a, b) => (a.unlockHours ?? 0) - (b.unlockHours ?? 0)).map((c) => {
           const unlocked = isCourseUnlocked(c, profile);
           const selected = profile.courseId === c.id;
           const b = benches[c.id];
@@ -132,7 +146,11 @@ export default function CoursesScreen() {
                   <div className="text-lg font-semibold">{c.name}</div>
                   <div className="text-xs text-zinc-400">{c.description}</div>
                 </div>
-                <div className="shrink-0 text-right text-xs text-zinc-400">1周 {lap.toFixed(1)} m</div>
+                <div className="shrink-0 text-right text-xs text-zinc-400">
+                  <div className="text-amber-300">{"★".repeat(difficultyStars(c))}{"☆".repeat(5 - difficultyStars(c))}</div>
+                  <div>賞金 ×{prizeMultiplier(c).toFixed(2)}</div>
+                  <div>1周 {lap.toFixed(1)} m</div>
+                </div>
               </div>
               <CourseMap course={c} />
               <div className="flex flex-wrap gap-1.5">
@@ -144,7 +162,7 @@ export default function CoursesScreen() {
               </div>
               {unlocked ? (
                 <div className="mt-3 flex items-end justify-between gap-2">
-                  <div className="grid grid-cols-3 gap-3 text-xs">
+                  <div className="grid grid-cols-4 gap-3 text-xs">
                     <div>
                       <div className="text-zinc-500">予想ラップ</div>
                       <div className="font-mono">{b.bestLapS ? `${b.bestLapS.toFixed(2)} 秒` : "完走できず"}</div>
@@ -152,6 +170,11 @@ export default function CoursesScreen() {
                     <div>
                       <div className="text-zinc-500">最高速度</div>
                       <div className="font-mono">{(b.topSpeed * 3.6).toFixed(1)} km/h</div>
+                    </div>
+                    <div>
+                      <div className="text-zinc-500">1時間で</div>
+                      <div className="font-mono text-amber-300">🪙{earnings[c.id].perHour}</div>
+                      <div className="text-[10px] text-zinc-500">完走率 {Math.round(earnings[c.id].ratio * 100)}%</div>
                     </div>
                     <div>
                       <div className="text-zinc-500">飛び出し</div>
@@ -178,7 +201,7 @@ export default function CoursesScreen() {
             </section>
           );
         })}
-        <p className="text-[11px] text-zinc-500">予想ラップなどは、いまのマシンとパーツで3分間試走したシミュレーションの結果です。飛び出すときは、重いマシン・低い重心・幅の広いローラーなどで安定させよう。</p>
+        <p className="text-[11px] text-zinc-500">予想ラップなどは、いまのマシンとパーツで試走したシミュレーションの結果です。コインは勉強報酬（1分10枚）に、難しいコースほど高い賞金が上乗せされます。賞金は飛び出さずに走れた周の割合で決まります。飛び出すときは、重いマシン・低い重心・幅の広いローラーなどで安定させよう。</p>
       </div>
     </div>
   );

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { confirmSession } from "@/game/session/confirm";
 import { batteryAt, newProfile } from "@/game/player/profile";
 import { MACHINE_001 } from "@/game/machines/catalog";
-import { TRAINING_CIRCUIT } from "@/game/circuits/catalog";
+import { CROSS_EIGHT, TRAINING_CIRCUIT } from "@/game/circuits/catalog";
 import { courseGeometry } from "@/game/circuits/geometry";
 import { createSimulator, feedLive, simulate } from "@/game/simulation/run";
 import { buildIntervals, type StudySessionLog } from "@/game/study/timer";
@@ -18,6 +18,17 @@ const log = (id: string, events: [string, number][]): StudySessionLog => ({
 
 describe("confirmSession", () => {
   const args = { machine: MACHINE_001, course: TRAINING_CIRCUIT, tzOffsetMinutes: -540 };
+
+  it("a harder course pays prize money on top of the study reward, scaled by clean laps", () => {
+    const l = log("p", [["start", 0], ["end", 60]]);
+    const easy = confirmSession({ ...args, profile: newProfile(), log: l, now: T0 + 60 * MIN });
+    const hard = confirmSession({ ...args, course: CROSS_EIGHT, profile: newProfile(), log: l, now: T0 + 60 * MIN });
+    expect(easy.record!.prizeCoins).toBe(0);
+    expect(hard.record!.studyCoins).toBe(600);
+    expect(hard.record!.courseOuts).toBe(0);
+    expect(hard.record!.prizeCoins).toBe(90); // 600 × 0.15 × 100 %
+    expect(hard.profile.wallet.coins).toBe(3000 + 690);
+  });
 
   it("rewards study time, runs the race and records history", () => {
     const out = confirmSession({ ...args, profile: newProfile(), log: log("a", [["start", 0], ["pause", 30], ["resume", 35], ["end", 65]]), now: T0 + 65 * MIN });

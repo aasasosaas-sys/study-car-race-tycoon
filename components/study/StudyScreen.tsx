@@ -178,6 +178,20 @@ export default function StudyScreen() {
                 <span>コイン</span>
                 <span className="font-semibold text-amber-300">+{lastOutcome.record.coins}</span>
               </div>
+              {lastOutcome.record.studyCoins !== undefined && (
+                <div className="mb-1 ml-3 text-xs text-zinc-400">
+                  <div className="flex justify-between">
+                    <span>勉強報酬</span>
+                    <span className="font-mono">+{lastOutcome.record.studyCoins}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>
+                      コース賞金（×{(lastOutcome.record.prizeMultiplier ?? 1).toFixed(2)}・完走率 {Math.round((lastOutcome.record.cleanRatio ?? 0) * 100)}%）
+                    </span>
+                    <span className="font-mono">+{lastOutcome.record.prizeCoins ?? 0}</span>
+                  </div>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span>研究ポイント</span>
                 <span className="font-semibold text-sky-300">+{(lastOutcome.record.researchTenths / 10).toFixed(1)}</span>

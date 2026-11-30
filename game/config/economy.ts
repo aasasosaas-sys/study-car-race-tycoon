@@ -2,7 +2,7 @@
  * 経済バランス設定（暫定値）。報酬レートはここだけで管理する。
  * 値を変更した場合は SIM_VERSION とは独立に ECONOMY_VERSION を上げること。
  */
-export const ECONOMY_VERSION = 1;
+export const ECONOMY_VERSION = 2; // 2: course prize money
 
 export const STUDY_REWARD = {
   /** 勉強1分あたりのコイン */

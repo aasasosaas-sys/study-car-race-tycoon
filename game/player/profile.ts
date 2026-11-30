@@ -22,7 +22,15 @@ export interface SessionRecord {
   distanceM: number;
   courseOuts: number;
   pitStops: number;
+  /** total coins earned (study reward + course prize) */
   coins: number;
+  /** guaranteed study reward part */
+  studyCoins?: number;
+  /** course prize part (harder course × clean laps) */
+  prizeCoins?: number;
+  prizeMultiplier?: number;
+  cleanRatio?: number;
+  courseId?: string;
   researchTenths: number;
   unlocked: string[];
   simVersion: number;
