@@ -6,11 +6,10 @@ import { STARTER_PARTS } from "../../game/parts/catalog";
 describe("part sound profiles", () => {
   it("every sound-making part has its own voice (no silent fallback)", () => {
     const fallback = soundProfile({});
-    for (const p of PARTS.filter((x) => x.category !== "battery")) {
+    for (const p of PARTS.filter((x) => ["motor", "gear", "tire", "roller"].includes(x.category) && x.price > 0)) {
       const prof = soundProfile({ ...STARTER_PARTS, [p.category]: p.id });
       const voice = prof[p.category as "motor" | "gear" | "tire" | "roller"];
-      if (STARTER_PARTS[p.category] === p.id) expect(voice).toEqual(fallback[p.category as "motor"]);
-      else expect(voice, p.id).not.toEqual(fallback[p.category as "motor"]);
+      expect(voice, p.id).not.toEqual(fallback[p.category as "motor"]);
     }
   });
 

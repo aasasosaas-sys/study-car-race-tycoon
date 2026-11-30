@@ -1,0 +1,12 @@
+{
+  "id": "part-roller-alu-ring",
+  "category": "part-icon",
+  "purpose": "shop image for part roller-alu-ring",
+  "style": "part-icon",
+  "prompt": "Subject: a pair of small guide rollers for a toy-scale racing car (they roll along the track wall), with mounting screws: 13 mm machined aluminium rollers with a thin red plastic ring around the edge.",
+  "final": {
+    "path": "public/images/parts/roller-alu-ring.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

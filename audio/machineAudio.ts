@@ -72,6 +72,9 @@ export class MachineAudio {
   private rollerGain: GainNode;
   private balls: OscillatorNode;
   private ballsGain: GainNode;
+  // brake sponge rub
+  private brakeBand: BiquadFilterNode;
+  private brakeGain: GainNode;
   // washboard
   private washLfo: OscillatorNode;
   private washAm: GainNode;
@@ -165,6 +168,11 @@ export class MachineAudio {
     this.washGain = this.gain(0);
     noise().connect(washBand).connect(this.washAm).connect(this.washGain).connect(this.bus);
 
+    // brake: dry scrubbing hiss while the sponge touches a slope / ramp
+    this.brakeBand = this.filter("bandpass", 800, 1.2);
+    this.brakeGain = this.gain(0);
+    noise().connect(this.brakeBand).connect(this.brakeGain).connect(this.bus);
+
     this.setMachine(profile, geo);
   }
 
@@ -201,6 +209,7 @@ export class MachineAudio {
     this.spur.type = profile.gear.wave;
     this.pinionBand.Q.value = profile.gear.q;
     this.spurBand.Q.value = profile.gear.q;
+    if (profile.brake) this.brakeBand.frequency.value = profile.brake.band;
     const r = profile.roller;
     this.rollerBand.frequency.value = r.band;
     this.rollerBand.Q.value = r.kind === "ring" ? 14 : r.kind === "whir" ? 2 : 4;
@@ -283,6 +292,10 @@ export class MachineAudio {
     this.to(this.rollerGain.gain, p.roller.gain * side * near, 0.06);
     this.to(this.balls.frequency, Math.max(40, f.roller * 7));
     this.to(this.ballsGain.gain, p.roller.kind === "whir" ? 0.05 * side * near : p.roller.kind === "ring" ? 0.025 * side * near : 0, 0.06);
+
+    // brake sponge on slopes, humps, ramps and climbing corners
+    const braking = onGround && !!p.brake && (section?.kind === "slope" || section?.kind === "wave" || !!section?.launch || !!section?.riseM);
+    this.to(this.brakeGain.gain, braking && p.brake ? p.brake.gain * Math.min(1, v / 3) * near : 0, 0.05);
 
     // washboard rattle / wave bumps
     const wash = onGround && section?.kind === "wave" && section.style === "washboard";

@@ -1,0 +1,12 @@
+{
+  "id": "part-gear-4.0",
+  "category": "part-icon",
+  "purpose": "shop image for part gear-4.0",
+  "style": "part-icon",
+  "prompt": "Subject: a set of tiny plastic spur and crown gears for a toy-scale racing car laid out neatly (3 to 4 gears, each 1 to 2 cm), with a small pinion, yellow plastic.",
+  "final": {
+    "path": "public/images/parts/gear-4.0.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

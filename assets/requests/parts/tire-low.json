@@ -1,0 +1,12 @@
+{
+  "id": "part-tire-low",
+  "category": "part-icon",
+  "purpose": "shop image for part tire-low",
+  "style": "part-icon",
+  "prompt": "Subject: a pair of toy-scale racing car wheels with tyres: small 24 mm low-profile black rubber tyres on six-spoke grey wheels.",
+  "final": {
+    "path": "public/images/parts/tire-low.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

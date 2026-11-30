@@ -1,0 +1,12 @@
+{
+  "id": "part-tire-low-hard",
+  "category": "part-icon",
+  "purpose": "shop image for part tire-low-hard",
+  "style": "part-icon",
+  "prompt": "Subject: a pair of toy-scale racing car wheels with tyres: small 24 mm hard compound grey tyres with smooth surface on black wheels.",
+  "final": {
+    "path": "public/images/parts/tire-low-hard.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

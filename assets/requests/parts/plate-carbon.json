@@ -1,0 +1,12 @@
+{
+  "id": "part-plate-carbon",
+  "category": "part-icon",
+  "purpose": "shop image for part plate-carbon",
+  "style": "part-icon",
+  "prompt": "Subject: a thin carbon-fibre reinforcement plate for a toy racing car bumper, visible carbon weave, many mounting holes.",
+  "final": {
+    "path": "public/images/parts/plate-carbon.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

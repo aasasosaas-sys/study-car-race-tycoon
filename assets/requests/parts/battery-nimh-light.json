@@ -1,0 +1,12 @@
+{
+  "id": "part-battery-nimh-light",
+  "category": "part-icon",
+  "purpose": "shop image for part battery-nimh-light",
+  "style": "part-icon",
+  "prompt": "Subject: two slim lightweight rechargeable AA cells, white wrap with a thin green band, no text.",
+  "final": {
+    "path": "public/images/parts/battery-nimh-light.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

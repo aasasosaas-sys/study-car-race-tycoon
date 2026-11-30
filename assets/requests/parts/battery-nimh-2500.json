@@ -1,0 +1,12 @@
+{
+  "id": "part-battery-nimh-2500",
+  "category": "part-icon",
+  "purpose": "shop image for part battery-nimh-2500",
+  "style": "part-icon",
+  "prompt": "Subject: two high-capacity rechargeable AA cells, black wrap with silver band, no text.",
+  "final": {
+    "path": "public/images/parts/battery-nimh-2500.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

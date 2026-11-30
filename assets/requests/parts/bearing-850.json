@@ -1,0 +1,12 @@
+{
+  "id": "part-bearing-850",
+  "category": "part-icon",
+  "purpose": "shop image for part bearing-850",
+  "style": "part-icon",
+  "prompt": "Subject: four tiny steel ball bearings (8 mm diameter) with rubber seals, arranged neatly.",
+  "final": {
+    "path": "public/images/parts/bearing-850.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

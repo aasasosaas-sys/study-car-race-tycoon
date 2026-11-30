@@ -1,0 +1,12 @@
+{
+  "id": "part-motor-rev",
+  "category": "part-icon",
+  "purpose": "shop image for part motor-rev",
+  "style": "part-icon",
+  "prompt": "Subject: a small DC motor for a toy-scale racing car (about 3 cm long): cylindrical can with two flat sides, black plastic end bell with vents, two copper terminals, light sky-blue anodized can with fine machining, one short steel output shaft with a tiny 8-tooth pinion gear.",
+  "final": {
+    "path": "public/images/parts/motor-rev.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

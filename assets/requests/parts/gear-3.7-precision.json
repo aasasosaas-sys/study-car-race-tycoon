@@ -1,0 +1,12 @@
+{
+  "id": "part-gear-3.7-precision",
+  "category": "part-icon",
+  "purpose": "shop image for part gear-3.7-precision",
+  "style": "part-icon",
+  "prompt": "Subject: a set of tiny plastic spur and crown gears for a toy-scale racing car laid out neatly (3 to 4 gears, each 1 to 2 cm), with a small pinion, black precision-machined plastic with very fine teeth and a metal pinion.",
+  "final": {
+    "path": "public/images/parts/gear-3.7-precision.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

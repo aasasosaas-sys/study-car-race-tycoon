@@ -1,0 +1,12 @@
+{
+  "id": "part-tire-large-hard",
+  "category": "part-icon",
+  "purpose": "shop image for part tire-large-hard",
+  "style": "part-icon",
+  "prompt": "Subject: a pair of toy-scale racing car wheels with tyres: 28 mm large-diameter hard slick tyres, smoky grey, on gold wheels.",
+  "final": {
+    "path": "public/images/parts/tire-large-hard.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

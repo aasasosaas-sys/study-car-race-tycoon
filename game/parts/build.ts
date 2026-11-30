@@ -6,12 +6,26 @@ import { getPart, STARTER_PARTS, type PartCategory } from "./catalog";
 
 export type Equipped = Record<PartCategory, string>;
 
-/** Base values are those of the starter parts; parts replace or adjust them. */
+/** Regulation: the machine (rollers included) may be at most 105 mm wide. */
+export const MAX_ROLLER_SPAN = 0.105;
+
+/**
+ * Base values are those of the starter parts; parts replace or adjust them. The base machine's
+ * drivetrain efficiency carries the chassis layout bonus (double shaft) on top of the 0.7 of the
+ * starter gear, so gears and bearings add to it. Callers pass an equipment set that fits the machine
+ * (see `fitEquipment`).
+ */
 export function buildMachine(base: MachineSpec, equipped: Partial<Equipped>): MachineSpec {
   const eq = { ...STARTER_PARTS, ...equipped };
-  const m: MachineSpec = { ...base };
+  const m: MachineSpec = { ...base, brake: 0, damper: 0 };
+  const chassisBonus = base.drivetrainEfficiency - 0.7;
   let extraMass = 0;
   let cgDelta = 0;
+  let span = base.rollerSpan;
+  let spanBonus = 0;
+  let gearEff = 0.7;
+  let bearingEff = 0;
+  let bounce = 0;
   for (const id of Object.values(eq)) {
     const p = getPart(id);
     if (!p) continue;
@@ -24,22 +38,46 @@ export function buildMachine(base: MachineSpec, equipped: Partial<Equipped>): Ma
         break;
       case "gear":
         m.gearRatio = p.gearRatio;
-        m.drivetrainEfficiency = p.efficiency;
+        gearEff = p.efficiency;
         break;
-      case "tire":
-        // CG moves with the axle height (half of the radius change is a fair toy-scale estimate)
-        cgDelta += (p.radius - base.tireRadius) * 0.9;
-        m.tireRadius = p.radius;
+      case "tire": {
+        const radius = p.diameterMm / 2000;
+        // CG moves with the axle height
+        cgDelta += (radius - base.tireRadius) * 0.9;
+        m.tireRadius = radius;
         m.rollingResistance = p.rollingResistance;
         extraMass += p.massKg;
+        bounce += p.bounce;
         break;
+      }
       case "roller":
-        m.rollerSpan = p.span;
+        span = p.span;
         m.rollerFriction = p.friction;
+        extraMass += p.massKg;
+        break;
+      case "brake":
+        m.brake = p.brake;
+        extraMass += p.massKg;
+        break;
+      case "damper":
+        m.damper = p.damper;
+        extraMass += p.massKg;
+        cgDelta += p.cgDelta;
+        break;
+      case "bearing":
+        m.bearingLoss = base.bearingLoss * p.lossFactor;
+        bearingEff = p.efficiencyBonus;
+        extraMass += p.massKg;
+        break;
+      case "plate":
+        spanBonus = p.spanBonus;
         extraMass += p.massKg;
         break;
     }
   }
+  m.drivetrainEfficiency = Math.min(0.92, gearEff + chassisBonus + bearingEff);
+  m.rollerSpan = Math.min(MAX_ROLLER_SPAN, span + spanBonus);
+  m.damper = Math.max(0, Math.min(1, (m.damper ?? 0) + bounce));
   m.baseMassKg = base.baseMassKg + extraMass;
   m.cgHeight = base.cgHeight + cgDelta;
   return m;

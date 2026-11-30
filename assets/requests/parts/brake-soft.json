@@ -1,0 +1,12 @@
+{
+  "id": "part-brake-soft",
+  "category": "part-icon",
+  "purpose": "shop image for part brake-soft",
+  "style": "part-icon",
+  "prompt": "Subject: a small strip of soft brake sponge (light blue foam) for a toy racing car, with double-sided tape backing, plus a small plastic brake stay.",
+  "final": {
+    "path": "public/images/parts/brake-soft.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

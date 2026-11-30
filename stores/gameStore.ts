@@ -127,7 +127,7 @@ export const useGame = create<GameState>()(
     },
     {
       name: "study-race-tycoon",
-      version: 3,
+      version: 4,
       migrate: (persisted) => {
         const s = (persisted ?? {}) as { profile?: Partial<Profile> };
         return { ...s, profile: migrateProfile(s.profile ?? {}) } as never;

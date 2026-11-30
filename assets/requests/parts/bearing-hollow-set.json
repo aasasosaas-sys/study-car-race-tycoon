@@ -1,0 +1,12 @@
+{
+  "id": "part-bearing-hollow-set",
+  "category": "part-icon",
+  "purpose": "shop image for part bearing-hollow-set",
+  "style": "part-icon",
+  "prompt": "Subject: two hollow stainless steel axle shafts (2 mm) and four small ball bearings for a toy racing car, laid out neatly.",
+  "final": {
+    "path": "public/images/parts/bearing-hollow-set.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

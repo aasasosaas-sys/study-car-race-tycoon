@@ -1,0 +1,12 @@
+{
+  "id": "part-battery-nimh-2aa",
+  "category": "part-icon",
+  "purpose": "shop image for part battery-nimh-2aa",
+  "style": "part-icon",
+  "prompt": "Subject: two rechargeable AA-size NiMH battery cells, plain dark blue wrap with no text.",
+  "final": {
+    "path": "public/images/parts/battery-nimh-2aa.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "part-tire-xl",
+  "category": "part-icon",
+  "purpose": "shop image for part tire-xl",
+  "style": "part-icon",
+  "prompt": "Subject: a pair of toy-scale racing car wheels with tyres: extra-large 31 mm diameter tall black tyres with deep tread on carbon-look wheels.",
+  "final": {
+    "path": "public/images/parts/tire-xl.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

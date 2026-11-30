@@ -11,6 +11,9 @@ import { BOX_LABEL, type BoxId } from "@/game/economy/boxes";
 import { LINEUP, machineSpecFor, machineThumbnail } from "@/game/machines/lineup";
 import { asset } from "@/lib/assetPath";
 import { previewMachineSound } from "@/audio/preview";
+import { fitEquipment, partFits } from "@/game/parts/compat";
+import { CHASSIS_LABEL, lineupEntry } from "@/game/machines/lineup";
+import { PART_IMAGES } from "@/game/parts/partImages";
 import { useSoundSettings } from "@/audio/useSoundSettings";
 
 const CATEGORIES = Object.keys(CATEGORY_LABEL) as PartCategory[];
@@ -33,16 +36,21 @@ export default function ShopScreen() {
   useSoundSettings();
   const course = useMemo(() => getCourse(profile.courseId), [profile.courseId]);
   const base = useMemo(() => getMachine(profile.machineId), [profile.machineId]);
-  const current = useMemo(() => benchMachine(buildMachine(base, profile.parts.equipped), course), [base, profile.parts.equipped, course]);
+  const entry = lineupEntry(profile.machineId);
+  const fitted = useMemo(() => fitEquipment(profile.parts.equipped, profile.machineId, profile.parts.owned).equipped, [profile.parts.equipped, profile.parts.owned, profile.machineId]);
+  const current = useMemo(() => benchMachine(buildMachine(base, fitted), course), [base, fitted, course]);
   const benches = useMemo(() => {
     const out: Record<string, BenchResult> = {};
     if (cat === "machine") {
-      for (const m of LINEUP) out[m.id] = benchMachine(buildMachine(machineSpecFor(m.id), profile.parts.equipped), course);
+      for (const m of LINEUP) out[m.id] = benchMachine(buildMachine(machineSpecFor(m.id), fitEquipment(profile.parts.equipped, m.id, profile.parts.owned).equipped), course);
       return out;
     }
-    for (const p of PARTS.filter((x) => x.category === cat)) out[p.id] = benchMachine(buildMachine(base, { ...profile.parts.equipped, [cat]: p.id }), course);
+    for (const p of PARTS.filter((x) => x.category === cat)) {
+      if (!partFits(p, entry, fitted).ok) continue;
+      out[p.id] = benchMachine(buildMachine(base, fitEquipment({ ...fitted, [cat]: p.id }, profile.machineId, { ...profile.parts.owned, [p.id]: 1 }).equipped), course);
+    }
     return out;
-  }, [cat, base, profile.parts.equipped, course]);
+  }, [cat, base, fitted, course, entry, profile.parts.equipped, profile.parts.owned, profile.machineId]);
 
   if (!hydrated) return <LoadingScreen label="セーブデータを読み込み中" />;
 
@@ -70,7 +78,9 @@ export default function ShopScreen() {
             <Metric label="電池の持ち" value={`約 ${Math.round(current.batteryMinutes)} 分`} />
             <Metric label="飛び出し" value={current.cornerRisk > 1 ? "飛び出す！" : current.cornerRisk > 0.95 ? "ギリギリ" : "安定"} warn={current.cornerRisk > 0.95} />
           </div>
-          <div className="mt-2 text-[11px] text-zinc-500">数値は「{course.name}」で3分間試走した結果（シミュレーション）</div>
+          <div className="mt-2 text-[11px] text-zinc-500">
+            {entry.name}（{CHASSIS_LABEL[entry.chassis]}・タイヤ {entry.maxTireMm}mm まで）／数値は「{course.name}」で3分間試走した結果（シミュレーション）
+          </div>
         </section>
 
         {message && (
@@ -126,6 +136,9 @@ export default function ShopScreen() {
                       <div>
                         <div className="font-semibold">{m.name}</div>
                         <div className="text-xs text-zinc-400">{m.tagline}</div>
+                        <div className="text-[11px] text-sky-300">
+                          {CHASSIS_LABEL[m.chassis]}・タイヤ {m.maxTireMm}mm まで
+                        </div>
                       </div>
                       {selected ? (
                         <span className="shrink-0 rounded-lg bg-emerald-500/20 px-3 py-1.5 text-xs text-emerald-200">使用中</span>
@@ -156,19 +169,27 @@ export default function ShopScreen() {
         )}
 
         <div className="flex flex-col gap-2">
-          {cat !== "machine" && PARTS.filter((p) => p.category === cat).map((p) => {
+          {cat !== "machine" && PARTS.filter((p) => p.category === cat)
+            .map((p) => ({ p, fit: partFits(p, entry, fitted) }))
+            .sort((a, b) => Number(b.fit.ok) - Number(a.fit.ok))
+            .map(({ p, fit }) => {
             const owned = (profile.parts.owned[p.id] ?? 0) > 0;
-            const equipped = profile.parts.equipped[p.category] === p.id;
+            const equipped = fitted[p.category] === p.id;
             const b = benches[p.id];
             return (
-              <div key={p.id} className={`rounded-2xl border bg-white/[0.03] p-3 ${RARITY_STYLE[p.rarity]}`}>
+              <div key={p.id} className={`rounded-2xl border bg-white/[0.03] p-3 ${RARITY_STYLE[p.rarity]} ${fit.ok ? "" : "opacity-60"}`}>
                 <div className="flex items-start justify-between gap-2">
-                  <div>
+                  {PART_IMAGES.has(p.id) && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={asset(`/images/parts/${p.id}.webp`)} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" loading="lazy" />
+                  )}
+                  <div className="min-w-0 flex-1">
                     <div className="font-semibold">
                       {p.name} {p.rarity !== "common" && <span className="ml-1 text-[10px] uppercase text-sky-300">{p.rarity}</span>}
                     </div>
                     <div className="text-xs text-zinc-400">{p.description}</div>
-                    {p.category !== "battery" && (
+                    {!fit.ok && <div className="mt-0.5 text-[11px] text-rose-300">🚫 {fit.reason}</div>}
+                    {fit.ok && p.category !== "battery" && (
                       <button
                         onClick={() => {
                           const eq = { ...profile.parts.equipped, [p.category]: p.id };
@@ -183,8 +204,12 @@ export default function ShopScreen() {
                   {equipped ? (
                     <span className="shrink-0 rounded-lg bg-emerald-500/20 px-3 py-1.5 text-xs text-emerald-200">装着中</span>
                   ) : owned ? (
-                    <button onClick={() => say(equip(p.id), `${p.name} を装着しました`)} className="shrink-0 rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-semibold text-black">
-                      装着する
+                    <button
+                      disabled={!fit.ok}
+                      onClick={() => say(equip(p.id), `${p.name} を装着しました`)}
+                      className="shrink-0 rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-semibold text-black disabled:bg-white/10 disabled:text-zinc-400"
+                    >
+                      {fit.ok ? "装着する" : "付けられない"}
                     </button>
                   ) : (
                     <button

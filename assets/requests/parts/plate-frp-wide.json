@@ -1,0 +1,12 @@
+{
+  "id": "part-plate-frp-wide",
+  "category": "part-icon",
+  "purpose": "shop image for part plate-frp-wide",
+  "style": "part-icon",
+  "prompt": "Subject: a wide thin glass-fibre (FRP) reinforcement plate for a toy racing car with roller mounting holes at both far ends.",
+  "final": {
+    "path": "public/images/parts/plate-frp-wide.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "part-damper-heavy",
+  "category": "part-icon",
+  "purpose": "shop image for part damper-heavy",
+  "style": "part-icon",
+  "prompt": "Subject: a set of large heavy cylindrical steel mass dampers for a toy racing car with screws.",
+  "final": {
+    "path": "public/images/parts/damper-heavy.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

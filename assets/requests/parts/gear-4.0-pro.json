@@ -1,0 +1,12 @@
+{
+  "id": "part-gear-4.0-pro",
+  "category": "part-icon",
+  "purpose": "shop image for part gear-4.0-pro",
+  "style": "part-icon",
+  "prompt": "Subject: a set of tiny plastic gears for a double-shaft toy racing car: two pinions and two counter gears plus two spur gears, yellow plastic.",
+  "final": {
+    "path": "public/images/parts/gear-4.0-pro.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

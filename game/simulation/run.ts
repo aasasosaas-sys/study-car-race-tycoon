@@ -22,6 +22,9 @@ import {
   AIR_TOLERANCE,
   AUTO_PIT_CHARGER_AMPS,
   BANK_GAIN,
+  BRAKE_DECEL,
+  BRAKE_JUMP_GAIN,
+  DAMPER_GAIN,
   BASIC_CHARGER_AMPS,
   CORNER_GRIP_FACTOR,
   COURSE_OUT_PENALTY_S,
@@ -116,7 +119,7 @@ export function cornerSpeedLimit(m: MachineSpec, radius: number, bank = 0, facto
 
 /** Heavier machines are harder to throw off the track on waves and jumps. */
 function stability(m: MachineSpec): number {
-  return Math.sqrt(totalMass(m) / STABILITY_REF_MASS_KG);
+  return Math.sqrt(totalMass(m) / STABILITY_REF_MASS_KG) * (1 + DAMPER_GAIN * (m.damper ?? 0));
 }
 
 /** Over a hump the wheels leave the track when v²·κ > g; slightly airborne is fine, too much flies off. */
@@ -129,7 +132,8 @@ export function waveSpeedLimit(m: MachineSpec, kappa: number): number {
 export function jumpSpeedLimit(m: MachineSpec, launch: number, landZone: number): number {
   const s2 = Math.sin(2 * Math.abs(launch));
   if (s2 <= 0) return Infinity;
-  return Math.sqrt((GRAVITY * landZone * stability(m)) / s2);
+  // a brake touching the ramp crest shortens and flattens the flight
+  return Math.sqrt((GRAVITY * landZone * stability(m)) / s2) * (1 + BRAKE_JUMP_GAIN * (m.brake ?? 0));
 }
 
 /** Gap jump: below this take-off speed the machine falls into the gap. */
@@ -250,6 +254,8 @@ export function createSimulator(setup: SimSetup): Simulator {
         m.rollingResistance * normal + mass * GRAVITY * Math.sin(seg.grade) + 0.5 * AIR_DENSITY * m.dragArea * v * v + m.bearingLoss * v;
       if (isFinite(seg.radius)) resist += m.rollerFriction * ((mass * v * v) / seg.radius);
       if (seg.waveKappa > 0) resist += WAVE_DAMPING * mass * v * v * seg.waveKappa;
+      // brake sponges rub on slopes, humps and jump ramps
+      if ((m.brake ?? 0) > 0 && (Math.abs(seg.grade) > 0.07 || seg.waveKappa > 0 || seg.launch !== null)) resist += (m.brake ?? 0) * BRAKE_DECEL * mass;
       if (seg.scrub > 0) resist += WASHBOARD_DRAG * mass * v * v * seg.scrub;
       v = Math.max(0, v + ((drive - resist) / mass) * dt);
       maxSpeed = Math.max(maxSpeed, v);

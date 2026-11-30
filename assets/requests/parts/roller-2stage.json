@@ -1,0 +1,12 @@
+{
+  "id": "part-roller-2stage",
+  "category": "part-icon",
+  "purpose": "shop image for part roller-2stage",
+  "style": "part-icon",
+  "prompt": "Subject: a pair of small guide rollers for a toy-scale racing car (they roll along the track wall), with mounting screws: stacked two-stage aluminium rollers (two diameters on one axle), blue anodized.",
+  "final": {
+    "path": "public/images/parts/roller-2stage.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

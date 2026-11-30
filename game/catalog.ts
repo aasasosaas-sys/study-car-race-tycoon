@@ -4,6 +4,7 @@ import type { Course } from "./circuits/course";
 import { machineSpecFor } from "./machines/lineup";
 import type { MachineSpec } from "./machines/types";
 import { buildMachine } from "./parts/build";
+import { fitEquipment } from "./parts/compat";
 import type { Profile } from "./player/profile";
 
 export function getMachine(id: string): MachineSpec {
@@ -12,7 +13,7 @@ export function getMachine(id: string): MachineSpec {
 
 /** The player's machine with equipped parts applied. */
 export function machineFor(p: Profile): MachineSpec {
-  return buildMachine(getMachine(p.machineId), p.parts?.equipped ?? {});
+  return buildMachine(getMachine(p.machineId), fitEquipment(p.parts?.equipped ?? {}, p.machineId, p.parts?.owned ?? {}).equipped);
 }
 
 export function getCourse(id: string): Course {

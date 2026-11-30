@@ -1,0 +1,12 @@
+{
+  "id": "part-brake-hard",
+  "category": "part-icon",
+  "purpose": "shop image for part brake-hard",
+  "style": "part-icon",
+  "prompt": "Subject: a small strip of hard brake sponge (black rubber-like foam) for a toy racing car, on a reinforced plastic brake stay.",
+  "final": {
+    "path": "public/images/parts/brake-hard.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

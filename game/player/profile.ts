@@ -5,10 +5,11 @@ import type { Wallet } from "../economy/rewards";
 import type { BatterySpec, BatteryState } from "../machines/types";
 import type { Facilities } from "../simulation/run";
 import { stepBattery } from "../physics/powertrain";
-import { STARTER_PARTS } from "../parts/catalog";
+import { FREE_PARTS, STARTER_PARTS } from "../parts/catalog";
+import { fitEquipment } from "../parts/compat";
 import type { Equipped } from "../parts/build";
 
-export const PROFILE_VERSION = 3;
+export const PROFILE_VERSION = 4;
 
 export interface SessionRecord {
   id: string;
@@ -63,7 +64,7 @@ export function newProfile(): Profile {
     facilities: { autoPitCharger: false },
     inventory: {},
     history: [],
-    parts: { owned: Object.fromEntries(Object.values(STARTER_PARTS).map((id) => [id, 1])), equipped: { ...STARTER_PARTS } },
+    parts: { owned: Object.fromEntries(FREE_PARTS.map((id) => [id, 1])), equipped: { ...STARTER_PARTS } },
     rngCounter: Math.floor(Math.random() * 2 ** 31),
     machinesOwned: ["machine-001"],
   };
@@ -72,10 +73,14 @@ export function newProfile(): Profile {
 /** Fill fields added in later versions (older saves keep their progress). */
 export function migrateProfile(p: Partial<Profile>): Profile {
   const base = newProfile();
+  const owned = { ...base.parts.owned, ...(p.parts?.owned ?? {}) };
+  const machineId = p.machineId ?? base.machineId;
+  // v4: new part categories get their starter parts; anything not fitting the chassis is swapped
+  const { equipped } = fitEquipment({ ...base.parts.equipped, ...(p.parts?.equipped ?? {}) }, machineId, owned);
   return {
     ...base,
     ...p,
-    parts: { owned: { ...base.parts.owned, ...(p.parts?.owned ?? {}) }, equipped: { ...base.parts.equipped, ...(p.parts?.equipped ?? {}) } },
+    parts: { owned, equipped },
     rngCounter: p.rngCounter ?? base.rngCounter,
     machinesOwned: Array.from(new Set([...(p.machinesOwned ?? []), "machine-001", p.machineId ?? "machine-001"])),
     version: PROFILE_VERSION,

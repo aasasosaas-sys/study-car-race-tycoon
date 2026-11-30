@@ -1,0 +1,12 @@
+{
+  "id": "part-bearing-620",
+  "category": "part-icon",
+  "purpose": "shop image for part bearing-620",
+  "style": "part-icon",
+  "prompt": "Subject: four tiny steel ball bearings (6 mm diameter, visible balls) for a toy racing car, arranged neatly.",
+  "final": {
+    "path": "public/images/parts/bearing-620.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

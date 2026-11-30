@@ -1,0 +1,12 @@
+{
+  "id": "part-roller-wide",
+  "category": "part-icon",
+  "purpose": "shop image for part roller-wide",
+  "style": "part-icon",
+  "prompt": "Subject: a pair of small guide rollers for a toy-scale racing car (they roll along the track wall), with mounting screws: large 19 mm machined aluminium rollers, polished silver.",
+  "final": {
+    "path": "public/images/parts/roller-wide.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

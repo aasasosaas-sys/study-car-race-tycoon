@@ -1,6 +1,7 @@
 /** Shop / inventory actions on the profile (pure; return a new profile or an error message). */
 import { BOX_LABEL, openBox, type BoxId, type BoxReward } from "../economy/boxes";
 import { FACILITIES, getPart } from "../parts/catalog";
+import { fitEquipment, partFitsMachineId } from "../parts/compat";
 import type { Profile } from "../player/profile";
 import { LINEUP } from "../machines/lineup";
 
@@ -21,7 +22,11 @@ export function equipPart(p: Profile, partId: string): ShopResult {
   const part = getPart(partId);
   if (!part) return { ok: false, error: "存在しないパーツです" };
   if ((p.parts.owned[partId] ?? 0) <= 0) return { ok: false, error: "持っていないパーツです" };
-  return { ok: true, profile: { ...p, parts: { ...p.parts, equipped: { ...p.parts.equipped, [part.category]: partId } } } };
+  const fit = partFitsMachineId(partId, p.machineId, p.parts.equipped);
+  if (!fit.ok) return { ok: false, error: fit.reason };
+  // e.g. removing the plate also takes off parts that need it
+  const { equipped } = fitEquipment({ ...p.parts.equipped, [part.category]: partId }, p.machineId, p.parts.owned);
+  return { ok: true, profile: { ...p, parts: { ...p.parts, equipped } } };
 }
 
 export function buyFacility(p: Profile, id: string): ShopResult {
@@ -76,5 +81,7 @@ export function buyMachine(p: Profile, id: string): ShopResult {
 
 export function selectMachine(p: Profile, id: string): ShopResult {
   if (!p.machinesOwned.includes(id)) return { ok: false, error: "持っていないマシンです" };
-  return { ok: true, profile: { ...p, machineId: id } };
+  // parts that do not fit the new chassis / body are swapped for ones that do
+  const { equipped } = fitEquipment(p.parts.equipped, id, p.parts.owned);
+  return { ok: true, profile: { ...p, machineId: id, parts: { ...p.parts, equipped } } };
 }

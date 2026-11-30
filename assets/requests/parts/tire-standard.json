@@ -1,0 +1,12 @@
+{
+  "id": "part-tire-standard",
+  "category": "part-icon",
+  "purpose": "shop image for part tire-standard",
+  "style": "part-icon",
+  "prompt": "Subject: a pair of toy-scale racing car wheels with tyres: 26 mm black rubber tyres with shallow tread on white five-spoke wheels.",
+  "final": {
+    "path": "public/images/parts/tire-standard.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

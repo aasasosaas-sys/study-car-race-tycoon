@@ -10,7 +10,9 @@ import { simulate } from "../../game/simulation/run";
 const combos: Record<string, Record<string, string>> = {
   starter: {},
   "speed+3.5+bearing": { motor: "motor-speed", gear: "gear-3.5", roller: "roller-bearing" },
-  "hyper+wide+low": { motor: "motor-hyper", roller: "roller-wide", tire: "tire-low" },
+  "hyper+wide+low": { motor: "motor-hyper", roller: "roller-wide", tire: "tire-low", plate: "plate-frp" },
+  "hyper+brake+damper": { motor: "motor-hyper", roller: "roller-wide", tire: "tire-low", plate: "plate-frp", brake: "brake-mid", damper: "damper-heavy", bearing: "bearing-620" },
+  "power+brake-hard": { motor: "motor-power", gear: "gear-3.7", roller: "roller-alu-ring", plate: "plate-carbon", brake: "brake-hard", damper: "damper-ball-link", bearing: "bearing-850", tire: "tire-sponge" },
 };
 for (const c of COURSES) {
   const g = courseGeometry(c);

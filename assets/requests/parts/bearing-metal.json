@@ -1,0 +1,12 @@
+{
+  "id": "part-bearing-metal",
+  "category": "part-icon",
+  "purpose": "shop image for part bearing-metal",
+  "style": "part-icon",
+  "prompt": "Subject: four tiny bronze sintered metal bushings for a toy racing car axle, arranged neatly.",
+  "final": {
+    "path": "public/images/parts/bearing-metal.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

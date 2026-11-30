@@ -1,0 +1,12 @@
+{
+  "id": "part-brake-carbon-stay",
+  "category": "part-icon",
+  "purpose": "shop image for part brake-carbon-stay",
+  "style": "part-icon",
+  "prompt": "Subject: a small carbon-fibre brake stay plate for a toy racing car with a thin grey brake sponge attached.",
+  "final": {
+    "path": "public/images/parts/brake-carbon-stay.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

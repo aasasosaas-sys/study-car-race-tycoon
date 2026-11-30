@@ -1,0 +1,12 @@
+{
+  "id": "part-motor-atomic",
+  "category": "part-icon",
+  "purpose": "shop image for part motor-atomic",
+  "style": "part-icon",
+  "prompt": "Subject: a small DC motor for a toy-scale racing car (about 3 cm long): cylindrical can with two flat sides, black plastic end bell with vents, two copper terminals, satin champagne-gold can, one short steel output shaft with a tiny 8-tooth pinion gear.",
+  "final": {
+    "path": "public/images/parts/motor-atomic.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

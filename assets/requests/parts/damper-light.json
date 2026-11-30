@@ -1,0 +1,12 @@
+{
+  "id": "part-damper-light",
+  "category": "part-icon",
+  "purpose": "shop image for part damper-light",
+  "style": "part-icon",
+  "prompt": "Subject: a pair of small cylindrical brass mass dampers (weights) for a toy racing car with mounting screws and collars.",
+  "final": {
+    "path": "public/images/parts/damper-light.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

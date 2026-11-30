@@ -1,0 +1,12 @@
+{
+  "id": "part-roller-plastic",
+  "category": "part-icon",
+  "purpose": "shop image for part roller-plastic",
+  "style": "part-icon",
+  "prompt": "Subject: a pair of small guide rollers for a toy-scale racing car (they roll along the track wall), with mounting screws: plain 9 mm white plastic rollers.",
+  "final": {
+    "path": "public/images/parts/roller-plastic.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

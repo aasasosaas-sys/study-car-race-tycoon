@@ -1,0 +1,12 @@
+{
+  "id": "part-roller-low-friction",
+  "category": "part-icon",
+  "purpose": "shop image for part roller-low-friction",
+  "style": "part-icon",
+  "prompt": "Subject: a pair of small guide rollers for a toy-scale racing car (they roll along the track wall), with mounting screws: large 19 mm titanium-colour rollers with ceramic ball bearings, premium machining.",
+  "final": {
+    "path": "public/images/parts/roller-low-friction.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

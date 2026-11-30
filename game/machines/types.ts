@@ -56,6 +56,10 @@ export interface MachineSpec {
   rollerFriction: number;
   motor: MotorSpec;
   battery: BatterySpec;
+  /** Brake strength 0..1 (brake sponges rubbing on slopes, humps and ramps) */
+  brake?: number;
+  /** Landing/bounce absorption 0..1 (mass dampers, soft tyres) */
+  damper?: number;
 }
 
 export interface BatteryState {

@@ -1,0 +1,12 @@
+{
+  "id": "part-tire-sponge",
+  "category": "part-icon",
+  "purpose": "shop image for part tire-sponge",
+  "style": "part-icon",
+  "prompt": "Subject: a pair of toy-scale racing car wheels with tyres: 26 mm soft sponge tyres (porous foam texture, dark grey) on blue wheels.",
+  "final": {
+    "path": "public/images/parts/tire-sponge.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

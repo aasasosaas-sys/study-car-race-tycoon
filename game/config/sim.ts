@@ -2,7 +2,7 @@
  * Simulation constants. Bump SIM_VERSION whenever results for the same input would change,
  * so stored race results can be re-verified with the matching engine version.
  */
-export const SIM_VERSION = 2; // 2: banks, waves, washboards, jumps, lane-change bridges
+export const SIM_VERSION = 3; // 2: banks, waves, washboards, jumps, lane-change bridges; 3: brakes, dampers, bearings, plates
 
 /** Fixed time step [s] (deterministic, independent of rendering frame rate) */
 export const SIM_DT = 0.02;
@@ -26,6 +26,13 @@ export const WASHBOARD_DRAG = 1.0;
 export const AIR_TOLERANCE = 2.4;
 /** Waves/jumps: stability scales with sqrt(mass / this) */
 export const STABILITY_REF_MASS_KG = 0.15;
+
+/** Brake: deceleration at full strength while rubbing on slopes, humps and ramps [m/s²] (tuning) */
+export const BRAKE_DECEL = 3.0;
+/** Brake: jump/hump speed limit multiplier at full strength = 1 + this (tuning) */
+export const BRAKE_JUMP_GAIN = 0.35;
+/** Mass damper / soft tyres: stability multiplier at full absorption = 1 + this (tuning) */
+export const DAMPER_GAIN = 0.6;
 
 /** Time lost when the machine flies off the course and is put back by a marshal [s] */
 export const COURSE_OUT_PENALTY_S = 3;

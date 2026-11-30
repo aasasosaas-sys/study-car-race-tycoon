@@ -1,0 +1,12 @@
+{
+  "id": "part-motor-sprint",
+  "category": "part-icon",
+  "purpose": "shop image for part motor-sprint",
+  "style": "part-icon",
+  "prompt": "Subject: a small DC motor for a toy-scale racing car (about 3 cm long): cylindrical can with two flat sides, black plastic end bell with vents, two copper terminals, chrome purple can with heat-sink fins, one short steel output shaft with a tiny 8-tooth pinion gear.",
+  "final": {
+    "path": "public/images/parts/motor-sprint.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "part-battery-nimh-power",
+  "category": "part-icon",
+  "purpose": "shop image for part battery-nimh-power",
+  "style": "part-icon",
+  "prompt": "Subject: two high-power rechargeable AA cells, red and black wrap with a lightning-bolt shape (no text).",
+  "final": {
+    "path": "public/images/parts/battery-nimh-power.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

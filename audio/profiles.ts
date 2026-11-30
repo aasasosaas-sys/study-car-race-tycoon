@@ -51,7 +51,22 @@ export interface RollerVoice {
   gain: number;
 }
 
+/** Brake sponge rubbing on slopes and ramps */
+export interface BrakeVoice {
+  band: number;
+  gain: number;
+}
+
+const BRAKES: Record<string, BrakeVoice> = {
+  "brake-soft": { band: 900, gain: 0.12 },
+  "brake-mid": { band: 800, gain: 0.2 },
+  "brake-hard": { band: 700, gain: 0.3 },
+  // carbon stay: harder, scratchier
+  "brake-carbon-stay": { band: 2400, gain: 0.22 },
+};
+
 export interface SoundProfile {
+  brake: BrakeVoice | null;
   motor: MotorVoice;
   gear: GearVoice;
   tire: TireVoice;
@@ -67,6 +82,18 @@ const MOTORS: Record<string, MotorVoice> = {
   "motor-speed": { poles: 3, wave: "sawtooth", harmonic: 0.35, drive: 0.2, brush: 0.3, canResonance: 2600, gain: 0.5 },
   // screaming, gritty
   "motor-hyper": { poles: 3, wave: "square", harmonic: 0.55, drive: 1.4, brush: 0.55, canResonance: 3400, gain: 0.45 },
+  // round, slightly brighter than standard
+  "motor-atomic": { poles: 3, wave: "triangle", harmonic: 0.25, drive: 0.15, brush: 0.3, canResonance: 2100, gain: 0.5 },
+  // light and airy, little brush noise
+  "motor-rev": { poles: 3, wave: "sawtooth", harmonic: 0.2, drive: 0.05, brush: 0.18, canResonance: 2400, gain: 0.45 },
+  // clean, efficient whistle
+  "motor-light": { poles: 3, wave: "sine", harmonic: 0.3, drive: 0, brush: 0.15, canResonance: 2900, gain: 0.5 },
+  // thick and aggressive
+  "motor-power": { poles: 3, wave: "sawtooth", harmonic: 0.45, drive: 1.0, brush: 0.5, canResonance: 2200, gain: 0.5 },
+  // shrill, hot
+  "motor-sprint": { poles: 3, wave: "square", harmonic: 0.7, drive: 1.8, brush: 0.6, canResonance: 4000, gain: 0.42 },
+  // double-shaft flagship: dual-ended whine
+  "motor-mach-pro": { poles: 3, wave: "square", harmonic: 0.6, drive: 1.2, brush: 0.45, canResonance: 3700, gain: 0.45 },
 };
 
 const GEARS: Record<string, GearVoice> = {
@@ -76,6 +103,14 @@ const GEARS: Record<string, GearVoice> = {
   "gear-3.5": { pinionTeeth: 8, spurTeeth: 18, wave: "triangle", gain: 0.24, q: 8 },
   // precision-cut: quiet and pure
   "gear-3.7-precision": { pinionTeeth: 8, spurTeeth: 19, wave: "sine", gain: 0.1, q: 18 },
+  "gear-3.7": { pinionTeeth: 8, spurTeeth: 19, wave: "triangle", gain: 0.2, q: 7 },
+  // low gear: growling, slow beat
+  "gear-5.0": { pinionTeeth: 8, spurTeeth: 25, wave: "sawtooth", gain: 0.22, q: 4 },
+  // double-shaft sets drive both axles directly: one mesh per side, a little brighter
+  "gear-4.0-pro": { pinionTeeth: 9, spurTeeth: 22, wave: "triangle", gain: 0.16, q: 7 },
+  "gear-3.7-pro": { pinionTeeth: 9, spurTeeth: 21, wave: "triangle", gain: 0.18, q: 8 },
+  "gear-3.5-pro": { pinionTeeth: 9, spurTeeth: 20, wave: "triangle", gain: 0.22, q: 9 },
+  "gear-3.5-pro-precision": { pinionTeeth: 9, spurTeeth: 20, wave: "sine", gain: 0.1, q: 20 },
 };
 
 const TIRES: Record<string, TireVoice> = {
@@ -84,20 +119,38 @@ const TIRES: Record<string, TireVoice> = {
   // hard compound: hissy, brighter
   "tire-hard": { brightness: 1500, treadBlocks: 22, gain: 0.42 },
   "tire-large": { brightness: 560, treadBlocks: 20, gain: 0.38 },
+  "tire-low-hard": { brightness: 1400, treadBlocks: 18, gain: 0.38 },
+  // sponge: soft, muffled whoosh
+  "tire-sponge": { brightness: 380, treadBlocks: 0, gain: 0.26 },
+  "tire-large-hard": { brightness: 1250, treadBlocks: 22, gain: 0.44 },
+  "tire-xl": { brightness: 500, treadBlocks: 24, gain: 0.42 },
 };
 
 const ROLLERS: Record<string, RollerVoice> = {
   "roller-plastic": { radius: 0.0065, kind: "click", band: 1800, gain: 0.5 },
   "roller-bearing": { radius: 0.0065, kind: "whir", band: 4200, gain: 0.35 },
   "roller-wide": { radius: 0.0085, kind: "ring", band: 5600, gain: 0.4 },
+  // aluminium with a plastic ring: softer whir
+  "roller-alu-ring": { radius: 0.0065, kind: "whir", band: 3000, gain: 0.3 },
+  "roller-2stage": { radius: 0.0065, kind: "ring", band: 4800, gain: 0.35 },
+  "roller-plastic-19": { radius: 0.0095, kind: "click", band: 1400, gain: 0.45 },
+  "roller-low-friction": { radius: 0.0095, kind: "whir", band: 5200, gain: 0.25 },
 };
+
+/** Exact voice, else the single-shaft sibling of a PRO part (same motor family), else the fallback. */
+function voice<T>(table: Record<string, T>, id: string | undefined, fallback: string): T {
+  if (id && table[id]) return table[id];
+  const family = id?.replace(/-pro$/, "");
+  return (family && table[family]) || table[fallback];
+}
 
 export function soundProfile(equipped: Partial<Equipped>): SoundProfile {
   return {
-    motor: MOTORS[equipped.motor ?? ""] ?? MOTORS["motor-standard"],
-    gear: GEARS[equipped.gear ?? ""] ?? GEARS["gear-4.0"],
-    tire: TIRES[equipped.tire ?? ""] ?? TIRES["tire-standard"],
-    roller: ROLLERS[equipped.roller ?? ""] ?? ROLLERS["roller-plastic"],
+    brake: equipped.brake && equipped.brake !== "brake-none" ? (BRAKES[equipped.brake] ?? BRAKES["brake-mid"]) : null,
+    motor: voice(MOTORS, equipped.motor, "motor-standard"),
+    gear: voice(GEARS, equipped.gear, "gear-4.0"),
+    tire: voice(TIRES, equipped.tire, "tire-standard"),
+    roller: voice(ROLLERS, equipped.roller, "roller-plastic"),
   };
 }
 

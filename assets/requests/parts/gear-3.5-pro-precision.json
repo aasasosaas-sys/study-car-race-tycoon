@@ -1,0 +1,12 @@
+{
+  "id": "part-gear-3.5-pro-precision",
+  "category": "part-icon",
+  "purpose": "shop image for part gear-3.5-pro-precision",
+  "style": "part-icon",
+  "prompt": "Subject: a set of tiny precision gears for a double-shaft toy racing car, black plastic with fine teeth and brass pinions.",
+  "final": {
+    "path": "public/images/parts/gear-3.5-pro-precision.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

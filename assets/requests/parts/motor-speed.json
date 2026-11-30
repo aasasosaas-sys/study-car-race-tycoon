@@ -1,0 +1,12 @@
+{
+  "id": "part-motor-speed",
+  "category": "part-icon",
+  "purpose": "shop image for part motor-speed",
+  "style": "part-icon",
+  "prompt": "Subject: a small DC motor for a toy-scale racing car (about 3 cm long): cylindrical can with two flat sides, black plastic end bell with vents, two copper terminals, orange anodized can with slots, one short steel output shaft with a tiny 8-tooth pinion gear.",
+  "final": {
+    "path": "public/images/parts/motor-speed.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

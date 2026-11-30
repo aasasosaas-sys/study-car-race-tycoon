@@ -1,0 +1,12 @@
+{
+  "id": "part-plate-frp",
+  "category": "part-icon",
+  "purpose": "shop image for part plate-frp",
+  "style": "part-icon",
+  "prompt": "Subject: a thin glass-fibre (FRP) reinforcement plate for a toy racing car bumper, translucent light grey with many mounting holes.",
+  "final": {
+    "path": "public/images/parts/plate-frp.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

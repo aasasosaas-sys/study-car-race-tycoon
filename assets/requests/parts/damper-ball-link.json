@@ -1,0 +1,12 @@
+{
+  "id": "part-damper-ball-link",
+  "category": "part-icon",
+  "purpose": "shop image for part damper-ball-link",
+  "style": "part-icon",
+  "prompt": "Subject: a ball-link mass damper unit for a toy racing car: a carbon arm with a ball joint and a brass weight.",
+  "final": {
+    "path": "public/images/parts/damper-ball-link.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

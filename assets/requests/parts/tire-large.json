@@ -1,0 +1,12 @@
+{
+  "id": "part-tire-large",
+  "category": "part-icon",
+  "purpose": "shop image for part tire-large",
+  "style": "part-icon",
+  "prompt": "Subject: a pair of toy-scale racing car wheels with tyres: 28 mm large-diameter black rubber tyres with tread on silver wheels.",
+  "final": {
+    "path": "public/images/parts/tire-large.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

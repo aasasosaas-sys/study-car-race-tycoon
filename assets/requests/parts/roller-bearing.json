@@ -1,0 +1,12 @@
+{
+  "id": "part-roller-bearing",
+  "category": "part-icon",
+  "purpose": "shop image for part roller-bearing",
+  "style": "part-icon",
+  "prompt": "Subject: a pair of small guide rollers for a toy-scale racing car (they roll along the track wall), with mounting screws: 13 mm rollers with visible ball bearings, black plastic rims.",
+  "final": {
+    "path": "public/images/parts/roller-bearing.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

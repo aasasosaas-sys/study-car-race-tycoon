@@ -1,0 +1,12 @@
+{
+  "id": "part-motor-torque-pro",
+  "category": "part-icon",
+  "purpose": "shop image for part motor-torque-pro",
+  "style": "part-icon",
+  "prompt": "Subject: a small DC motor for a toy-scale racing car (about 3 cm long): cylindrical can with two flat sides, black plastic end bell with vents, two copper terminals, deep green can, output shafts sticking out of BOTH ends of the can (double-shaft motor), a tiny pinion gear on each end.",
+  "final": {
+    "path": "public/images/parts/motor-torque-pro.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}
