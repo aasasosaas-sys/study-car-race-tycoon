@@ -1,0 +1,12 @@
+{
+    "id":  "part-body-clear",
+    "final":  {
+                  "path":  "public/images/parts/body-clear.webp",
+                  "format":  "webp",
+                  "size":  512
+              },
+    "purpose":  "shop image for part body-clear",
+    "prompt":  "Subject: a clear transparent polycarbonate toy racing car body shell (about 16 cm long, sleek futuristic shape), completely see-through glossy plastic with subtle edge highlights, empty inside, viewed alone.",
+    "style":  "part-icon",
+    "category":  "part-icon"
+}

@@ -26,6 +26,7 @@ export function buildMachine(base: MachineSpec, equipped: Partial<Equipped>): Ma
   let gearEff = 0.7;
   let bearingEff = 0;
   let bounce = 0;
+  let bodyStrength = base.bodyStrength ?? 1;
   for (const id of Object.values(eq)) {
     const p = getPart(id);
     if (!p) continue;
@@ -73,11 +74,18 @@ export function buildMachine(base: MachineSpec, equipped: Partial<Equipped>): Ma
         spanBonus = p.spanBonus;
         extraMass += p.massKg;
         break;
+      case "body":
+        // a thin polycarbonate shell is lighter (and sits the mass a little lower)
+        extraMass += p.massKg;
+        cgDelta += p.cgDelta;
+        bodyStrength *= p.strength;
+        break;
     }
   }
   m.drivetrainEfficiency = Math.min(0.92, gearEff + chassisBonus + bearingEff);
   m.rollerSpan = Math.min(MAX_ROLLER_SPAN, span + spanBonus);
   m.damper = Math.max(0, Math.min(1, (m.damper ?? 0) + bounce));
+  m.bodyStrength = bodyStrength;
   m.baseMassKg = base.baseMassKg + extraMass;
   m.cgHeight = base.cgHeight + cgDelta;
   return m;

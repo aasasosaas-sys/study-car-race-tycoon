@@ -1,0 +1,12 @@
+{
+    "id":  "part-body-smoke",
+    "final":  {
+                  "path":  "public/images/parts/body-smoke.webp",
+                  "format":  "webp",
+                  "size":  512
+              },
+    "purpose":  "shop image for part body-smoke",
+    "prompt":  "Subject: a smoke-tinted transparent polycarbonate toy racing car body shell (about 16 cm long, sleek futuristic shape), dark see-through glossy plastic, empty inside, viewed alone.",
+    "style":  "part-icon",
+    "category":  "part-icon"
+}

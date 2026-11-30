@@ -9,9 +9,10 @@ import { BATTERY_NIMH_2AA, MOTOR_SPEED, MOTOR_STANDARD } from "../machines/catal
 import type { Chassis } from "../machines/lineup";
 import type { BatterySpec, MotorSpec } from "../machines/types";
 
-export type PartCategory = "motor" | "gear" | "tire" | "roller" | "brake" | "damper" | "bearing" | "plate" | "battery";
+export type PartCategory = "body" | "motor" | "gear" | "tire" | "roller" | "brake" | "damper" | "bearing" | "plate" | "battery";
 
 export const CATEGORY_LABEL: Record<PartCategory, string> = {
+  body: "ボディ",
   motor: "モーター",
   gear: "ギア",
   tire: "タイヤ",
@@ -45,7 +46,8 @@ export type Part =
   | (PartBase & { category: "damper"; damper: number; massKg: number; cgDelta: number })
   | (PartBase & { category: "bearing"; lossFactor: number; efficiencyBonus: number; massKg: number })
   | (PartBase & { category: "plate"; spanBonus: number; massKg: number })
-  | (PartBase & { category: "battery"; battery: BatterySpec });
+  | (PartBase & { category: "battery"; battery: BatterySpec })
+  | (PartBase & { category: "body"; massKg: number; cgDelta: number; strength: number; look: "solid" | "clear" | "smoke" });
 
 const motor = (id: string, name: string, noLoadRpm: number, resistance: number, o: Partial<MotorSpec> = {}): MotorSpec => ({
   id,
@@ -86,6 +88,10 @@ const M = (id: string, m: MotorSpec, shaft: Chassis, description: string, price:
 const G = (id: string, name: string, gearRatio: number, efficiency: number, shaft: Chassis, description: string, price: number, rarity: Part["rarity"] = "common"): Part => ({ id, category: "gear", name, gearRatio, efficiency, shaft, description, price, rarity });
 
 export const PARTS: Part[] = [
+  // ---- body shell material (same shape; the shell itself is swapped)
+  { id: "body-abs", category: "body", name: "標準ボディ（ABS）", description: "丈夫な標準ボディ。", price: 0, rarity: "common", massKg: 0, cgDelta: 0, strength: 1, look: "solid" },
+  { id: "body-clear", category: "body", name: "クリヤーボディ（ポリカ）", description: "薄いポリカーボネート製。軽くて中が透けて見える。軽い分ジャンプで飛ばされやすい。", price: 2400, rarity: "rare", massKg: -0.006, cgDelta: -0.0004, strength: 0.9, look: "clear" },
+  { id: "body-smoke", category: "body", name: "スモーククリヤーボディ", description: "うっすら黒いクリヤー。軽さはクリヤーと同じ。", price: 2600, rarity: "rare", massKg: -0.006, cgDelta: -0.0004, strength: 0.9, look: "smoke" },
   // ---- motors: single shaft
   M("motor-standard", MOTOR_STANDARD, "single", "扱いやすく省エネ。最初の1台に。", 0),
   M("motor-atomic", M_ATOMIC, "single", "回転とトルクのバランス型。", 700),
@@ -163,6 +169,7 @@ export const PARTS: Part[] = [
 
 /** Starter parts of the single-shaft layout (the double-shaft layout swaps motor and gear). */
 export const STARTER_PARTS: Record<PartCategory, string> = {
+  body: "body-abs",
   motor: "motor-standard",
   gear: "gear-4.0",
   tire: "tire-standard",

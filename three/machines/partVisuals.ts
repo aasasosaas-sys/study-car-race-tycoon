@@ -120,6 +120,43 @@ export function applyPartVisuals(scene: THREE.Object3D, equipped: Partial<Equipp
     });
   }
   const root = scene.getObjectByName("Machine_001") ?? scene.children[0] ?? scene;
+  // clear (polycarbonate) body: the shell turns see-through so the chassis, motor and batteries show
+  const body = getPart(equipped.body ?? "");
+  if (body && body.category === "body" && body.look !== "solid") {
+    root.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      let a: THREE.Object3D | null = o;
+      let isBody = false;
+      while (a && a !== root) {
+        if (/^Body/.test(a.name)) isBody = true;
+        a = a.parent;
+      }
+      if (!isBody) return;
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      const next = mats.map((m) => {
+        const c = (m as THREE.MeshStandardMaterial).clone();
+        c.transparent = true;
+        c.depthWrite = false;
+        c.side = THREE.DoubleSide;
+        c.metalness = 0;
+        c.roughness = 0.08;
+        c.map = null;
+        if (body.look === "smoke") {
+          c.color.set("#16191e");
+          c.opacity = 0.5;
+        } else {
+          // keep a faint tint of the paint
+          c.color.lerp(new THREE.Color("#ffffff"), 0.6);
+          c.opacity = 0.22;
+        }
+        c.needsUpdate = true;
+        return c;
+      });
+      mesh.material = Array.isArray(mesh.material) ? next : next[0];
+      mesh.renderOrder = 3;
+    });
+  }
   const tire = getPart(equipped.tire ?? "");
   const roller = equipped.roller ?? "roller-plastic";
   const plate = getPart(equipped.plate ?? "");

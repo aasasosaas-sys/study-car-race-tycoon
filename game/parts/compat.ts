@@ -36,7 +36,7 @@ export function fitEquipment(equipped: Partial<Equipped>, machineId: string, own
   const out = { ...starters, ...equipped } as Equipped;
   const swapped: string[] = [];
   // plate first, so plate-dependent parts are checked against the final plate
-  const order: PartCategory[] = ["plate", "motor", "gear", "tire", "roller", "brake", "damper", "bearing", "battery"];
+  const order: PartCategory[] = ["plate", "body", "motor", "gear", "tire", "roller", "brake", "damper", "bearing", "battery"];
   for (const cat of order) {
     const cur = getPart(out[cat]);
     if (cur && partFits(cur, m, out).ok) continue;
