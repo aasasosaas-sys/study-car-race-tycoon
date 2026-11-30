@@ -225,6 +225,23 @@ export function applyPartVisuals(scene: THREE.Object3D, equipped: Partial<Equipp
   const gear = scene.getObjectByName("Gearbox");
   const gc = GEAR_COLOR[equipped.gear ?? ""];
   if (gear && gc) recolor(gear, gc, { metal: equipped.gear?.includes("precision") ? 0.3 : 0, rough: 0.45, filter: (m) => m.metalness < 0.5 });
+  // smoked see-through gear cover so the turning gears show (the gears are separate children named Gear_*)
+  const box = scene.getObjectByName("Gearbox");
+  box?.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    for (let a: THREE.Object3D | null = o; a && a !== box; a = a.parent) if (a.name.startsWith("Gear_")) return;
+    const mats = (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).map((m) => {
+      const c = (m as THREE.MeshStandardMaterial).clone();
+      if (c.metalness < 0.9) {
+        c.transparent = true;
+        c.opacity = 0.32;
+        c.depthWrite = false;
+      }
+      return c;
+    });
+    mesh.material = Array.isArray(mesh.material) ? mats : mats[0];
+  });
 
   const bc = BATTERY_COLOR[equipped.battery ?? ""];
   for (const n of ["Battery_Left", "Battery_Right"]) {

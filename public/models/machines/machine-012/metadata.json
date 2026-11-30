@@ -12,23 +12,23 @@
   "lods": {
     "lod0": {
       "file": "machine-lod0.glb",
-      "triangles": 121648,
-      "bytes": 4437032
+      "triangles": 121644,
+      "bytes": 4462836
     },
     "lod1": {
       "file": "machine-lod1.glb",
-      "triangles": 27396,
-      "bytes": 1230352
+      "triangles": 27508,
+      "bytes": 1259904
     },
     "lod2": {
       "file": "machine-lod2.glb",
-      "triangles": 7535,
-      "bytes": 509824
+      "triangles": 7536,
+      "bytes": 515244
     },
     "ultra": {
       "file": "machine-ultra.glb",
-      "triangles": 461648,
-      "bytes": 15395064
+      "triangles": 461644,
+      "bytes": 15360256
     }
   },
   "parts": [
@@ -119,9 +119,9 @@
       "id": "machine-012.Gearbox",
       "object": "Gearbox",
       "position_m": [
-        -0.0297,
-        0.0138,
-        0.0202
+        -0.03685,
+        0.017,
+        0.0135
       ],
       "dimensions_mm": [
         34.0,
@@ -496,5 +496,5 @@
   },
   "license": "Body shell generated with Tencent Hunyuan3D-2mini (Tencent Hunyuan 3D 2.0 Community License; outputs are not model derivatives), painted from an OpenAI-generated concept image; chassis and parts procedural.",
   "validation": "OK",
-  "build_seconds": 31.5
+  "build_seconds": 33.7
 }

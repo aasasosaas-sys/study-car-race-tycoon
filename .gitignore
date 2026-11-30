@@ -64,3 +64,5 @@ assets/source/raw-3d/props/**/*.ply
 assets/source/blender/*-ai.blend
 assets/source/raw-3d/**/hy3d-ultra/*.ply
 assets/source/raw-3d/**/hy3d-ultra/*_proj.npz
+assets/source/blender/*.blend1
+assets/source/blender/*.blend@

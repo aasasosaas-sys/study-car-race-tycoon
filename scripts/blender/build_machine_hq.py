@@ -177,6 +177,8 @@ if ULTRA:
 
 blend_path = os.path.join(L.ROOT, out["blend"])
 os.makedirs(os.path.dirname(blend_path), exist_ok=True)
+# no .blend1 backups: renaming them sometimes fails on Windows (file briefly locked) and aborts the build
+bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=blend_path)
 lod_info = {"lod0": {"file": "machine-lod0.glb", "triangles": lod0_tris, "bytes": export(os.path.join(out_dir, "machine-lod0.glb"))}}
 log(f"exported LOD0 {lod_info['lod0']}")
