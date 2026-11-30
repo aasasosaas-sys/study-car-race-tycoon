@@ -1,0 +1,12 @@
+{
+  "id": "part-electric-gold-x",
+  "category": "part-icon",
+  "purpose": "shop image for part electric-gold-x (modelled on Tamiya item 15237)",
+  "style": "part-icon",
+  "prompt": "Subject: a toy-scale Mini 4WD style tuning part: gold plated terminal set, generic original design (no logos, no brand marks, no packaging).",
+  "final": {
+    "path": "public/images/parts/electric-gold-x.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

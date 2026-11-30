@@ -1,0 +1,12 @@
+{
+  "id": "part-plate-frp-wide-front-vz",
+  "category": "part-icon",
+  "purpose": "shop image for part plate-frp-wide-front-vz (modelled on Tamiya item 15524)",
+  "style": "part-icon",
+  "prompt": "Subject: a toy-scale Mini 4WD style tuning part: frp wide front plate, generic original design (no logos, no brand marks, no packaging).",
+  "final": {
+    "path": "public/images/parts/plate-frp-wide-front-vz.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

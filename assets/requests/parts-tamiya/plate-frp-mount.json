@@ -1,0 +1,12 @@
+{
+  "id": "part-plate-frp-mount",
+  "category": "part-icon",
+  "purpose": "shop image for part plate-frp-mount (modelled on Tamiya item 15150)",
+  "style": "part-icon",
+  "prompt": "Subject: a toy-scale Mini 4WD style tuning part: frp mount plate set, generic original design (no logos, no brand marks, no packaging).",
+  "final": {
+    "path": "public/images/parts/plate-frp-mount.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

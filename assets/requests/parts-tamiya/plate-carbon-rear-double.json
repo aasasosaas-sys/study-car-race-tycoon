@@ -1,0 +1,12 @@
+{
+  "id": "part-plate-carbon-rear-double",
+  "category": "part-icon",
+  "purpose": "shop image for part plate-carbon-rear-double (modelled on Tamiya item 15412)",
+  "style": "part-icon",
+  "prompt": "Subject: a toy-scale Mini 4WD style tuning part: carbon reinforced rear double roller stay, generic original design (no logos, no brand marks, no packaging).",
+  "final": {
+    "path": "public/images/parts/plate-carbon-rear-double.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "part-plate-alu-motor-support",
+  "category": "part-icon",
+  "purpose": "shop image for part plate-alu-motor-support (modelled on Tamiya item 15149)",
+  "style": "part-icon",
+  "prompt": "Subject: a toy-scale Mini 4WD style tuning part: aluminum motor support, generic original design (no logos, no brand marks, no packaging).",
+  "final": {
+    "path": "public/images/parts/plate-alu-motor-support.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

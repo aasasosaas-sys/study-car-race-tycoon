@@ -1,0 +1,12 @@
+{
+  "id": "part-gear-carbon-g13",
+  "category": "part-icon",
+  "purpose": "shop image for part gear-carbon-g13 (modelled on Tamiya item 15462)",
+  "style": "part-icon",
+  "prompt": "Subject: a toy-scale Mini 4WD style tuning part: carbon reinforced spur & 8t pinion gear set, generic original design (no logos, no brand marks, no packaging).",
+  "final": {
+    "path": "public/images/parts/gear-carbon-g13.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

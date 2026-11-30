@@ -1,0 +1,12 @@
+{
+  "id": "part-motor-rev2-pro",
+  "category": "part-icon",
+  "purpose": "shop image for part motor-rev2-pro (modelled on Tamiya item 15488)",
+  "style": "part-icon",
+  "prompt": "Subject: a toy-scale Mini 4WD style tuning part: rev-tuned 2 motor pro (double shaft), generic original design (no logos, no brand marks, no packaging).",
+  "final": {
+    "path": "public/images/parts/motor-rev2-pro.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

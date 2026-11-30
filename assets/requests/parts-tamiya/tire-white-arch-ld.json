@@ -1,0 +1,12 @@
+{
+  "id": "part-tire-white-arch-ld",
+  "category": "part-icon",
+  "purpose": "shop image for part tire-white-arch-ld (modelled on Tamiya item 15414)",
+  "style": "part-icon",
+  "prompt": "Subject: a toy-scale Mini 4WD style tuning part: narrow large dia. wheel & white arched tires, generic original design (no logos, no brand marks, no packaging).",
+  "final": {
+    "path": "public/images/parts/tire-white-arch-ld.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

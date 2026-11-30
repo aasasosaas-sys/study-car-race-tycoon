@@ -1,0 +1,12 @@
+{
+  "id": "part-bearing-hg-round",
+  "category": "part-icon",
+  "purpose": "shop image for part bearing-hg-round (modelled on Tamiya item 15519)",
+  "style": "part-icon",
+  "prompt": "Subject: a toy-scale Mini 4WD style tuning part: round hole ball bearings (4pcs.), generic original design (no logos, no brand marks, no packaging).",
+  "final": {
+    "path": "public/images/parts/bearing-hg-round.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

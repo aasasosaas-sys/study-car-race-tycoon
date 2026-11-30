@@ -27,6 +27,8 @@ export function buildMachine(base: MachineSpec, equipped: Partial<Equipped>): Ma
   let bearingEff = 0;
   let bounce = 0;
   let bodyStrength = base.bodyStrength ?? 1;
+  let resistanceDelta = 0;
+  let coolingBonus = 0;
   for (const id of Object.values(eq)) {
     const p = getPart(id);
     if (!p) continue;
@@ -80,8 +82,16 @@ export function buildMachine(base: MachineSpec, equipped: Partial<Equipped>): Ma
         cgDelta += p.cgDelta;
         bodyStrength *= p.strength;
         break;
+      case "electric":
+        resistanceDelta += p.resistanceDelta;
+        coolingBonus += p.coolingBonus;
+        extraMass += p.massKg;
+        break;
     }
   }
+  // terminals lower the circuit resistance (spread over the two cells); cooling helps the motor shed heat
+  if (resistanceDelta) m.battery = { ...m.battery, cellResistance: Math.max(0.005, m.battery.cellResistance + resistanceDelta / 2) };
+  if (coolingBonus) m.motor = { ...m.motor, cooling: m.motor.cooling + coolingBonus };
   m.drivetrainEfficiency = Math.min(0.92, gearEff + chassisBonus + bearingEff);
   m.rollerSpan = Math.min(MAX_ROLLER_SPAN, span + spanBonus);
   m.damper = Math.max(0, Math.min(1, (m.damper ?? 0) + bounce));

@@ -1,0 +1,12 @@
+{
+  "id": "part-tire-hg-lowrebound",
+  "category": "part-icon",
+  "purpose": "shop image for part tire-hg-lowrebound (modelled on Tamiya item 15507)",
+  "style": "part-icon",
+  "prompt": "Subject: a toy-scale Mini 4WD style tuning part: low rebound sponge tires (for large dia. narrow wheels), generic original design (no logos, no brand marks, no packaging).",
+  "final": {
+    "path": "public/images/parts/tire-hg-lowrebound.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

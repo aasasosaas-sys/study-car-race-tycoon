@@ -1,0 +1,12 @@
+{
+  "id": "part-roller-13-plastic-bb",
+  "category": "part-icon",
+  "purpose": "shop image for part roller-13-plastic-bb (modelled on Tamiya item 15551)",
+  "style": "part-icon",
+  "prompt": "Subject: a toy-scale Mini 4WD style tuning part: 13mm plastic rollers (blue) ball bearing type, generic original design (no logos, no brand marks, no packaging).",
+  "final": {
+    "path": "public/images/parts/roller-13-plastic-bb.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

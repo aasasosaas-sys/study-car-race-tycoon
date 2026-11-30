@@ -1,0 +1,12 @@
+{
+  "id": "part-plate-hg-carbon-13-19",
+  "category": "part-icon",
+  "purpose": "shop image for part plate-hg-carbon-13-19 (modelled on Tamiya item 15497)",
+  "style": "part-icon",
+  "prompt": "Subject: a toy-scale Mini 4WD style tuning part: carbon reinforcing plate for 13/19mm roller (1.5mm), generic original design (no logos, no brand marks, no packaging).",
+  "final": {
+    "path": "public/images/parts/plate-hg-carbon-13-19.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

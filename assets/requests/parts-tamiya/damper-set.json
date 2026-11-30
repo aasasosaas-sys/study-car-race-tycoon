@@ -1,0 +1,12 @@
+{
+  "id": "part-damper-set",
+  "category": "part-icon",
+  "purpose": "shop image for part damper-set (modelled on Tamiya item 15392)",
+  "style": "part-icon",
+  "prompt": "Subject: a toy-scale Mini 4WD style tuning part: mass damper set, generic original design (no logos, no brand marks, no packaging).",
+  "final": {
+    "path": "public/images/parts/damper-set.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

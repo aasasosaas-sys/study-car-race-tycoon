@@ -9,6 +9,7 @@
  *   rollers      f = v / (2π · roller radius)
  */
 import type { Equipped } from "../game/parts/build";
+import { getPart } from "../game/parts/catalog";
 
 export interface MotorVoice {
   /** commutator pulses per revolution */
@@ -137,11 +138,38 @@ const ROLLERS: Record<string, RollerVoice> = {
   "roller-low-friction": { radius: 0.0095, kind: "whir", band: 5200, gain: 0.25 },
 };
 
-/** Exact voice, else the single-shaft sibling of a PRO part (same motor family), else the fallback. */
+/**
+ * A voice for parts without a hand-tuned one, derived from the part's own numbers (deterministic), so every
+ * motor / gear / tyre / roller still sounds different.
+ */
+function derived(id: string): MotorVoice | GearVoice | TireVoice | RollerVoice | null {
+  const p = getPart(id);
+  if (!p) return null;
+  switch (p.category) {
+    case "motor": {
+      const rpm = p.motor.noLoadRpm;
+      const hot = Math.max(0, (rpm - 18000) / 12000);
+      return { poles: 3, wave: hot > 0.6 ? "square" : rpm > 18500 ? "sawtooth" : "triangle", harmonic: 0.15 + hot * 0.5, drive: Math.max(0, (1 - p.motor.resistance) * 2.2), brush: 0.2 + p.motor.frictionTorque * 300, canResonance: 1200 + (rpm - 15000) * 0.17, gain: 0.48 } as MotorVoice;
+    }
+    case "gear": {
+      const spur = Math.round(p.gearRatio * (p.shaft === "double" ? 5.5 : 5));
+      return { pinionTeeth: p.shaft === "double" ? 9 : 8, spurTeeth: spur, wave: p.efficiency >= 0.74 ? "sine" : "triangle", gain: p.efficiency >= 0.74 ? 0.12 : 0.19, q: p.efficiency >= 0.74 ? 14 : 7 } as GearVoice;
+    }
+    case "tire":
+      return { brightness: Math.round(300 + (0.04 - p.rollingResistance) * 60000 - p.bounce * 400), treadBlocks: p.bounce > 0.2 ? 0 : Math.round(p.diameterMm * 0.75), gain: 0.3 + (0.04 - p.rollingResistance) * 6 } as TireVoice;
+    case "roller":
+      return { radius: (p.span > 0.103 ? 0.0095 : p.span > 0.1 ? 0.0085 : 0.0065), kind: p.friction >= 0.055 ? "click" : p.friction <= 0.042 ? "ring" : "whir", band: Math.round(1200 + (0.07 - p.friction) * 120000), gain: 0.3 + p.friction * 2 } as RollerVoice;
+    default:
+      return null;
+  }
+}
+
+/** Exact voice, else the single-shaft sibling of a PRO part (same motor family), else one derived from the part, else the fallback. */
 function voice<T>(table: Record<string, T>, id: string | undefined, fallback: string): T {
   if (id && table[id]) return table[id];
   const family = id?.replace(/-pro$/, "");
-  return (family && table[family]) || table[fallback];
+  if (family && table[family]) return table[family];
+  return ((id && (derived(id) as T | null)) || table[fallback]) as T;
 }
 
 export function soundProfile(equipped: Partial<Equipped>): SoundProfile {

@@ -1,0 +1,12 @@
+{
+  "id": "part-brake-frp-rear-stay",
+  "category": "part-icon",
+  "purpose": "shop image for part brake-frp-rear-stay (modelled on Tamiya item 15518)",
+  "style": "part-icon",
+  "prompt": "Subject: a toy-scale Mini 4WD style tuning part: frp rear brake stay set, generic original design (no logos, no brand marks, no packaging).",
+  "final": {
+    "path": "public/images/parts/brake-frp-rear-stay.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

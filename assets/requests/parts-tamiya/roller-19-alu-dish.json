@@ -1,0 +1,12 @@
+{
+  "id": "part-roller-19-alu-dish",
+  "category": "part-icon",
+  "purpose": "shop image for part roller-19-alu-dish (modelled on Tamiya item 15426)",
+  "style": "part-icon",
+  "prompt": "Subject: a toy-scale Mini 4WD style tuning part: 19mm aluminum rollers w/plastic rings (dish type), generic original design (no logos, no brand marks, no packaging).",
+  "final": {
+    "path": "public/images/parts/roller-19-alu-dish.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "part-plate-frp-short",
+  "category": "part-icon",
+  "purpose": "shop image for part plate-frp-short (modelled on Tamiya item 15431)",
+  "style": "part-icon",
+  "prompt": "Subject: a toy-scale Mini 4WD style tuning part: frp reinforcing plate set (short), generic original design (no logos, no brand marks, no packaging).",
+  "final": {
+    "path": "public/images/parts/plate-frp-short.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

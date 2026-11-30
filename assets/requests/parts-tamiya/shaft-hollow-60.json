@@ -1,0 +1,12 @@
+{
+  "id": "part-shaft-hollow-60",
+  "category": "part-icon",
+  "purpose": "shop image for part shaft-hollow-60 (modelled on Tamiya item 15440)",
+  "style": "part-icon",
+  "prompt": "Subject: a toy-scale Mini 4WD style tuning part: 60mm hollow stainless steel shaft, generic original design (no logos, no brand marks, no packaging).",
+  "final": {
+    "path": "public/images/parts/shaft-hollow-60.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

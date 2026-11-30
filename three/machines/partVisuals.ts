@@ -103,6 +103,24 @@ export interface PartVisualResult {
   rideHeight: number;
 }
 
+/** Looks for parts without a hand-picked one (e.g. the Tamiya-based line-up), from their data and name. */
+function derivedTireLook(p: ReturnType<typeof getPart>) {
+  if (!p || p.category !== "tire") return null;
+  const carbon = p.name.includes("カーボン");
+  const wheel = carbon ? "#1a1c20" : p.name.includes("メッキ") ? "#d9dde3" : p.name.includes("ホワイト") ? "#f0f0ec" : "#c4c8cf";
+  if (p.bounce >= 0.2) return { tire: p.name.includes("ブルー") ? "#2c55c9" : "#2f3237", wheel, rough: 1 };
+  if (p.rollingResistance <= 0.021) return { tire: p.name.includes("グレー") ? "#8a9098" : "#5c6066", wheel, rough: 0.55 };
+  if (p.name.includes("ホワイト")) return { tire: "#ecece6", wheel, rough: 0.8 };
+  return { tire: "#121315", wheel, rough: 0.85 };
+}
+
+function derivedRollerLook(name: string) {
+  if (name.includes("アルミ")) return { color: name.includes("HG") ? "#c9ced6" : "#d5d9de", metal: 0.8, rough: 0.3 };
+  if (name.includes("ブルー") || name.includes("青")) return { color: "#2f6bff", metal: 0.1, rough: 0.45 };
+  if (name.includes("ブラック") || name.includes("13-13")) return { color: "#1b1d22", metal: 0.1, rough: 0.45 };
+  return { color: "#f2f2ee", metal: 0, rough: 0.55 };
+}
+
 export function applyPartVisuals(scene: THREE.Object3D, equipped: Partial<Equipped>, paint?: string): PartVisualResult {
   // the player's paint colour on the main body paint
   if (paint) {
@@ -165,7 +183,7 @@ export function applyPartVisuals(scene: THREE.Object3D, equipped: Partial<Equipp
   // tyres + wheels: diameter and compound colours
   const d = tire && tire.category === "tire" ? tire.diameterMm : BASE_TIRE_MM;
   const k = d / BASE_TIRE_MM;
-  const look = TIRE_LOOK[equipped.tire ?? ""] ?? TIRE_LOOK["tire-standard"];
+  const look = TIRE_LOOK[equipped.tire ?? ""] ?? derivedTireLook(tire) ?? TIRE_LOOK["tire-standard"];
   for (const c of ["FL", "FR", "RL", "RR"]) {
     for (const n of [`Tire_${c}`, `Wheel_${c}`]) {
       const o = scene.getObjectByName(n);
@@ -180,8 +198,9 @@ export function applyPartVisuals(scene: THREE.Object3D, equipped: Partial<Equipp
   }
 
   // rollers: size, finish, and how far out the plate puts them
-  const rs = ROLLER_SCALE[roller] ?? 1;
-  const rl = ROLLER_LOOK[roller] ?? ROLLER_LOOK["roller-plastic"];
+  const rp = getPart(roller);
+  const rs = ROLLER_SCALE[roller] ?? (rp && rp.category === "roller" ? (rp.span >= 0.103 ? 1.12 : rp.span >= 0.1 ? 1 : rp.span >= 0.095 ? 0.85 : 0.72) : 1);
+  const rl = ROLLER_LOOK[roller] ?? (rp ? derivedRollerLook(rp.name) : null) ?? ROLLER_LOOK["roller-plastic"];
   for (const c of ["FL", "FR", "RL", "RR"]) {
     const o = scene.getObjectByName(`Roller_${c}`);
     if (!o) continue;

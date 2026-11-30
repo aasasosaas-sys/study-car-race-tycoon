@@ -8,8 +8,9 @@
 import { BATTERY_NIMH_2AA, MOTOR_SPEED, MOTOR_STANDARD } from "../machines/catalog";
 import type { Chassis } from "../machines/lineup";
 import type { BatterySpec, MotorSpec } from "../machines/types";
+import { TAMIYA_PARTS } from "./catalogTamiya";
 
-export type PartCategory = "body" | "motor" | "gear" | "tire" | "roller" | "brake" | "damper" | "bearing" | "plate" | "battery";
+export type PartCategory = "body" | "motor" | "gear" | "tire" | "roller" | "brake" | "damper" | "bearing" | "plate" | "battery" | "electric";
 
 export const CATEGORY_LABEL: Record<PartCategory, string> = {
   body: "ボディ",
@@ -22,6 +23,7 @@ export const CATEGORY_LABEL: Record<PartCategory, string> = {
   bearing: "軸受け",
   plate: "プレート",
   battery: "電池",
+  electric: "電気系",
 };
 
 interface PartBase {
@@ -35,6 +37,8 @@ interface PartBase {
   image?: string;
   /** Needs a reinforcement plate to mount (wide rollers, heavy dampers) */
   needsPlate?: boolean;
+  /** Tamiya item number of the real grade-up part this one is modelled on (reference only) */
+  item?: number;
 }
 
 export type Part =
@@ -47,7 +51,9 @@ export type Part =
   | (PartBase & { category: "bearing"; lossFactor: number; efficiencyBonus: number; massKg: number })
   | (PartBase & { category: "plate"; spanBonus: number; massKg: number })
   | (PartBase & { category: "battery"; battery: BatterySpec })
-  | (PartBase & { category: "body"; massKg: number; cgDelta: number; strength: number; look: "solid" | "clear" | "smoke" });
+  | (PartBase & { category: "body"; massKg: number; cgDelta: number; strength: number; look: "solid" | "clear" | "smoke" })
+  /** terminals and cooling: total circuit resistance change [Ω], extra motor cooling */
+  | (PartBase & { category: "electric"; resistanceDelta: number; coolingBonus: number; massKg: number });
 
 const motor = (id: string, name: string, noLoadRpm: number, resistance: number, o: Partial<MotorSpec> = {}): MotorSpec => ({
   id,
@@ -165,6 +171,8 @@ export const PARTS: Part[] = [
   { id: "battery-nimh-light", category: "battery", name: BATTERY_LIGHT.name, description: "軽いが容量は少なめ。", price: 1200, rarity: "common", battery: BATTERY_LIGHT },
   { id: "battery-nimh-2500", category: "battery", name: BATTERY_HIGH_CAPACITY.name, description: "長持ち。少し重い。", price: 1600, rarity: "rare", battery: BATTERY_HIGH_CAPACITY },
   { id: "battery-nimh-power", category: "battery", name: BATTERY_POWER.name, description: "内部抵抗が小さく電圧が落ちにくい。容量は少なめ。", price: 2400, rarity: "rare", battery: BATTERY_POWER },
+  // ---- modelled on the Tamiya grade-up parts line-up (see catalogTamiya.ts)
+  ...TAMIYA_PARTS,
 ];
 
 /** Starter parts of the single-shaft layout (the double-shaft layout swaps motor and gear). */
@@ -179,6 +187,7 @@ export const STARTER_PARTS: Record<PartCategory, string> = {
   bearing: "bearing-bushing",
   plate: "plate-none",
   battery: "battery-nimh-2aa",
+  electric: "electric-standard",
 };
 
 export const STARTER_BY_CHASSIS: Record<Chassis, Record<PartCategory, string>> = {

@@ -1,0 +1,12 @@
+{
+  "id": "part-plate-frp-rear-multi",
+  "category": "part-icon",
+  "purpose": "shop image for part plate-frp-rear-multi (modelled on Tamiya item 15430)",
+  "style": "part-icon",
+  "prompt": "Subject: a toy-scale Mini 4WD style tuning part: frp rear multi roller setting stay, generic original design (no logos, no brand marks, no packaging).",
+  "final": {
+    "path": "public/images/parts/plate-frp-rear-multi.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

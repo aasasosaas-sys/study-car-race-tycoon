@@ -1,0 +1,12 @@
+{
+  "id": "part-plate-frp-x",
+  "category": "part-icon",
+  "purpose": "shop image for part plate-frp-x (modelled on Tamiya item 15242)",
+  "style": "part-icon",
+  "prompt": "Subject: a toy-scale Mini 4WD style tuning part: frp plate, generic original design (no logos, no brand marks, no packaging).",
+  "final": {
+    "path": "public/images/parts/plate-frp-x.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

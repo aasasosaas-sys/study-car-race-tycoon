@@ -1,0 +1,12 @@
+{
+  "id": "part-tire-reston-blue",
+  "category": "part-icon",
+  "purpose": "shop image for part tire-reston-blue (modelled on Tamiya item 15117)",
+  "style": "part-icon",
+  "prompt": "Subject: a toy-scale Mini 4WD style tuning part: sponge tires (blue), generic original design (no logos, no brand marks, no packaging).",
+  "final": {
+    "path": "public/images/parts/tire-reston-blue.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

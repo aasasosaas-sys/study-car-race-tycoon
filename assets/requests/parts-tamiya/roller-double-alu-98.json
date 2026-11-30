@@ -1,0 +1,12 @@
+{
+  "id": "part-roller-double-alu-98",
+  "category": "part-icon",
+  "purpose": "shop image for part roller-double-alu-98 (modelled on Tamiya item 15403)",
+  "style": "part-icon",
+  "prompt": "Subject: a toy-scale Mini 4WD style tuning part: double aluminum rollers (9-8mm), generic original design (no logos, no brand marks, no packaging).",
+  "final": {
+    "path": "public/images/parts/roller-double-alu-98.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}
