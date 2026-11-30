@@ -22,9 +22,12 @@ import {
   AIR_TOLERANCE,
   AUTO_PIT_CHARGER_AMPS,
   BANK_GAIN,
+  BANK_SCRAPE_MIN,
   BRAKE_DECEL,
   BRAKE_JUMP_GAIN,
   DAMPER_GAIN,
+  SCRAPE_KINK,
+  SCRAPE_STUCK,
   BASIC_CHARGER_AMPS,
   CORNER_GRIP_FACTOR,
   COURSE_OUT_PENALTY_S,
@@ -134,6 +137,34 @@ export function jumpSpeedLimit(m: MachineSpec, launch: number, landZone: number)
   if (s2 <= 0) return Infinity;
   // a brake touching the ramp crest shortens and flattens the flight
   return Math.sqrt((GRAVITY * landZone * stability(m)) / s2) * (1 + BRAKE_JUMP_GAIN * (m.brake ?? 0));
+}
+
+/**
+ * Steep drop off a flat crest: the machine leaves the edge horizontally; on a straight slope of angle α
+ * the flight along the slope is 2v²·tanα / (g·cosα). It must land on the slope, not past it (a corner
+ * usually follows). Brakes and dampers help as for jumps.
+ */
+export function dropSpeedLimit(m: MachineSpec, slopeAngle: number, run: number): number {
+  const a = Math.abs(slopeAngle);
+  if (run <= 0 || a <= 0) return Infinity;
+  // horizontal flight distance off the edge = run available → v² = g·run / (2·tanα)  (lands on the slope line)
+  return Math.sqrt((GRAVITY * run) / (2 * Math.tan(a))) * Math.sqrt(stability(m)) * (1 + BRAKE_JUMP_GAIN * (m.brake ?? 0));
+}
+
+/**
+ * Where the track bends sharply upward (foot of a steep climb), low parts touch it: brake sponges and
+ * small tyres scrape. Returns 0..1+ (≥ SCRAPE_STUCK = stuck).
+ */
+export function scrapeAt(m: MachineSpec, kink: number): number {
+  if (kink < SCRAPE_KINK) return 0;
+  const steep = Math.min(1, (kink - SCRAPE_KINK) / (25 * (Math.PI / 180)) + 0.4);
+  return (m.brake ?? 0) * (0.013 / m.tireRadius) ** 2 * steep;
+}
+
+/** Speed fraction lost when a banked corner's approach rubs the brake / low tyres (0 = clean bank-through). */
+export function bankScrape(m: MachineSpec, bank: number): number {
+  if (bank < BANK_SCRAPE_MIN) return 0;
+  return 0.45 * (m.brake ?? 0) * (0.013 / m.tireRadius) ** 2 * (bank / ((30 * Math.PI) / 180));
 }
 
 /** Gap jump: below this take-off speed the machine falls into the gap. */
@@ -285,8 +316,19 @@ export function createSimulator(setup: SimSetup): Simulator {
       if (isFinite(lim)) peakRisk = Math.max(peakRisk, v / lim);
       // too slow over a gap → falls in; stuck on a climb (cannot get up) → the marshal lifts it over
       const fell = entering && seg.minFlight > 0 && v < gapMinSpeed(seg.launch ?? 0, seg.minFlight);
+      // flying off a crest into a steep drop
+      const overDrop = entering && seg.dropRun > 0 && v > dropSpeedLimit(m, seg.grade, seg.dropRun);
+      // bank entry: the twisted approach touches low brakes / small tyres ("bank-through" fails → speed loss)
+      if (entering && seg.bank >= BANK_SCRAPE_MIN) v *= 1 - Math.min(0.35, bankScrape(m, seg.bank));
+      // brake / low tyres scraping at the foot of a steep climb: lose speed, or get stuck
+      let stuck = false;
+      if (entering && seg.kink >= SCRAPE_KINK) {
+        const sc = scrapeAt(m, seg.kink);
+        if (sc >= SCRAPE_STUCK) stuck = true;
+        else v *= 1 - Math.min(0.8, sc * 0.9);
+      }
       stallT = seg.grade > 0.03 && v < 0.02 && drive <= resist ? stallT + dt : 0;
-      if (v > lim || fell || stallT > 1) {
+      if (v > lim || fell || overDrop || stuck || stallT > 1) {
         courseOuts++;
         penalty = COURSE_OUT_PENALTY_S;
         v = 0;

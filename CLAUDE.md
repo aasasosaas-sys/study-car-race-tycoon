@@ -195,6 +195,10 @@ docs/         ドキュメント
   - 解放は累計勉強時間（`game/circuits/unlock.ts`）。画面は `/courses`（地図・特徴・今のマシンの予想ラップと飛び出し）。走行中は変更できない
   - バランス確認: `npx tsx scripts/sim/course-probe.ts`
   - 3D: バンクの傾き、橋脚（下を別のコースが通る場所には立てない）、区間ごとの色、ジャンプ中の小さな跳ね
+- 2026-11-30 **ユーザー指定の2コース（動画の説明文と写真から再現。動画そのものは見られない）**
+  - アスレチックタワー(40h): 急降下の直後にタイトコーナー、40°×2m の壁登り、4層らせん。ステーションチャンプ模擬(12h): S字、バンクスルー、着地4枚/3枚のジャンプ、2段下り、逆ぶりLC。施設名や大会名はゲーム内で使わない
+  - 物理を追加（SIM_VERSION=4）: 平らな頂上からの急降下（着地は次のコーナーまでの直線と坂）、急な登り口での擦れ（ブレーキ×(13mm/タイヤ半径)²、0.7以上で止まる）、15°以上のバンクの入口での擦れ
+  - 設計書は `docs/courses/*.md`。部品の一覧と俯瞰図は `npx tsx scripts/sim/course-sheet.ts <id>` で書き出す。1枚＝0.36m と仮定
 - 2026-11-30 **音をサンプル方式に（レースゲームと同じ作り方）**
   - 素材は Stable Audio Open Small をローカル GPU で生成（Stability AI Community License、ユーザーが HF で同意済み）。環境は `tools/.venv-audio`（torch 2.7.1+cu128、numpy<2、pytorch_lightning、imageio-ffmpeg）
   - `scripts/audio/build-samples.py [--only 名前] [--force]`: 生成 → 鳴っている安定区間だけ切り出し → つなぎ目を重ねてループに（単発音は前後を切って減衰）→ AAC(.m4a) → `public/audio/` と `public/audio/samples.json`、元の wav は `assets/source/audio/`、記録は `assets/manifests/audio/`

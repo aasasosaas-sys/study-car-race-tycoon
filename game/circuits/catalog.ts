@@ -1,4 +1,5 @@
 import { runOf, type Course, type Segment } from "./course";
+import { courseGeometry } from "./geometry";
 
 /*
  * Original courses built from the kinds of sections used on real Mini 4WD tracks
@@ -281,4 +282,137 @@ export const GRAND_FINALE: Course = {
   ],
 };
 
-export const COURSES: Course[] = [TRAINING_CIRCUIT, WAVE_OVAL, CROSS_EIGHT, DRAGON_SPEEDWAY, GRAND_PRIX, HURRICANE_SPIRAL, EIGER_CLIMB, GRAND_FINALE];
+
+// ---------------------------------------------------------------------------------------------
+/**
+ * Athletic Tower: an ultra-hard permanent "athletic" course of the kind built at indoor amusement
+ * venues (layout reconstructed from a written description, not measured): run-up, a crest that drops
+ * steeply straight into a tight corner, a turn-back, a ~40° / 2 m wall climb to ~1.3 m, a short
+ * bridge, and a 4-layer spiral tower back down to the home straight.
+ *
+ * Plan view is a rectangle (all corners 90°, the turn-back is two of them); the 4 × 360° spiral has no
+ * net displacement, so it does not affect closure. Two straights are padded to close the loop exactly.
+ */
+const AT = {
+  hillDeg: 40,
+  hillLen: 2.0,
+  spiralTurns: 4,
+  spiralR: 0.42,
+  dropDeg: 35,
+  dropLen: 0.8,
+  kickerDeg: 15,
+};
+const AT_HILL_RISE = AT.hillLen * Math.sin(AT.hillDeg * RAD);
+const AT_KICK_LEN = (AT.dropLen * Math.sin(AT.dropDeg * RAD)) / Math.sin(AT.kickerDeg * RAD);
+
+function athleticSegments(padTop: number, padBack: number): Segment[] {
+  return [
+    // phase 1: start line, run-up straight and corners (home side, heading +x)
+    { kind: "straight", length: 1.6 },
+    { kind: "corner", radius: 0.55, angleDeg: 90 },
+    { kind: "straight", length: 0.5 },
+    { kind: "corner", radius: 0.55, angleDeg: 90 },
+    // phase 2: up a kicker to a short crest, steep drop, then a tight corner with no run-out
+    { kind: "straight", length: 0.4 + padTop },
+    { kind: "slope", length: AT_KICK_LEN, gradeDeg: AT.kickerDeg },
+    { kind: "straight", length: 0.3 },
+    { kind: "slope", length: AT.dropLen, gradeDeg: -AT.dropDeg },
+    { kind: "corner", radius: 0.32, angleDeg: 90 },
+    // phase 3: short flat and the second half of the turn-back
+    { kind: "straight", length: 0.35 + padBack },
+    { kind: "corner", radius: 0.45, angleDeg: 90 },
+    { kind: "straight", length: 0.35 },
+    // phase 4: ~40°, 2 m wall climb, landing bridge at the top
+    { kind: "slope", length: AT.hillLen, gradeDeg: AT.hillDeg },
+    { kind: "straight", length: 0.35 },
+    // phase 5: 4-layer spiral tower down to the ground (each layer ≈ 0.32 m apart)
+    ...Array.from({ length: AT.spiralTurns }, () => ({ kind: "corner", radius: AT.spiralR, angleDeg: 360, bankDeg: 8, riseM: -AT_HILL_RISE / AT.spiralTurns }) as Segment),
+    // phase 6: run-out straight; the home straight (start line) continues in the same direction
+    { kind: "straight", length: 0.6 },
+  ];
+}
+
+/**
+ * Pad the run-up before the kicker (heading 180°) and the turn-back straight (heading 270°) so the
+ * loop closes. The home side (heading 0°) is hill + bridge + spiral + run-out + start straight.
+ */
+function closeAthletic(): Segment[] {
+  const probe = courseGeometry({ id: "probe", name: "", segments: athleticSegments(0, 0) });
+  const end = probe.poseAt(probe.lapLength - 1e-9);
+  const padTop = end.x;
+  const padBack = end.y;
+  if (padTop < 0 || padBack < 0) throw new Error(`athletic tower cannot close (${padTop}, ${padBack})`);
+  return athleticSegments(padTop, padBack);
+}
+
+export const ATHLETIC_TOWER: Course = {
+  id: "athletic-tower",
+  name: "アスレチックタワー",
+  description: "急降下直後のタイトコーナー・40°×2mの壁登り・4層らせんタワー。完走できたら一流",
+  unlockHours: 40,
+  segments: closeAthletic(),
+};
+
+
+// ---------------------------------------------------------------------------------------------
+/**
+ * Station-champ 2026 style mock course (fast, stop-and-go; reconstructed from a written description
+ * and a reference photo, not measured): long flat straights and an S of two 180° turns, a 20° bank
+ * (bank-through), two jump slopes landing on ~4 and ~3 panels, a climb with a two-step drop, and a
+ * reverse-swing lane change into the opposite corner. 1 panel ≈ 0.36 m (assumed straight-piece length).
+ */
+const PANEL = 0.36;
+const STEP_H = (0.8 * Math.sin(15 * RAD)) / 2;
+function stationSegments(padX: number, pad90: number, pad270: number, padHome = 0): Segment[] {
+  return [
+    // S1: start, long flat straight, S of two 180° turns (left, then right), straight
+    { kind: "straight", length: 2.2 + padHome },
+    { kind: "corner", radius: 0.45, angleDeg: 180 },
+    { kind: "corner", radius: 0.45, angleDeg: -180 },
+    { kind: "straight", length: 0.8 },
+    // S2: banked 90° (bank-through)
+    { kind: "corner", radius: 0.55, angleDeg: 90, bankDeg: 20 },
+    // S3: two jump slopes, landings of about 4 and 3 panels
+    { kind: "straight", length: 0.4 + pad90 },
+    { kind: "jump", rampLength: 0.4, rampDeg: 12, landLength: 4 * PANEL },
+    { kind: "straight", length: 0.5 },
+    { kind: "jump", rampLength: 0.4, rampDeg: 12, landLength: 3 * PANEL },
+    { kind: "straight", length: 0.4 },
+    { kind: "corner", radius: 0.5, angleDeg: 90 },
+    // S4: climb, then two drops in a row
+    { kind: "straight", length: 0.3 + padX },
+    { kind: "slope", length: 0.8, gradeDeg: 15 },
+    { kind: "straight", length: 0.4 },
+    { kind: "slope", length: STEP_H / Math.sin(22 * RAD), gradeDeg: -22 },
+    { kind: "straight", length: 0.25 },
+    { kind: "slope", length: STEP_H / Math.sin(22 * RAD), gradeDeg: -22 },
+    { kind: "straight", length: 0.4 },
+    // S5: reverse-swing lane change: up onto the bridge, swing left then right, down, straight into a LEFT corner
+    { kind: "slope", length: 0.6, gradeDeg: 10 },
+    { kind: "corner", radius: 0.6, angleDeg: 22 },
+    { kind: "corner", radius: 0.6, angleDeg: -22 },
+    { kind: "slope", length: 0.6, gradeDeg: -10 },
+    { kind: "straight", length: 0.2 },
+    { kind: "corner", radius: 0.5, angleDeg: 90, bankDeg: 20 },
+    // S6: back straight and the last corner onto the home straight
+    { kind: "straight", length: 0.6 + pad270 },
+    { kind: "corner", radius: 0.5, angleDeg: 90 },
+  ];
+}
+function closeStation(): Segment[] {
+  const probe = courseGeometry({ id: "probe", name: "", segments: stationSegments(0, 0, 0) });
+  const end = probe.poseAt(probe.lapLength - 1e-9);
+  // x: lengthen the S4 side (runs along -x) or the home straight (+x); y: the S3 side (+y) or the back straight (-y)
+  const padX = Math.max(0, end.x);
+  const padHome = Math.max(0, -end.x);
+  return end.y < 0 ? stationSegments(padX, -end.y, 0, padHome) : stationSegments(padX, 0, end.y, padHome);
+}
+export const STATION_CHAMP_MOCK: Course = {
+  id: "station-champ-mock",
+  name: "ステーションチャンプ模擬",
+  description: "公式大会風の高速ストップ＆ゴー。バンクスルー・着地4枚/3枚のジャンプ・2段下り・逆ぶりLC",
+  unlockHours: 12,
+  segments: closeStation(),
+};
+
+export const COURSES: Course[] = [TRAINING_CIRCUIT, WAVE_OVAL, CROSS_EIGHT, DRAGON_SPEEDWAY, GRAND_PRIX, HURRICANE_SPIRAL, EIGER_CLIMB, GRAND_FINALE, ATHLETIC_TOWER, STATION_CHAMP_MOCK];

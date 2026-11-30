@@ -60,6 +60,10 @@ export interface CompiledSegment {
   minFlight: number;
   /** Corner limit multiplier (digital curves are rougher than smooth curves) */
   cornerFactor: number;
+  /** Change of grade at the start of this segment [rad] (+ = the track bends upward: low parts may scrape) */
+  kink: number;
+  /** Steep drop off a crest: the machine flies off the edge and must land on this slope [m of run] (0 = none) */
+  dropRun: number;
 }
 
 export interface CompiledCourse {
@@ -150,8 +154,19 @@ export function compileCourse(c: Course): CompiledCourse {
       landZone: 0,
       minFlight: 0,
       cornerFactor: p.kind === "corner" && p.digital ? 0.88 : 1,
+      kink: 0,
+      dropRun: 0,
     };
     const prev = pieces[i - 1];
+    const prevGrade = prev ? (prev.kind === "slope" ? prev.gradeDeg * RAD : prev.kind === "corner" && prev.riseM ? Math.atan2(prev.riseM, pieceRun(prev)) : 0) : 0;
+    seg.kink = seg.grade - prevGrade;
+    // a steep down-slope right after a crest (not a jump landing): a fast machine leaves the track at the edge
+    if (p.kind === "slope" && !p.launch && p.gradeDeg <= -20 && seg.kink <= -20 * RAD) {
+      // it may land anywhere on the slope or on the straights / slopes that follow, up to the next corner
+      let run = 0;
+      for (let j = i; j < pieces.length && pieces[j].kind !== "corner" && pieces[j].kind !== "wave"; j++) run += pieceRun(pieces[j]);
+      seg.dropRun = run;
+    }
     if (p.kind === "slope" && p.launch) {
       seg.launch = prev && prev.kind === "slope" ? prev.gradeDeg * RAD : 0;
       seg.landZone = pieceRun(p);

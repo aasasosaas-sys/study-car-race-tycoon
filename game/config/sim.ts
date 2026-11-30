@@ -2,7 +2,7 @@
  * Simulation constants. Bump SIM_VERSION whenever results for the same input would change,
  * so stored race results can be re-verified with the matching engine version.
  */
-export const SIM_VERSION = 3; // 2: banks, waves, washboards, jumps, lane-change bridges; 3: brakes, dampers, bearings, plates
+export const SIM_VERSION = 4; // 2: banks, waves, washboards, jumps, lane-change bridges; 3: brakes, dampers, bearings, plates
 
 /** Fixed time step [s] (deterministic, independent of rendering frame rate) */
 export const SIM_DT = 0.02;
@@ -33,6 +33,13 @@ export const BRAKE_DECEL = 3.0;
 export const BRAKE_JUMP_GAIN = 0.35;
 /** Mass damper / soft tyres: stability multiplier at full absorption = 1 + this (tuning) */
 export const DAMPER_GAIN = 0.6;
+
+/** Banks from this angle on have a twisted approach that can rub low brakes (bank-through) */
+export const BANK_SCRAPE_MIN = (15 * Math.PI) / 180;
+/** Grade change [rad] above which low parts scrape at the foot of a climb (≈ 25°) */
+export const SCRAPE_KINK = (25 * Math.PI) / 180;
+/** Scrape level at which the machine gets stuck (strong brake + small tyres on a very steep climb) */
+export const SCRAPE_STUCK = 0.7;
 
 /** Time lost when the machine flies off the course and is put back by a marshal [s] */
 export const COURSE_OUT_PENALTY_S = 3;

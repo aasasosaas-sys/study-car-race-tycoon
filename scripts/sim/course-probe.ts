@@ -12,6 +12,7 @@ const combos: Record<string, Record<string, string>> = {
   "speed+3.5+bearing": { motor: "motor-speed", gear: "gear-3.5", roller: "roller-bearing" },
   "hyper+wide+low": { motor: "motor-hyper", roller: "roller-wide", tire: "tire-low", plate: "plate-frp" },
   "hyper+brake+damper": { motor: "motor-hyper", roller: "roller-wide", tire: "tire-low", plate: "plate-frp", brake: "brake-mid", damper: "damper-heavy", bearing: "bearing-620" },
+  "torque+5.0+brake": { motor: "motor-torque", gear: "gear-5.0", tire: "tire-large", brake: "brake-mid", damper: "damper-heavy", plate: "plate-frp", roller: "roller-wide", bearing: "bearing-620" },
   "power+brake-hard": { motor: "motor-power", gear: "gear-3.7", roller: "roller-alu-ring", plate: "plate-carbon", brake: "brake-hard", damper: "damper-ball-link", bearing: "bearing-850", tire: "tire-sponge" },
 };
 for (const c of COURSES) {

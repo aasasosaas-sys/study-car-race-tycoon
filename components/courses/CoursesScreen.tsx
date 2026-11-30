@@ -28,6 +28,9 @@ const FEATURE_LABEL: Record<string, string> = {
   rocking: "ロッキングストレート",
   digital: "デジタルカーブ",
   steep: "急坂（20°以上）",
+  wall: "40°の壁登り",
+  plunge: "急降下→直後コーナー",
+  spiral4: "4層らせんタワー",
 };
 
 function features(c: Course): string[] {
@@ -35,13 +38,15 @@ function features(c: Course): string[] {
   c.segments.forEach((s, i) => {
     if (s.kind === "corner" && s.bankDeg && s.bankDeg > 0) f.add(s.bankDeg >= 40 ? "bigbank" : "bank");
     if (s.kind === "corner" && s.bankDeg && s.bankDeg < 0) f.add("reverse");
-    if (s.kind === "corner" && Math.abs(s.angleDeg) === 360) f.add("coil");
+    if (s.kind === "corner" && Math.abs(s.angleDeg) === 360) f.add(c.segments.filter((x) => x.kind === "corner" && Math.abs(x.angleDeg) === 360).length >= 4 ? "spiral4" : "coil");
     else if (s.kind === "corner" && s.riseM) f.add("rolling");
     if (s.kind === "corner" && s.digital) f.add("digital");
     if (s.kind === "straight" && s.rocking) f.add("rocking");
     if (s.kind === "bumps") f.add("bumps");
     if (s.kind === "jump" && s.gap) f.add("gap");
-    if (s.kind === "slope" && Math.abs(s.gradeDeg) >= 20) f.add("steep");
+    if (s.kind === "slope" && s.gradeDeg >= 35) f.add("wall");
+    else if (s.kind === "slope" && Math.abs(s.gradeDeg) >= 20) f.add("steep");
+    if (s.kind === "slope" && s.gradeDeg <= -30 && c.segments[i + 1]?.kind === "corner") f.add("plunge");
     if (s.kind === "wave") f.add(s.style === "washboard" ? "washboard" : "wave");
     if (s.kind === "jump" && !s.gap) f.add("jump");
     if (s.kind === "lanechange") f.add("lanechange");
