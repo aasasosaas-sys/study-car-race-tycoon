@@ -7,23 +7,23 @@
   "size_mm": [
     161.2,
     97.2,
-    41.5
+    42.5
   ],
   "lods": {
     "lod0": {
       "file": "machine-lod0.glb",
-      "triangles": 86028,
-      "bytes": 3319572
+      "triangles": 79418,
+      "bytes": 2998564
     },
     "lod1": {
       "file": "machine-lod1.glb",
-      "triangles": 22316,
-      "bytes": 1023836
+      "triangles": 19346,
+      "bytes": 838548
     },
     "lod2": {
       "file": "machine-lod2.glb",
-      "triangles": 6142,
-      "bytes": 428548
+      "triangles": 4856,
+      "bytes": 315040
     }
   },
   "parts": [
@@ -426,8 +426,8 @@
       ],
       "dimensions_mm": [
         26.9,
-        75.6,
-        36.19
+        67.6,
+        37.19
       ]
     },
     {
@@ -446,29 +446,9 @@
         0.0
       ],
       "dimensions_mm": [
-        151.8,
-        79.74,
-        25.4
-      ]
-    },
-    {
-      "kind": "aero",
-      "material": "carbon_fiber",
-      "mass_g": 1.5,
-      "swappable": true,
-      "machinable": true,
-      "affects_performance": "aero",
-      "id": "machine-011.Aero_Parts",
-      "object": "Aero_Parts",
-      "position_m": [
-        0.0705,
-        0.0,
-        0.0085
-      ],
-      "dimensions_mm": [
-        154.39,
-        77.2,
-        7.69
+        150.9,
+        75.26,
+        28.0
       ]
     },
     {

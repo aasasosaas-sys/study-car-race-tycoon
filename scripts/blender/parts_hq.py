@@ -52,15 +52,15 @@ def build_wheel(tag, center, outward, M, spokes=8):
         L.boolean(tire, g)
     L.smooth_by_angle(tire, 40)
 
-    rim = L.lathe(f"Wheel_{tag}", RIM_PROFILE, segments=60, closed=True, mat=M["alu"])
+    rim = L.lathe(f"Wheel_{tag}", RIM_PROFILE, segments=60, closed=True, mat=M["rim"])
     bm = bmesh.new()
     for k in range(spokes):
         a = 2 * math.pi * k / spokes
         for off in (-0.11, 0.11):  # twin (Y) spokes
             _spoke(bm, a + off * 0.55, 0.0024, 0.0080, 0.00055, 0.00042, 0.0012, 0.0031, 0.0014, 0.0009)
-    sp = L.mesh_obj("spokes", bm, M["alu"])
+    sp = L.mesh_obj("spokes", bm, M["rim"])
     L.bevel(sp, 0.00012, 1, 30)
-    hub = L.lathe("hub", [(0.0, 0.0006), (0.0029, 0.0006), (0.0029, 0.0026), (0.0024, 0.0031), (0.0, 0.0031)], segments=48, mat=M["alu"])
+    hub = L.lathe("hub", [(0.0, 0.0006), (0.0029, 0.0006), (0.0029, 0.0026), (0.0024, 0.0031), (0.0, 0.0031)], segments=48, mat=M["rim"])
     nut = L.cylinder("nut", (0, 0, 0.0039), 0.0016, 0.0018, M["anodized"], verts=6, bevel_w=0.0001)
     cap = L.lathe("axlecap", [(0.0, 0.0047), (0.0008, 0.0047), (0.0008, 0.0050), (0.0, 0.0052)], segments=24, mat=M["steel"])
     wheel = L.join([rim, sp, hub, nut, cap], f"Wheel_{tag}")
@@ -94,8 +94,8 @@ def simple_rotating_mesh(kind, axis, M, segments=20):
 def _roller_body(name, r_out, M):
     h = 0.0021
     ring = L.lathe(name, [(r_out - 0.0024, -h), (r_out, -h), (r_out + 0.0001, -h + 0.0005), (r_out - 0.0003, -0.0003),
-                          (r_out - 0.0003, 0.0003), (r_out + 0.0001, h - 0.0005), (r_out, h), (r_out - 0.0024, h)], segments=48, mat=M["alu"])
-    web = L.lathe("web", [(0.0030, -0.00045), (r_out - 0.0022, -0.00045), (r_out - 0.0022, 0.00045), (0.0030, 0.00045)], segments=48, mat=M["alu"])
+                          (r_out - 0.0003, 0.0003), (r_out + 0.0001, h - 0.0005), (r_out, h), (r_out - 0.0024, h)], segments=48, mat=M["roller"])
+    web = L.lathe("web", [(0.0030, -0.00045), (r_out - 0.0022, -0.00045), (r_out - 0.0022, 0.00045), (0.0030, 0.00045)], segments=48, mat=M["roller"])
     for k in range(5):
         a = 2 * math.pi * k / 5
         rr = (0.0030 + r_out - 0.0022) / 2

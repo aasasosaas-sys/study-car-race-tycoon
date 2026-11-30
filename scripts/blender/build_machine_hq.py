@@ -40,6 +40,9 @@ M = L.build_materials(
     tuple(spec.get("paint2_color", (0.85, 0.86, 0.88))),
     tuple(spec.get("anodized_color", (0.04, 0.22, 0.95))),
     spec.get("paint_metallic", 0.85),
+    tuple(spec["rim_color"]) if spec.get("rim_color") else None,
+    spec.get("rim_metallic", 0.9),
+    tuple(spec["roller_color"]) if spec.get("roller_color") else None,
 )
 ax = std["axles"]
 ch = spec["chassis"]

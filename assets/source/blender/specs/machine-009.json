@@ -4,10 +4,10 @@
   "root_name": "Machine_009",
   "status": "in-progress",
   "standard": "assets/standards/chassis_standard.json",
-  "concepts": null,
+  "concepts": "assets/source/concepts/machine-009/hero.png",
   "paint_color": [
-    0.8,
-    0.18,
+    0.85,
+    0.2,
     0.01
   ],
   "chassis": {
@@ -142,16 +142,6 @@
     "material_bands_doc": "bands: 0 skirt lip, 1 lower side, 2 upper side, 3 fender top outer, 4 fender inner slope, 5 valley wall, 6 spine side, 7 spine top",
     "material_bands": [
       {
-        "material": "paint2",
-        "bands": [
-          0
-        ],
-        "x": [
-          -0.08,
-          0.08
-        ]
-      },
-      {
         "material": "carbon",
         "bands": [
           6,
@@ -254,11 +244,11 @@
       "center": [
         0.004,
         0.0,
-        0.02395
+        0.0235
       ],
       "length": 0.056,
       "width": 0.022,
-      "height": 0.014,
+      "height": 0.0125,
       "front_taper": 0.45,
       "rear_taper": 0.25
     },
@@ -519,6 +509,66 @@
           0
         ],
         "bevel": 0.0003
+      },
+      {
+        "name": "motor_louver_0",
+        "part": "body",
+        "center": [
+          -0.046,
+          0.0,
+          0.0335
+        ],
+        "size": [
+          0.0016,
+          0.022,
+          0.0016
+        ],
+        "material": "paint2"
+      },
+      {
+        "name": "motor_louver_1",
+        "part": "body",
+        "center": [
+          -0.041,
+          0.0,
+          0.0335
+        ],
+        "size": [
+          0.0016,
+          0.022,
+          0.0016
+        ],
+        "material": "paint2"
+      },
+      {
+        "name": "motor_louver_2",
+        "part": "body",
+        "center": [
+          -0.036,
+          0.0,
+          0.0335
+        ],
+        "size": [
+          0.0016,
+          0.022,
+          0.0016
+        ],
+        "material": "paint2"
+      },
+      {
+        "name": "motor_louver_3",
+        "part": "body",
+        "center": [
+          -0.031,
+          0.0,
+          0.0335
+        ],
+        "size": [
+          0.0016,
+          0.022,
+          0.0016
+        ],
+        "material": "paint2"
       }
     ],
     "blades": [
@@ -1136,41 +1186,73 @@
         "snap": true,
         "lift": 0.0001
       }
+    ],
+    "decals": [
+      {
+        "name": "side_flames",
+        "texture": "public/textures/decals/machine-009-flames.png",
+        "axis": "side",
+        "center": [
+          0.022,
+          0.019
+        ],
+        "size": [
+          0.056,
+          0.012
+        ],
+        "mirror_y": true,
+        "rot_deg": 0.0
+      },
+      {
+        "name": "hood_number",
+        "texture": "public/textures/decals/machine-009-number.png",
+        "axis": "top",
+        "center": [
+          0.046,
+          0.0
+        ],
+        "size": [
+          0.016,
+          0.008
+        ],
+        "mirror_y": false,
+        "rot_deg": 0.0
+      }
     ]
   },
   "wing": {
-    "span": 0.074,
-    "chord": 0.025,
+    "span": 0.08,
+    "chord": 0.028,
     "le_x": -0.054,
-    "z": 0.045,
-    "aoa_deg": 10,
+    "z": 0.056,
+    "aoa_deg": 12,
     "sweep": 0.002,
     "tip_rise": 0.002,
     "endplate": {
       "outline": [
         [
           -0.053,
-          0.040999999999999995
+          0.052
         ],
         [
           -0.052,
-          0.0475
+          0.0585
         ],
         [
           -0.057,
-          0.051
+          0.062
         ],
         [
           -0.077,
-          0.0515
+          0.0625
         ],
         [
           -0.079,
-          0.047
+          0.058
         ],
         [
           -0.076,
-          0.040499999999999994
+          0.0515
         ]
       ]
     },
@@ -1187,19 +1269,19 @@
         ],
         [
           -0.0602,
-          0.034999999999999996
+          0.046
         ],
         [
           -0.0612,
-          0.0438
+          0.0548
         ],
         [
           -0.0652,
-          0.0438
+          0.0548
         ],
         [
           -0.0648,
-          0.034999999999999996
+          0.046
         ],
         [
           -0.0588,
@@ -1218,7 +1300,7 @@
         ],
         [
           -0.0632,
-          0.041499999999999995
+          0.0525
         ]
       ]
     }
@@ -1415,5 +1497,16 @@
     0.05,
     0.06
   ],
-  "paint_metallic": 0.85
+  "paint_metallic": 0.85,
+  "rim_color": [
+    0.85,
+    0.6,
+    0.15
+  ],
+  "rim_metallic": 1.0,
+  "roller_color": [
+    0.05,
+    0.05,
+    0.06
+  ]
 }

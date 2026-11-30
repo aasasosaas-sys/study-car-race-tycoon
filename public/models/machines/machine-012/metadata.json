@@ -12,18 +12,18 @@
   "lods": {
     "lod0": {
       "file": "machine-lod0.glb",
-      "triangles": 86442,
-      "bytes": 3338972
+      "triangles": 86520,
+      "bytes": 3339916
     },
     "lod1": {
       "file": "machine-lod1.glb",
-      "triangles": 22400,
-      "bytes": 1029376
+      "triangles": 22538,
+      "bytes": 1037672
     },
     "lod2": {
       "file": "machine-lod2.glb",
-      "triangles": 6132,
-      "bytes": 430276
+      "triangles": 6128,
+      "bytes": 430444
     }
   },
   "parts": [
@@ -448,7 +448,7 @@
       "dimensions_mm": [
         151.8,
         79.74,
-        34.19
+        39.79
       ]
     },
     {
@@ -534,5 +534,5 @@
   },
   "license": "Original procedural model created in this project. Concept images generated with OpenAI image generation (ChatGPT subscription).",
   "validation": "OK",
-  "build_seconds": 23.5
+  "build_seconds": 26.0
 }

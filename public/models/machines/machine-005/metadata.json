@@ -7,23 +7,23 @@
   "size_mm": [
     161.2,
     97.2,
-    41.5
+    43.0
   ],
   "lods": {
     "lod0": {
       "file": "machine-lod0.glb",
-      "triangles": 84444,
-      "bytes": 3241940
+      "triangles": 79718,
+      "bytes": 2975464
     },
     "lod1": {
       "file": "machine-lod1.glb",
-      "triangles": 22020,
-      "bytes": 1010556
+      "triangles": 19576,
+      "bytes": 825244
     },
     "lod2": {
       "file": "machine-lod2.glb",
-      "triangles": 6158,
-      "bytes": 430896
+      "triangles": 4860,
+      "bytes": 314456
     }
   },
   "parts": [
@@ -426,7 +426,7 @@
       ],
       "dimensions_mm": [
         26.9,
-        75.6,
+        65.6,
         36.19
       ]
     },
@@ -446,29 +446,9 @@
         0.0
       ],
       "dimensions_mm": [
-        151.8,
-        79.74,
-        28.0
-      ]
-    },
-    {
-      "kind": "aero",
-      "material": "carbon_fiber",
-      "mass_g": 1.5,
-      "swappable": true,
-      "machinable": true,
-      "affects_performance": "aero",
-      "id": "machine-005.Aero_Parts",
-      "object": "Aero_Parts",
-      "position_m": [
-        0.0705,
-        0.0,
-        0.0085
-      ],
-      "dimensions_mm": [
-        154.39,
-        77.2,
-        7.69
+        150.9,
+        73.85,
+        35.0
       ]
     },
     {
@@ -534,5 +514,5 @@
   },
   "license": "Original procedural model created in this project. Concept images generated with OpenAI image generation (ChatGPT subscription).",
   "validation": "OK",
-  "build_seconds": 23.3
+  "build_seconds": 23.5
 }

@@ -378,7 +378,8 @@ def honeycomb_textures(size=512, cells=12):
     return _save_image("grille_honeycomb_base", base), _save_image("grille_honeycomb_normal", _height_to_normal(height, 4.0), True)
 
 
-def build_materials(paint_color=(0.006, 0.035, 0.30), paint2_color=(0.85, 0.86, 0.88), anodized_color=(0.04, 0.22, 0.95), paint_metallic=0.85):
+def build_materials(paint_color=(0.006, 0.035, 0.30), paint2_color=(0.85, 0.86, 0.88), anodized_color=(0.04, 0.22, 0.95), paint_metallic=0.85,
+                    rim_color=None, rim_metallic=0.9, roller_color=None):
     cb, cn = carbon_textures()
     flake = flake_normal()
     rub = rubber_normal()
@@ -391,6 +392,8 @@ def build_materials(paint_color=(0.006, 0.035, 0.30), paint2_color=(0.85, 0.86, 
         "carbon": pbr("carbon_fiber", (0.05, 0.05, 0.055), metallic=0.25, roughness=0.32, coat=1.0, coat_rough=0.03, base_tex=cb, normal_tex=cn, normal_strength=0.35),
         "alu": pbr("aluminum_machined", (0.91, 0.92, 0.93), metallic=1.0, roughness=0.24, normal_tex=mach, normal_strength=0.15),
         "anodized": pbr("aluminum_anodized", anodized_color, metallic=1.0, roughness=0.3),
+        "rim": pbr("wheel_rim", rim_color or (0.91, 0.92, 0.93), metallic=rim_metallic if rim_color else 1.0, roughness=0.3 if rim_color else 0.24, normal_tex=None if rim_color else mach, normal_strength=0.15),
+        "roller": pbr("roller_body", roller_color or (0.91, 0.92, 0.93), metallic=0.85 if roller_color else 1.0, roughness=0.3, normal_tex=mach, normal_strength=0.12),
         "steel": pbr("steel_screw", (0.72, 0.73, 0.75), metallic=1.0, roughness=0.3),
         "rubber": pbr("rubber_tire", (0.022, 0.022, 0.024), metallic=0.0, roughness=0.82, normal_tex=rub, normal_strength=0.4),
         "abs": pbr("abs_black", (0.022, 0.023, 0.026), metallic=0.0, roughness=0.5),
