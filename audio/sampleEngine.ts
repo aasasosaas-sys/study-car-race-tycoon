@@ -148,6 +148,7 @@ export class SampleMachineAudio {
   private geo: MachineGeometry;
   private m: SampleManifest;
   private disposed = false;
+  private wasAir = false;
   private last = { lap: -1, mode: "" as SimState["mode"] | "", hump: -1, sectionStart: -1, landed: true, beepAt: 0, motorRps: 0 };
   readonly ready: Promise<void>;
 
@@ -291,22 +292,17 @@ export class SampleMachineAudio {
     const L2 = this.last;
 
     let unload = 1;
-    let airborne = false;
-    if (running && section?.launch) {
-      if (L2.sectionStart !== section.start) {
-        L2.sectionStart = section.start;
-        L2.landed = false;
-        this.oneShot("whoosh", Math.min(1, v / 5) * 0.6);
-      }
-      const u = (state.s - section.start) / (section.end - section.start);
-      if (u < 0.7) {
-        unload = 1.15;
-        airborne = true;
-      } else if (!L2.landed) {
-        L2.landed = true;
-        this.oneShot("land", Math.min(1, v / 4.5));
-      }
-    } else if ((section?.start ?? -1) !== L2.sectionStart) L2.sectionStart = section?.start ?? -1;
+    const airborne = running && state.airborne;
+    if (airborne) unload = 1.15;
+    // landing: the body physics says the tyres touched down again
+    if (running && this.wasAir && !state.airborne) this.oneShot("land", Math.min(1, v / 4.5));
+    this.wasAir = running && state.airborne;
+    // take-off whoosh when it leaves the ground fast
+    if (airborne && !L2.landed) {
+      L2.landed = true;
+      this.oneShot("whoosh", Math.min(1, v / 5) * 0.6);
+    }
+    if (!airborne) L2.landed = false;
 
     const load = Math.min(1, Math.abs(state.current) / 1.6);
     if (running) L2.motorRps = f.motorRps * unload;
@@ -323,7 +319,7 @@ export class SampleMachineAudio {
     this.layers.roller?.set(Math.max(0.2, v), this.profile.roller.gain * 1.8 * corner, 0.06);
     const wash = ground && section?.kind === "wave" && section.style === "washboard";
     this.layers.wash?.set(Math.max(0.2, v), wash ? 0.9 * Math.min(1, v / 3.5) : 0, 0.03);
-    const braking = ground && !!this.profile.brake && (section?.kind === "slope" || section?.kind === "wave" || !!section?.launch || !!section?.riseM);
+    const braking = running && state.brakeOn && !!this.profile.brake;
     this.layers.brake?.set(Math.max(0.2, v), braking && this.profile.brake ? this.profile.brake.gain * 3 * Math.min(1, v / 3) : 0, 0.05);
 
     if (ground && section?.kind === "wave" && section.style !== "washboard" && section.wavelength) {

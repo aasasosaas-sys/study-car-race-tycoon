@@ -91,6 +91,8 @@ export interface BenchResult {
   /** Highest speed / section-limit ratio on the course (corners, waves, jumps): > 1 means it flies off */
   cornerRisk: number;
   massG: number;
+  laps: number;
+  courseOuts: number;
 }
 
 /** 3-minute test run on the course (≈9k steps, a few ms). */
@@ -102,7 +104,9 @@ export function benchMachine(m: MachineSpec, course: Course): BenchResult {
     topSpeed: r.maxSpeed,
     bestLapS: r.bestLapS,
     batteryMinutes,
-    cornerRisk: r.peakRisk,
+    cornerRisk: r.courseOuts > 0 ? Math.max(1.01, r.peakRisk) : r.peakRisk,
+    laps: r.laps,
+    courseOuts: r.courseOuts,
     massG: (m.baseMassKg + m.motor.massKg + m.battery.massKg) * 1000,
   };
 }

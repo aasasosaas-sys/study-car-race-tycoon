@@ -199,17 +199,10 @@ function Machine({ url, getState, geometry, camMode, glass, equipped, paint }: {
     pitBlend.current = THREE.MathUtils.clamp(pitBlend.current + (wantPit ? 1 : -1) * dt * 0.8, 0, 1);
     const k = THREE.MathUtils.smoothstep(pitBlend.current, 0, 1);
     let heading = pose.heading;
-    let pitch = pose.pitch;
-    // jump: a short flight over the landing ramp
-    const sec = st && st.mode === "run" ? sectionAt(geometry.sections, st.s) : undefined;
-    if (sec?.launch) {
-      const u = (st!.s - sec.start) / (sec.end - sec.start);
-      if (u < 0.7) {
-        const w = u / 0.7;
-        tmp.pos.y += 4 * w * (1 - w) * Math.min(0.06, (st!.v * st!.v) / 400);
-        pitch *= 0.4;
-      }
-    }
+    // attitude straight from the body physics: height above the road, pitch relative to it, outward roll
+    let pitch = pose.pitch + (st?.mode === "run" ? st.pitchRel : 0);
+    if (st?.mode === "run") tmp.pos.y += st.lift;
+    const turn = Math.sign(geometry.poseAt((st?.s ?? 0) + 0.02).heading - pose.heading) || 0;
     if (k > 0) {
       tmp.pos.lerp(pit.pos, k);
       tmp.pos.y += Math.sin(Math.PI * k) * 0.12; // lifted by the pit crew
@@ -218,7 +211,7 @@ function Machine({ url, getState, geometry, camMode, glass, equipped, paint }: {
       pitch *= 1 - k;
     }
     // course-out: the machine jumps the wall and rolls until the marshal puts it back
-    let roll = -pose.roll * (1 - k);
+    let roll = (-pose.roll + (st?.mode === "run" ? st.roll * turn : 0)) * (1 - k);
     if (st?.mode === "course-out") {
       wobble.current += dt;
       tmp.pos.y += 0.04 + Math.abs(Math.sin(wobble.current * 6)) * 0.02;

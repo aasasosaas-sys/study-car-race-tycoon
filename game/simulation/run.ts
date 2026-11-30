@@ -15,6 +15,8 @@
  */
 import type { Interval } from "../study/timer";
 import { compileCourse, segmentAt, type CompiledSegment, type Course } from "../circuits/course";
+import { buildProfile, DS, roadAt, type TrackProfile } from "./profile";
+import { BODY, bodyParams, restBody, stepBody, trackSpeed, type BodyState, type OutReason } from "./body";
 import { totalMass, type BatteryState, type MachineSpec } from "../machines/types";
 import { AMBIENT_C, motorOutput, packOcv, stepBattery, stepMotorTemp } from "../physics/powertrain";
 import {
@@ -88,8 +90,10 @@ export interface SimResult {
   runTimeS: number;
   courseOuts: number;
   pitStops: number;
-  /** Highest speed / section-limit ratio reached while running (> 1 = flew off) */
+  /** Highest tipping / lift ratio reached while running (≥ 1 = flew off) */
   peakRisk: number;
+  /** course-outs by cause */
+  outReasons: Partial<Record<OutReason, number>>;
   motorTempMaxC: number;
   battery: BatteryState;
   samples: SimSample[];
@@ -110,14 +114,27 @@ export interface SimState {
   lastLapS: number | null;
   courseOuts: number;
   pitStops: number;
+  /** body attitude for rendering: CG height above its resting height [m], pitch relative to the road, roll (outward) */
+  lift: number;
+  pitchRel: number;
+  roll: number;
+  airborne: boolean;
+  brakeOn: boolean;
+  lastOut: OutReason | null;
 }
 
 /** Maximum corner speed before the machine flies off the wall-guided course. A banked corner raises it. */
 export function cornerSpeedLimit(m: MachineSpec, radius: number, bank = 0, factor = 1): number {
   if (!isFinite(radius)) return Infinity;
   // a reverse bank (negative) tips the machine outward: the limit drops, down to 15 % of a flat corner
-  const aLim = ((GRAVITY * CORNER_GRIP_FACTOR * (m.rollerSpan / 2)) / m.cgHeight) * Math.max(0.15, 1 + BANK_GAIN * Math.sin(bank)) * factor;
-  return Math.sqrt(aLim * radius);
+  // tipping about the outer roller: a⊥·(h_cg − h_roller) = g⊥·span/2 with the bank folded in (same as the body model)
+  const lever = Math.max(0.002, m.cgHeight - BODY.rollerHeight);
+  const q = ((m.rollerSpan / 2) * factor) / lever;
+  const c = Math.cos(bank), sn = Math.sin(bank);
+  const den = c - q * sn;
+  if (den <= 0) return Infinity;
+  const aLim = (GRAVITY * (q * c + sn)) / den;
+  return aLim > 0 ? Math.sqrt(aLim * radius) : 0;
 }
 
 /** Heavier machines are harder to throw off the track on waves and jumps. */
@@ -208,7 +225,11 @@ export function createSimulator(setup: SimSetup): Simulator {
   let segHint = 0;
   let prevSeg = -1;
   let peakRisk = 0;
-  const limits = cc.segments.map((sg) => sectionLimit(m, sg));
+  const prof: TrackProfile = buildProfile(setup.course);
+  const bp = bodyParams(m);
+  let body: BodyState = restBody(prof, bp, 0, 0);
+  const outReasons: Partial<Record<OutReason, number>> = {};
+  let lastOut: OutReason | null = null;
   let distance = 0;
   let runTime = 0;
   let maxSpeed = 0;
@@ -243,6 +264,43 @@ export function createSimulator(setup: SimSetup): Simulator {
     return battery.soc <= 0 || out.terminalVoltage < m.battery.cutoffVoltage || packOcv(m.battery, battery) < m.battery.cutoffVoltage;
   };
 
+  /** Course-out: count it, put the machine back (past a climb or gap) and serve the penalty. */
+  const outNow = (why: OutReason) => {
+    courseOuts++;
+    outReasons[why] = (outReasons[why] ?? 0) + 1;
+    lastOut = why;
+    penalty = COURSE_OUT_PENALTY_S;
+    stallT = 0;
+    lapStartT = null;
+    const at = roadAt(prof, body.X, body.hint);
+    let idx = at.i;
+    const sg = cc.segments[prof.seg[at.i]];
+    if (why === "stall" || why === "gap" || sg.grade > 0.03 || !at.road) {
+      // the marshal carries it past the climb / gap
+      let endS = sg.end;
+      const next = cc.segments[(prof.seg[at.i] + 1) % cc.segments.length];
+      if (sg.minFlight > 0 || why === "gap") endS = next.end;
+      idx = Math.floor((endS % prof.lapLength) / DS);
+    }
+    // ...and sets it down on the next flat, smooth stretch (never on a slope, a step or over a gap)
+    const need = Math.round(0.12 / DS);
+    let run = 0;
+    for (let k = 0; k < prof.n; k++) {
+      const j = (idx + k) % prof.n;
+      const j2 = (j + 1) % prof.n;
+      const flat = prof.road[j] && prof.smooth[j] && Math.abs(prof.Z[j2] - prof.Z[j]) < 0.12 * DS * 0.5;
+      run = flat ? run + 1 : 0;
+      if (run >= need) {
+        idx = (j - need + 1 + prof.n) % prof.n;
+        break;
+      }
+    }
+    if (idx < at.i) lap++; // carried forward across the start line
+    const x = prof.X[idx];
+    body = restBody(prof, bp, x, 0);
+    v = 0;
+  };
+
   const step = (kind: Interval["kind"], dt: number) => {
     if (kind === "break") {
       mode = "break-charge";
@@ -275,30 +333,57 @@ export function createSimulator(setup: SimSetup): Simulator {
       lapStartT = null;
     } else {
       mode = "run";
-      const omega = (v * G) / r;
+      const here = roadAt(prof, body.X, body.hint);
+      v = trackSpeed(body, here.slope);
+      const omega = (Math.max(0, v) * G) / r;
       const out = motorOutput(m.motor, m.battery, battery, omega, temp);
       current = out.current;
-      const seg = cc.segments[(segHint = segmentAt(cc, s, segHint))];
       const drive = (out.torque * G * m.drivetrainEfficiency) / r;
-      const normal = mass * GRAVITY * Math.cos(seg.grade);
-      let resist =
-        m.rollingResistance * normal + mass * GRAVITY * Math.sin(seg.grade) + 0.5 * AIR_DENSITY * m.dragArea * v * v + m.bearingLoss * v;
-      if (isFinite(seg.radius)) resist += m.rollerFriction * ((mass * v * v) / seg.radius);
-      if (seg.waveKappa > 0) resist += WAVE_DAMPING * mass * v * v * seg.waveKappa;
-      // brake sponges rub on slopes, humps and jump ramps
-      if ((m.brake ?? 0) > 0 && (Math.abs(seg.grade) > 0.07 || seg.waveKappa > 0 || seg.launch !== null)) resist += (m.brake ?? 0) * BRAKE_DECEL * mass;
-      if (seg.scrub > 0) resist += WASHBOARD_DRAG * mass * v * v * seg.scrub;
-      v = Math.max(0, v + ((drive - resist) / mass) * dt);
+      const si0 = here.i;
+      const env = { driveForce: drive, kappa: prof.kappa[si0], bank: prof.bank[si0], scrub: prof.scrub[si0], cornerFactor: prof.cornerFactor[si0], rough: WASHBOARD_DRAG };
+      const prevS = s;
+      // settled on a smooth stretch (constant grade, both tyres down, not tipping): cheap 1-D step;
+      // anywhere near a crest, hump, gap, valley or a tipping corner: full body dynamics in 1 ms steps
+      const ahead = Math.ceil((Math.max(0, v) * dt * 1.5 + 0.1) / DS);
+      let smoothAhead = body.frontOn && body.rearOn && body.phi === 0 && Math.abs(body.th - here.slope) < 0.02 && Math.abs(body.om) < 0.5 && Math.abs(body.vz - body.vx * Math.tan(here.slope)) < 0.05;
+      for (let k = -4; k <= ahead && smoothAhead; k++) if (!prof.smooth[(si0 + k + prof.n) % prof.n]) smoothAhead = false;
+      const aLat = v * v * Math.abs(env.kappa);
+      if (smoothAhead && aLat * Math.max(0.002, m.cgHeight - BODY.rollerHeight) < 0.85 * GRAVITY * Math.cos(env.bank) * (m.rollerSpan / 2) * env.cornerFactor + GRAVITY * Math.sin(env.bank) * Math.max(0.002, m.cgHeight - BODY.rollerHeight)) {
+        const g = here.slope;
+        const normal = mass * GRAVITY * Math.cos(g);
+        const resist =
+          m.rollingResistance * normal + mass * GRAVITY * Math.sin(g) + 0.5 * AIR_DENSITY * m.dragArea * v * v + m.bearingLoss * v + m.rollerFriction * mass * v * v * Math.abs(env.kappa) + (env.scrub > 0 ? WASHBOARD_DRAG * mass * v * v * env.scrub : 0);
+        const v2 = v + ((drive - resist) / mass) * dt;
+        const comp = (bp.m * GRAVITY * Math.cos(g)) / (2 * bp.k);
+        const xRoad = body.X + (bp.hcg - comp) * Math.sin(g) + Math.max(0, (v + v2) / 2) * Math.cos(g) * dt;
+        const keepHint = body.hint;
+        body = restBody(prof, bp, xRoad, Math.max(v2, -0.5));
+        body.hint = keepHint;
+        body.tipRatio = aLat > 0 ? (aLat * Math.max(0.002, m.cgHeight - BODY.rollerHeight)) / (GRAVITY * (m.rollerSpan / 2)) : 0;
+      } else {
+        const why = stepBody(prof, bp, body, dt, env);
+        if (why) outNow(why);
+      }
+      // lap / position bookkeeping from the horizontal run
+      if (body.X >= prof.runLength) {
+        body.X -= prof.runLength;
+        body.hint = 0;
+      }
+      const at = roadAt(prof, body.X, body.hint);
+      const frac = prof.X[at.i + 1] > prof.X[at.i] ? (body.X - prof.X[at.i]) / (prof.X[at.i + 1] - prof.X[at.i]) : 0;
+      s = Math.min(prof.lapLength - 1e-9, (at.i + Math.max(0, Math.min(1, frac))) * DS);
+      v = trackSpeed(body, at.slope);
       maxSpeed = Math.max(maxSpeed, v);
-      const ds = v * dt;
-      s += ds;
-      distance += ds;
-      runTime += dt;
+      let ds = s - prevS;
+      if (ds < -prof.lapLength / 2) ds += prof.lapLength; // crossed the line
+      if (penalty <= 0) {
+        distance += Math.max(0, ds);
+        runTime += dt;
+      }
       // lap timing starts only at the start line (initial start) or a line crossing; laps interrupted by
       // a course-out, pit stop or break stay untimed until the next crossing
-      if (lapStartT === null && s === 0 && lap === 0 && distance === 0) lapStartT = clock;
-      if (s >= cc.lapLength) {
-        s -= cc.lapLength;
+      if (lapStartT === null && prevS === 0 && lap === 0 && distance > 0 && distance < 0.5) lapStartT = clock;
+      if (prevS > prof.lapLength * 0.8 && s < prof.lapLength * 0.2 && penalty <= 0) {
         lap++;
         segHint = 0;
         if (lapStartT !== null) {
@@ -308,45 +393,10 @@ export function createSimulator(setup: SimSetup): Simulator {
         }
         lapStartT = clock + dt;
       }
-      // corners and waves are checked all the way through; a jump only at take-off (entering the landing segment)
-      const si = segHint;
-      const entering = si !== prevSeg;
-      prevSeg = si;
-      const lim = seg.launch !== null && !entering ? Math.min(cornerSpeedLimit(m, seg.radius, seg.bank, seg.cornerFactor), waveSpeedLimit(m, seg.waveKappa)) : limits[si];
-      if (isFinite(lim)) peakRisk = Math.max(peakRisk, v / lim);
-      // too slow over a gap → falls in; stuck on a climb (cannot get up) → the marshal lifts it over
-      const fell = entering && seg.minFlight > 0 && v < gapMinSpeed(seg.launch ?? 0, seg.minFlight);
-      // flying off a crest into a steep drop
-      const overDrop = entering && seg.dropRun > 0 && v > dropSpeedLimit(m, seg.grade, seg.dropRun);
-      // bank entry: the twisted approach touches low brakes / small tyres ("bank-through" fails → speed loss)
-      if (entering && seg.bank >= BANK_SCRAPE_MIN) v *= 1 - Math.min(0.35, bankScrape(m, seg.bank));
-      // brake / low tyres scraping at the foot of a steep climb: lose speed, or get stuck
-      let stuck = false;
-      if (entering && seg.kink >= SCRAPE_KINK) {
-        const sc = scrapeAt(m, seg.kink);
-        if (sc >= SCRAPE_STUCK) stuck = true;
-        else v *= 1 - Math.min(0.8, sc * 0.9);
-      }
-      stallT = seg.grade > 0.03 && v < 0.02 && drive <= resist ? stallT + dt : 0;
-      if (v > lim || fell || overDrop || stuck || stallT > 1) {
-        courseOuts++;
-        penalty = COURSE_OUT_PENALTY_S;
-        v = 0;
-        stallT = 0;
-        lapStartT = null;
-        // restart past a climb or a gap (a machine cannot restart from standstill there)
-        if (seg.grade > 0.03 || seg.minFlight > 0) {
-          const next = cc.segments[(si + 1) % cc.segments.length];
-          let to = seg.minFlight > 0 ? next.end : seg.end;
-          if (to >= cc.lapLength) {
-            to -= cc.lapLength;
-            lap++;
-          }
-          s = to;
-          segHint = segmentAt(cc, s, si);
-          prevSeg = segHint;
-        }
-      }
+      peakRisk = Math.max(peakRisk, body.tipRatio * 0.95, body.phi / BODY.rollCrit);
+      // stuck on a climb or rolling back down it
+      stallT = at.slope > 0.03 && v < 0.02 ? stallT + dt : 0;
+      if (penalty <= 0 && (stallT > 1 || v < -0.08)) outNow("stall");
       battery = stepBattery(m.battery, battery, current, dt);
       temp = stepMotorTemp(m.motor, temp, out.copperLossW, dt);
       tempMax = Math.max(tempMax, temp);
@@ -390,6 +440,12 @@ export function createSimulator(setup: SimSetup): Simulator {
       lastLapS: lastLap,
       courseOuts,
       pitStops,
+      lift: Math.max(0, body.lift),
+      pitchRel: body.th - roadAt(prof, body.X, body.hint).slope,
+      roll: body.phi,
+      airborne: !body.frontOn && !body.rearOn,
+      brakeOn: body.brakeOn,
+      lastOut,
     }),
     result: () => ({
       simVersion: SIM_VERSION,
@@ -405,6 +461,7 @@ export function createSimulator(setup: SimSetup): Simulator {
       courseOuts,
       pitStops,
       peakRisk,
+      outReasons,
       motorTempMaxC: tempMax,
       battery,
       samples,

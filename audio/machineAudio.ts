@@ -295,7 +295,7 @@ export class MachineAudio {
     this.to(this.ballsGain.gain, p.roller.kind === "whir" ? 0.05 * side * near : p.roller.kind === "ring" ? 0.025 * side * near : 0, 0.06);
 
     // brake sponge on slopes, humps, ramps and climbing corners
-    const braking = onGround && !!p.brake && (section?.kind === "slope" || section?.kind === "wave" || !!section?.launch || !!section?.riseM);
+    const braking = running && state.brakeOn && !!p.brake;
     this.to(this.brakeGain.gain, braking && p.brake ? p.brake.gain * Math.min(1, v / 3) * near : 0, 0.05);
 
     // washboard rattle / wave bumps

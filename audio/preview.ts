@@ -49,7 +49,7 @@ export function previewMachineSound(machine: MachineSpec, equipped: Partial<Equi
     if (stopped) return;
     const corner: Section = { start: 100, end: 200, kind: "corner" };
     const wash: Section = { start: 200, end: 300, kind: "wave", style: "washboard", wavelength: 0.12 };
-    const base: SimState = { clock: 0, mode: "run", lap: 0, s: 0, v: 0, soc: 1, tempC: 25, current: 0, distanceM: 0, bestLapS: null, lastLapS: null, courseOuts: 0, pitStops: 0 };
+    const base: SimState = { clock: 0, mode: "run", lap: 0, s: 0, v: 0, soc: 1, tempC: 25, current: 0, distanceM: 0, bestLapS: null, lastLapS: null, courseOuts: 0, pitStops: 0, lift: 0, pitchRel: 0, roll: 0, airborne: false, brakeOn: false, lastOut: null };
     const t0 = performance.now();
     const loop = () => {
       const t = (performance.now() - t0) / 1000;

@@ -12,7 +12,6 @@ import { isCourseUnlocked, msUntilUnlock } from "@/game/circuits/unlock";
 import { machineFor } from "@/game/catalog";
 import { benchMachine } from "@/game/parts/build";
 import { cleanRatio, difficultyStars, prizeMultiplier } from "@/game/economy/coursePrize";
-import { simulate } from "@/game/simulation/run";
 
 const FEATURE_LABEL: Record<string, string> = {
   bank: "20°バンク",
@@ -112,12 +111,12 @@ export default function CoursesScreen() {
     () =>
       Object.fromEntries(
         allCourses.map((c) => {
-          const r = simulate({ machine, course: c, intervals: [{ kind: "study", start: 0, end: 600_000 }], battery: { soc: 1, wear: 0 }, facilities: { autoPitCharger: false }, recordSamples: false });
+          const r = benches[c.id];
           const ratio = cleanRatio(r.laps, r.courseOuts);
           return [c.id, { ratio, perHour: Math.floor(600 + 600 * (prizeMultiplier(c) - 1) * ratio) }];
         }),
       ),
-    [machine, allCourses],
+    [benches, allCourses],
   );
 
   if (!hydrated) return <LoadingScreen label="セーブデータを読み込み中" />;
