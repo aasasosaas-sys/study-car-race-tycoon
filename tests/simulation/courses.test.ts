@@ -5,7 +5,7 @@ import { courseGeometry } from "../../game/circuits/geometry";
 import { isCourseUnlocked, selectCourse } from "../../game/circuits/unlock";
 import { MACHINE_001 } from "../../game/machines/catalog";
 import { newProfile } from "../../game/player/profile";
-import { cornerSpeedLimit, jumpSpeedLimit, simulate, waveSpeedLimit } from "../../game/simulation/run";
+import { cornerSpeedLimit, gapMinSpeed, jumpSpeedLimit, simulate, waveSpeedLimit } from "../../game/simulation/run";
 
 const run = (course: Course, minutes = 5) =>
   simulate({ machine: MACHINE_001, course, intervals: [{ kind: "study", start: 0, end: minutes * 60_000 }], battery: { soc: 1, wear: 0 }, facilities: { autoPitCharger: false }, recordSamples: false });
@@ -67,6 +67,36 @@ describe("section physics", () => {
     };
     expect(courseGeometry(jumpy).closureError).toBeLessThan(1e-6);
     expect(run(jumpy, 2).courseOuts).toBeGreaterThan(0);
+  });
+});
+
+describe("hard sections", () => {
+  const oval = (straight: Course["segments"]): Course => ({
+    id: "t",
+    name: "t",
+    segments: [...straight, { kind: "corner", radius: 1.2, angleDeg: 180 }, { kind: "straight", length: 3 }, { kind: "corner", radius: 1.2, angleDeg: 180 }],
+  });
+
+  it("a reverse bank lowers the corner limit", () => {
+    expect(cornerSpeedLimit(MACHINE_001, 0.5, (-10 * Math.PI) / 180)).toBeLessThan(cornerSpeedLimit(MACHINE_001, 0.5));
+  });
+
+  it("a gap needs a minimum take-off speed", () => {
+    expect(gapMinSpeed(0.25, 0.2)).toBeGreaterThan(1.5);
+    expect(gapMinSpeed(0.25, 0.4)).toBeGreaterThan(gapMinSpeed(0.25, 0.2));
+  });
+
+  it("a climb too steep for the motor stops the machine; the marshal lifts it past and the race goes on", () => {
+    const wall: Course = oval([
+      { kind: "straight", length: 0.6 },
+      { kind: "slope", length: 0.6, gradeDeg: 70 },
+      { kind: "slope", length: 0.6, gradeDeg: -70 },
+      { kind: "straight", length: 3 - 0.6 - 2 * 0.6 * Math.cos((70 * Math.PI) / 180) },
+    ]);
+    expect(courseGeometry(wall).closureError).toBeLessThan(1e-6);
+    const r = run(wall, 2);
+    expect(r.courseOuts).toBeGreaterThan(0);
+    expect(r.laps).toBeGreaterThan(3);
   });
 });
 

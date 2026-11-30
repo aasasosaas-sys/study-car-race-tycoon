@@ -19,14 +19,31 @@ const FEATURE_LABEL: Record<string, string> = {
   lanechange: "立体レーンチェンジ",
   slope: "坂",
   chicane: "シケイン",
+  bigbank: "45°バンク",
+  reverse: "逆バンク",
+  coil: "360°コイル",
+  rolling: "ローリングライズ/フォール",
+  bumps: "3連こぶ（ブルン）",
+  gap: "すき間ジャンプ",
+  rocking: "ロッキングストレート",
+  digital: "デジタルカーブ",
+  steep: "急坂（20°以上）",
 };
 
 function features(c: Course): string[] {
   const f = new Set<string>();
   c.segments.forEach((s, i) => {
-    if (s.kind === "corner" && s.bankDeg) f.add("bank");
+    if (s.kind === "corner" && s.bankDeg && s.bankDeg > 0) f.add(s.bankDeg >= 40 ? "bigbank" : "bank");
+    if (s.kind === "corner" && s.bankDeg && s.bankDeg < 0) f.add("reverse");
+    if (s.kind === "corner" && Math.abs(s.angleDeg) === 360) f.add("coil");
+    else if (s.kind === "corner" && s.riseM) f.add("rolling");
+    if (s.kind === "corner" && s.digital) f.add("digital");
+    if (s.kind === "straight" && s.rocking) f.add("rocking");
+    if (s.kind === "bumps") f.add("bumps");
+    if (s.kind === "jump" && s.gap) f.add("gap");
+    if (s.kind === "slope" && Math.abs(s.gradeDeg) >= 20) f.add("steep");
     if (s.kind === "wave") f.add(s.style === "washboard" ? "washboard" : "wave");
-    if (s.kind === "jump") f.add("jump");
+    if (s.kind === "jump" && !s.gap) f.add("jump");
     if (s.kind === "lanechange") f.add("lanechange");
     if (s.kind === "slope") f.add("slope");
     const next = c.segments[i + 1];

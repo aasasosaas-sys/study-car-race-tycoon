@@ -30,6 +30,11 @@ export interface Section {
   end: number;
   kind: Piece["kind"];
   style?: string;
+  /** Gap in the track (jump): no road here */
+  air?: boolean;
+  rocking?: boolean;
+  digital?: boolean;
+  riseM?: number;
   /** Hump spacing of a wave/washboard [m] */
   wavelength?: number;
   launch?: boolean;
@@ -53,11 +58,15 @@ const BANK_TRANSITION = 0.25;
 function advance(p: Pose, piece: Piece, d: number): Pose {
   if (piece.kind === "corner") {
     const dir = Math.sign(piece.angleDeg) || 1;
-    const dTheta = (d / piece.radius) * dir;
+    const dH = d * Math.cos(Math.atan2(piece.riseM, (piece.radius * Math.PI * Math.abs(piece.angleDeg)) / 180));
+    const dTheta = (dH / piece.radius) * dir;
     const cx = p.x - Math.sin(p.heading) * piece.radius * dir;
     const cy = p.y + Math.cos(p.heading) * piece.radius * dir;
     const h = p.heading + dTheta;
-    return { x: cx + Math.sin(h) * piece.radius * dir, y: cy - Math.cos(h) * piece.radius * dir, z: p.z, heading: h, pitch: 0, roll: 0 };
+    // climbing / descending corner (rolling rise / fall, coil): height grows with the arc
+    const arc = (piece.radius * Math.PI * Math.abs(piece.angleDeg)) / 180;
+    const frac = arc > 0 ? Math.min(1, (d * Math.cos(Math.atan2(piece.riseM, arc))) / arc) : 0;
+    return { x: cx + Math.sin(h) * piece.radius * dir, y: cy - Math.cos(h) * piece.radius * dir, z: p.z + piece.riseM * frac, heading: h, pitch: Math.atan2(piece.riseM, arc), roll: 0 };
   }
   if (piece.kind === "wave") {
     const k = (2 * Math.PI) / piece.wavelength;
@@ -98,7 +107,11 @@ export function courseGeometry(course: Course): CourseGeometry {
       kind: piece.kind,
       style: piece.kind === "wave" ? piece.style : undefined,
       wavelength: piece.kind === "wave" ? piece.wavelength : undefined,
-      launch: piece.kind === "slope" ? piece.launch : undefined,
+      launch: piece.kind === "slope" || piece.kind === "straight" ? piece.launch : undefined,
+      air: piece.kind === "straight" ? piece.air : undefined,
+      rocking: piece.kind === "straight" ? piece.rocking : undefined,
+      digital: piece.kind === "corner" ? piece.digital : undefined,
+      riseM: piece.kind === "corner" ? piece.riseM : undefined,
       bankDeg: piece.kind === "corner" ? piece.bankDeg : undefined,
     });
     const end = advance(pose, piece, len);

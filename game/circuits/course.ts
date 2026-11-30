@@ -2,18 +2,24 @@
 
 /**
  * Section types (modelled on the pieces used on real Mini 4WD tracks):
- * - straight / corner (optionally banked) / slope
- * - wave: smooth up-and-down humps (fast machines get airborne); `washboard` style = tiny bumps that rob speed
- * - jump: ramp up, then the machine flies and lands on a down ramp (too fast → overshoots the landing and flies off)
+ * - straight (optionally `rocking`: wall bumps that jostle the machine) / slope
+ * - corner: optionally banked (negative = reverse bank), climbing/descending (`riseM`: rolling
+ *   rise / rolling fall, a 360° climbing corner is a coil), `digital` (built from short straights)
+ * - wave: smooth humps (fast machines get airborne); `washboard` style = tiny bumps that rob speed
+ * - bumps: a few big humps on one straight ("brun"): fast machines fly over them and must land
+ *   before the straight runs out
+ * - jump: ramp up, flight, landing ramp down; with `gap` the track is missing for that distance
+ *   (too slow → falls into the gap, too fast → overshoots the landing)
  * - lanechange: the over-bridge of a crossover lane change (ramp up, bridge, ramp down)
  * Corners turn left for positive angles. Lengths are along the track [m].
  */
 export type Segment =
-  | { kind: "straight"; length: number }
-  | { kind: "corner"; radius: number; angleDeg: number; bankDeg?: number }
+  | { kind: "straight"; length: number; rocking?: boolean }
+  | { kind: "corner"; radius: number; angleDeg: number; bankDeg?: number; riseM?: number; digital?: boolean }
   | { kind: "slope"; length: number; gradeDeg: number }
   | { kind: "wave"; length: number; /** peak height [m] */ amplitude: number; /** hump spacing [m]; length should be a multiple */ wavelength: number; style?: "wave" | "washboard" }
-  | { kind: "jump"; rampLength: number; rampDeg: number; landLength: number }
+  | { kind: "bumps"; length: number; humps: number; height: number }
+  | { kind: "jump"; rampLength: number; rampDeg: number; landLength: number; gap?: number }
   | { kind: "lanechange"; rampLength: number; rampDeg: number; bridgeLength: number };
 
 export interface Course {
@@ -28,10 +34,10 @@ export interface Course {
 
 /** Primitive piece after expanding composite sections (jump, lane change). */
 export type Piece =
-  | { kind: "straight"; length: number }
-  | { kind: "corner"; radius: number; angleDeg: number; bankDeg: number }
+  | { kind: "straight"; length: number; rocking?: boolean; air?: boolean; launch?: boolean }
+  | { kind: "corner"; radius: number; angleDeg: number; bankDeg: number; riseM: number; digital: boolean }
   | { kind: "slope"; length: number; gradeDeg: number; launch?: boolean }
-  | { kind: "wave"; length: number; amplitude: number; wavelength: number; style: "wave" | "washboard" };
+  | { kind: "wave"; length: number; amplitude: number; wavelength: number; style: "wave" | "washboard" | "bumps" };
 
 export interface CompiledSegment {
   start: number;
@@ -40,16 +46,20 @@ export interface CompiledSegment {
   radius: number;
   /** Grade [rad], positive = uphill */
   grade: number;
-  /** Bank angle [rad] (corners) */
+  /** Bank angle [rad] (corners; negative = reverse bank) */
   bank: number;
-  /** Peak vertical curvature of a wave section [1/m] (0 elsewhere, also 0 for washboards) */
+  /** Peak vertical curvature of a wave section [1/m] (0 elsewhere, also 0 for washboards and bumps) */
   waveKappa: number;
-  /** Washboard roughness (bump height / spacing): robs speed but does not throw the machine off */
+  /** Roughness (washboard bumps, rocking walls, digital-curve joints): robs speed, never throws the machine off */
   scrub: number;
-  /** Jump: the machine leaves the ramp at the start of this (landing) segment with this launch angle [rad] */
+  /** The machine takes off on entering this segment with this launch angle [rad] (jumps, bumps) */
   launch: number | null;
-  /** Horizontal length of the landing zone [m] (jump) */
+  /** Horizontal length available for landing [m] */
   landZone: number;
+  /** Minimum flight distance [m] (a gap in the track) */
+  minFlight: number;
+  /** Corner limit multiplier (digital curves are rougher than smooth curves) */
+  cornerFactor: number;
 }
 
 export interface CompiledCourse {
@@ -58,20 +68,28 @@ export interface CompiledCourse {
   segments: CompiledSegment[];
 }
 
+const RAD = Math.PI / 180;
+
 export function expandSegments(segs: Segment[]): Piece[] {
   const out: Piece[] = [];
   for (const s of segs) {
     switch (s.kind) {
       case "corner":
-        out.push({ kind: "corner", radius: s.radius, angleDeg: s.angleDeg, bankDeg: s.bankDeg ?? 0 });
+        out.push({ kind: "corner", radius: s.radius, angleDeg: s.angleDeg, bankDeg: s.bankDeg ?? 0, riseM: s.riseM ?? 0, digital: !!s.digital });
         break;
       case "wave":
         out.push({ kind: "wave", length: s.length, amplitude: s.amplitude, wavelength: s.wavelength, style: s.style ?? "wave" });
         break;
-      case "jump":
-        out.push({ kind: "slope", length: s.rampLength, gradeDeg: s.rampDeg });
-        out.push({ kind: "slope", length: s.landLength, gradeDeg: -Math.asin(Math.min(1, (s.rampLength * Math.sin((s.rampDeg * Math.PI) / 180)) / s.landLength)) * (180 / Math.PI), launch: true });
+      case "bumps":
+        out.push({ kind: "wave", length: s.length, amplitude: s.height, wavelength: s.length / s.humps, style: "bumps" });
         break;
+      case "jump": {
+        const h = s.rampLength * Math.sin(s.rampDeg * RAD);
+        out.push({ kind: "slope", length: s.rampLength, gradeDeg: s.rampDeg });
+        if (s.gap) out.push({ kind: "straight", length: s.gap, air: true, launch: true });
+        out.push({ kind: "slope", length: s.landLength, gradeDeg: -Math.asin(Math.min(1, h / s.landLength)) / RAD, launch: !s.gap });
+        break;
+      }
       case "lanechange":
         out.push({ kind: "slope", length: s.rampLength, gradeDeg: s.rampDeg });
         out.push({ kind: "straight", length: s.bridgeLength });
@@ -85,20 +103,28 @@ export function expandSegments(segs: Segment[]): Piece[] {
 }
 
 export function pieceLength(p: Piece): number {
-  return p.kind === "corner" ? (p.radius * Math.PI * Math.abs(p.angleDeg)) / 180 : p.length;
+  if (p.kind === "corner") {
+    const arc = (p.radius * Math.PI * Math.abs(p.angleDeg)) / 180;
+    return Math.hypot(arc, p.riseM);
+  }
+  return p.length;
 }
 
 /** Horizontal (plan view) length of a straight-ish piece */
 export function pieceRun(p: Piece): number {
-  if (p.kind === "slope") return p.length * Math.cos((p.gradeDeg * Math.PI) / 180);
-  return pieceLength(p);
+  if (p.kind === "slope") return p.length * Math.cos(p.gradeDeg * RAD);
+  if (p.kind === "corner") return (p.radius * Math.PI * Math.abs(p.angleDeg)) / 180;
+  return p.length;
+}
+
+/** Horizontal run of a sequence of segments (straight-ish ones; corners count their arc). */
+export function runOf(segs: Segment[]): number {
+  return expandSegments(segs).reduce((a, p) => a + pieceRun(p), 0);
 }
 
 export function segmentLength(s: Segment): number {
   return expandSegments([s]).reduce((a, p) => a + pieceLength(p), 0);
 }
-
-const RAD = Math.PI / 180;
 
 export function compileCourse(c: Course): CompiledCourse {
   let at = 0;
@@ -109,17 +135,39 @@ export function compileCourse(c: Course): CompiledCourse {
       start: at,
       end: at + len,
       radius: p.kind === "corner" ? p.radius : Infinity,
-      grade: p.kind === "slope" ? p.gradeDeg * RAD : 0,
+      grade: p.kind === "slope" ? p.gradeDeg * RAD : p.kind === "corner" && p.riseM ? Math.atan2(p.riseM, pieceRun(p)) : 0,
       bank: p.kind === "corner" ? p.bankDeg * RAD : 0,
       waveKappa: p.kind === "wave" && p.style === "wave" ? (p.amplitude / 2) * ((2 * Math.PI) / p.wavelength) ** 2 : 0,
-      scrub: p.kind === "wave" && p.style === "washboard" ? p.amplitude / p.wavelength : 0,
+      scrub:
+        p.kind === "wave" && p.style === "washboard"
+          ? p.amplitude / p.wavelength
+          : p.kind === "straight" && p.rocking
+            ? 0.08
+            : p.kind === "corner" && p.digital
+              ? 0.05
+              : 0,
       launch: null,
       landZone: 0,
+      minFlight: 0,
+      cornerFactor: p.kind === "corner" && p.digital ? 0.88 : 1,
     };
+    const prev = pieces[i - 1];
     if (p.kind === "slope" && p.launch) {
-      const ramp = pieces[i - 1];
-      seg.launch = ramp && ramp.kind === "slope" ? ramp.gradeDeg * RAD : 0;
+      seg.launch = prev && prev.kind === "slope" ? prev.gradeDeg * RAD : 0;
       seg.landZone = pieceRun(p);
+    }
+    if (p.kind === "straight" && p.air) {
+      // gap jump: take off at the end of the ramp, must clear the gap and land on the down ramp
+      const land = pieces[i + 1];
+      seg.launch = prev && prev.kind === "slope" ? prev.gradeDeg * RAD : 0;
+      seg.minFlight = p.length;
+      seg.landZone = p.length + (land ? pieceRun(land) : 0);
+    }
+    if (p.kind === "wave" && p.style === "bumps") {
+      // the first hump throws the machine; it may fly over the rest and land on the straight after
+      seg.launch = Math.atan((p.amplitude / 2) * ((2 * Math.PI) / p.wavelength));
+      const next = pieces[i + 1];
+      seg.landZone = p.length + (next && next.kind === "straight" && !next.air ? next.length : 0);
     }
     at += len;
     return seg;

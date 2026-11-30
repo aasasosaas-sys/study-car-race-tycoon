@@ -28,6 +28,9 @@ const C_WASH = new THREE.Color("#e0782f");
 const C_WAVE = new THREE.Color("#9fc0ff");
 const C_JUMP = new THREE.Color("#f2c200");
 const C_BANK = new THREE.Color("#b9c3d3");
+const C_BUMPS = new THREE.Color("#7fa8ff");
+const C_ROCK = new THREE.Color("#d14b4b");
+const C_DIGI = new THREE.Color("#8d96a6");
 
 function sectionAt(sections: Section[], s: number): Section | undefined {
   return sections.find((x) => s >= x.start && s < x.end);
@@ -38,8 +41,11 @@ function roadColor(sections: Section[], s: number, out: THREE.Color) {
   if (s < 0.03) return out.copy(Math.floor(s / 0.01) % 2 ? C_DARK : C_ROAD);
   const sec = sectionAt(sections, s);
   if (!sec) return out.copy(C_ROAD);
+  if (sec.kind === "wave" && sec.style === "bumps") return out.copy(C_BUMPS);
+  if (sec.rocking) return out.copy(Math.floor((s - sec.start) / 0.08) % 2 ? C_ROCK : C_ROAD);
+  if (sec.digital) return out.copy(Math.floor((s - sec.start) / 0.09) % 2 ? C_DIGI : C_ROAD);
   if (sec.kind === "wave") return sec.style === "washboard" ? out.copy(Math.floor((s - sec.start) / 0.03) % 2 ? C_DARK : C_WASH) : out.copy(C_WAVE);
-  if (sec.kind === "slope" && (sec.launch || sections[sections.indexOf(sec) + 1]?.launch)) return out.copy(Math.floor((s - sec.start) / 0.05) % 2 ? C_DARK : C_JUMP);
+  if ((sec.kind === "slope" || sec.kind === "straight") && (sec.launch || sections[sections.indexOf(sec) + 1]?.launch || sections[sections.indexOf(sec) + 1]?.air)) return out.copy(Math.floor((s - sec.start) / 0.05) % 2 ? C_DARK : C_JUMP);
   if (sec.kind === "corner" && sec.bankDeg) return out.copy(C_BANK);
   return out.copy(C_ROAD);
 }
@@ -54,6 +60,7 @@ function buildTrack(course: Course) {
   const idx: number[] = [];
   const col = new THREE.Color();
   const pillars: THREE.Vector3[] = [];
+  const skip: boolean[] = [];
   let nextPillar = 0;
   for (let i = 0; i <= n; i++) {
     const s = (i / n) * g.lapLength;
@@ -82,7 +89,9 @@ function buildTrack(course: Course) {
       pillars.push(new THREE.Vector3(c.x, high, c.z));
       nextPillar = s + 0.2;
     }
-    if (i < n) {
+    const gap = !!sectionAt(g.sections, s + 0.5 * (g.lapLength / n))?.air;
+    skip.push(gap);
+    if (i < n && !gap) {
       const k = i * 2;
       idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
     }
@@ -97,6 +106,7 @@ function buildTrack(course: Course) {
     geo.setAttribute("position", new THREE.Float32BufferAttribute(arr, 3));
     const wi: number[] = [];
     for (let i = 0; i < n; i++) {
+      if (skip[i]) continue;
       const k = i * 4;
       for (let f = 0; f < 3; f++) wi.push(k + f, k + f + 4, k + f + 1, k + f + 1, k + f + 4, k + f + 5);
     }
@@ -283,7 +293,7 @@ function OverviewCamera({ geometry, active }: { geometry: ReturnType<typeof cour
     const size = box.getSize(new THREE.Vector3());
     // portrait screens need more distance so the whole loop fits horizontally
     const d = Math.max(size.x, size.z) * (aspect < 1 ? Math.min(2.8, 1.35 / aspect) : 1.1);
-    return { c, pos: new THREE.Vector3(c.x + d * 0.15, c.y + d * 1.05, c.z + d * 0.75) };
+    return { c, pos: new THREE.Vector3(c.x + d * 0.2, c.y + d * 0.72, c.z + d * 0.95) };
   }, [geometry, aspect]);
   useFrame((_, dt) => {
     if (!active) return;

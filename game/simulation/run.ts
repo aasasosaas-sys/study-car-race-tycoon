@@ -107,9 +107,10 @@ export interface SimState {
 }
 
 /** Maximum corner speed before the machine flies off the wall-guided course. A banked corner raises it. */
-export function cornerSpeedLimit(m: MachineSpec, radius: number, bank = 0): number {
+export function cornerSpeedLimit(m: MachineSpec, radius: number, bank = 0, factor = 1): number {
   if (!isFinite(radius)) return Infinity;
-  const aLim = ((GRAVITY * CORNER_GRIP_FACTOR * (m.rollerSpan / 2)) / m.cgHeight) * (1 + BANK_GAIN * Math.sin(bank));
+  // a reverse bank (negative) tips the machine outward: the limit drops, down to 15 % of a flat corner
+  const aLim = ((GRAVITY * CORNER_GRIP_FACTOR * (m.rollerSpan / 2)) / m.cgHeight) * Math.max(0.15, 1 + BANK_GAIN * Math.sin(bank)) * factor;
   return Math.sqrt(aLim * radius);
 }
 
@@ -131,9 +132,17 @@ export function jumpSpeedLimit(m: MachineSpec, launch: number, landZone: number)
   return Math.sqrt((GRAVITY * landZone * stability(m)) / s2);
 }
 
+/** Gap jump: below this take-off speed the machine falls into the gap. */
+export function gapMinSpeed(launch: number, minFlight: number): number {
+  const s2 = Math.sin(2 * Math.abs(launch));
+  if (minFlight <= 0) return 0;
+  if (s2 <= 0) return Infinity;
+  return Math.sqrt((GRAVITY * minFlight) / s2);
+}
+
 /** Speed limit of a section (corner, wave or jump landing). */
 export function sectionLimit(m: MachineSpec, seg: CompiledSegment): number {
-  let lim = cornerSpeedLimit(m, seg.radius, seg.bank);
+  let lim = cornerSpeedLimit(m, seg.radius, seg.bank, seg.cornerFactor);
   if (seg.waveKappa > 0) lim = Math.min(lim, waveSpeedLimit(m, seg.waveKappa));
   if (seg.launch !== null) lim = Math.min(lim, jumpSpeedLimit(m, seg.launch, seg.landZone));
   return lim;
@@ -172,6 +181,7 @@ export function createSimulator(setup: SimSetup): Simulator {
   let pitStops = 0;
   let tempMax = temp;
   let penalty = 0;
+  let stallT = 0;
   let inPit = false;
   let lapStartT: number | null = null;
   let bestLap: number | null = null;
@@ -265,13 +275,29 @@ export function createSimulator(setup: SimSetup): Simulator {
       const si = segHint;
       const entering = si !== prevSeg;
       prevSeg = si;
-      const lim = seg.launch !== null && !entering ? Math.min(cornerSpeedLimit(m, seg.radius, seg.bank), waveSpeedLimit(m, seg.waveKappa)) : limits[si];
+      const lim = seg.launch !== null && !entering ? Math.min(cornerSpeedLimit(m, seg.radius, seg.bank, seg.cornerFactor), waveSpeedLimit(m, seg.waveKappa)) : limits[si];
       if (isFinite(lim)) peakRisk = Math.max(peakRisk, v / lim);
-      if (v > lim) {
+      // too slow over a gap → falls in; stuck on a climb (cannot get up) → the marshal lifts it over
+      const fell = entering && seg.minFlight > 0 && v < gapMinSpeed(seg.launch ?? 0, seg.minFlight);
+      stallT = seg.grade > 0.03 && v < 0.02 && drive <= resist ? stallT + dt : 0;
+      if (v > lim || fell || stallT > 1) {
         courseOuts++;
         penalty = COURSE_OUT_PENALTY_S;
         v = 0;
+        stallT = 0;
         lapStartT = null;
+        // restart past a climb or a gap (a machine cannot restart from standstill there)
+        if (seg.grade > 0.03 || seg.minFlight > 0) {
+          const next = cc.segments[(si + 1) % cc.segments.length];
+          let to = seg.minFlight > 0 ? next.end : seg.end;
+          if (to >= cc.lapLength) {
+            to -= cc.lapLength;
+            lap++;
+          }
+          s = to;
+          segHint = segmentAt(cc, s, si);
+          prevSeg = segHint;
+        }
       }
       battery = stepBattery(m.battery, battery, current, dt);
       temp = stepMotorTemp(m.motor, temp, out.copperLossW, dt);
