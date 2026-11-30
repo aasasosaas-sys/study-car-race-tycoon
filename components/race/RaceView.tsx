@@ -156,7 +156,7 @@ function pitPose(geometry: ReturnType<typeof courseGeometry>) {
   return { pos, heading: p.heading };
 }
 
-function Machine({ url, getState, geometry, follow, glass, equipped }: { url: string; getState: () => SimState | null; geometry: ReturnType<typeof courseGeometry>; follow: boolean; glass: boolean; equipped?: Partial<Equipped> }) {
+function Machine({ url, getState, geometry, camMode, glass, equipped }: { url: string; getState: () => SimState | null; geometry: ReturnType<typeof courseGeometry>; camMode: CameraMode; glass: boolean; equipped?: Partial<Equipped> }) {
   const pit = useMemo(() => pitPose(geometry), [geometry]);
   const gltf = useGLTF(url);
   const scene = useMemo(() => {
@@ -235,7 +235,21 @@ function Machine({ url, getState, geometry, follow, glass, equipped }: { url: st
     spatial.fresh = true;
     const v = st?.v ?? 0;
     spinners.forEach((o) => o.rotateZ((-v / 0.013) * dt));
-    if (follow) {
+    // on-board view: the camera sits at the nose, so the machine itself is hidden
+    g.visible = !(camMode === "onboard" && k < 0.5 && st?.mode !== "course-out");
+    if (camMode === "onboard" && k < 0.5 && st?.mode !== "course-out") {
+      // on-board camera on the nose: looks at the track a little ahead and rolls with banks
+      const s = st?.s ?? 0;
+      const ahead = geometry.poseAt(s + 0.35);
+      tmp.fwd.set(Math.cos(heading) * Math.cos(pitch), Math.sin(pitch), -Math.sin(heading) * Math.cos(pitch));
+      tmp.cam.copy(tmp.pos).addScaledVector(tmp.fwd, 0.05).add(new THREE.Vector3(0, 0.028, 0));
+      camera.position.lerp(tmp.cam, 1 - Math.exp(-dt * 25));
+      toThree(ahead, tmp.look).add(new THREE.Vector3(0, 0.02, 0));
+      const up = new THREE.Vector3(0, 1, 0).applyAxisAngle(new THREE.Vector3(Math.cos(heading), 0, -Math.sin(heading)), pose.roll);
+      camera.up.lerp(up, 1 - Math.exp(-dt * 8));
+      camera.lookAt(tmp.look);
+    } else if (camMode !== "overview") {
+      camera.up.set(0, 1, 0);
       tmp.fwd.set(Math.cos(heading), 0, -Math.sin(heading));
       tmp.cam.copy(tmp.pos).addScaledVector(tmp.fwd, -0.42).add(new THREE.Vector3(0, 0.2, 0));
       camera.position.lerp(tmp.cam, 1 - Math.exp(-dt * 4));
@@ -337,7 +351,9 @@ function FpsProbe({ onFps }: { onFps: (fps: number) => void }) {
   return null;
 }
 
-export default function RaceView({ course, getState, modelUrl, follow, graphics, onFps, equipped }: { course: Course; getState: () => SimState | null; modelUrl: string; follow: boolean; graphics: RaceGraphics; onFps?: (fps: number) => void; equipped?: Partial<Equipped> }) {
+export type CameraMode = "chase" | "onboard" | "overview";
+
+export default function RaceView({ course, getState, modelUrl, camMode, graphics, onFps, equipped }: { course: Course; getState: () => SimState | null; modelUrl: string; camMode: CameraMode; graphics: RaceGraphics; onFps?: (fps: number) => void; equipped?: Partial<Equipped> }) {
   const [dpr, setDpr] = useState(graphics.maxDpr);
   useEffect(() => setDpr(graphics.maxDpr), [graphics.maxDpr]);
   const track = useMemo(() => buildTrack(course), [course]);
@@ -379,10 +395,10 @@ export default function RaceView({ course, getState, modelUrl, follow, graphics,
       </mesh>
       {graphics.shadows && <ContactShadows position={[0, 0.0008, 0]} scale={12} blur={1.5} opacity={0.5} far={0.3} resolution={512} />}
       <Suspense fallback={null}>
-        <Machine url={modelUrl} getState={getState} geometry={track.geometry} follow={follow} glass={graphics.glassTransmission} equipped={equipped} />
+        <Machine url={modelUrl} getState={getState} geometry={track.geometry} camMode={camMode} glass={graphics.glassTransmission} equipped={equipped} />
       </Suspense>
       <PitBox geometry={track.geometry} getState={getState} />
-      <OverviewCamera geometry={track.geometry} active={!follow} />
+      <OverviewCamera geometry={track.geometry} active={camMode === "overview"} />
     </Canvas>
   );
 }

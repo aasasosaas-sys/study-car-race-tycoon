@@ -1,5 +1,6 @@
 import { runOf, type Course, type Segment } from "./course";
 import { courseGeometry } from "./geometry";
+import { closeLoop } from "./close";
 
 /*
  * Original courses built from the kinds of sections used on real Mini 4WD tracks
@@ -363,56 +364,106 @@ export const ATHLETIC_TOWER: Course = {
  */
 const PANEL = 0.36;
 const STEP_H = (0.8 * Math.sin(15 * RAD)) / 2;
-function stationSegments(padX: number, pad90: number, pad270: number, padHome = 0): Segment[] {
-  return [
-    // S1: start, long flat straight, S of two 180° turns (left, then right), straight
-    { kind: "straight", length: 2.2 + padHome },
-    { kind: "corner", radius: 0.45, angleDeg: 180 },
-    { kind: "corner", radius: 0.45, angleDeg: -180 },
-    { kind: "straight", length: 0.8 },
-    // S2: banked 90° (bank-through)
-    { kind: "corner", radius: 0.55, angleDeg: 90, bankDeg: 20 },
-    // S3: two jump slopes, landings of about 4 and 3 panels
-    { kind: "straight", length: 0.4 + pad90 },
-    { kind: "jump", rampLength: 0.4, rampDeg: 12, landLength: 4 * PANEL },
-    { kind: "straight", length: 0.5 },
-    { kind: "jump", rampLength: 0.4, rampDeg: 12, landLength: 3 * PANEL },
-    { kind: "straight", length: 0.4 },
-    { kind: "corner", radius: 0.5, angleDeg: 90 },
-    // S4: climb, then two drops in a row
-    { kind: "straight", length: 0.3 + padX },
-    { kind: "slope", length: 0.8, gradeDeg: 15 },
-    { kind: "straight", length: 0.4 },
-    { kind: "slope", length: STEP_H / Math.sin(22 * RAD), gradeDeg: -22 },
-    { kind: "straight", length: 0.25 },
-    { kind: "slope", length: STEP_H / Math.sin(22 * RAD), gradeDeg: -22 },
-    { kind: "straight", length: 0.4 },
-    // S5: reverse-swing lane change: up onto the bridge, swing left then right, down, straight into a LEFT corner
-    { kind: "slope", length: 0.6, gradeDeg: 10 },
-    { kind: "corner", radius: 0.6, angleDeg: 22 },
-    { kind: "corner", radius: 0.6, angleDeg: -22 },
-    { kind: "slope", length: 0.6, gradeDeg: -10 },
-    { kind: "straight", length: 0.2 },
-    { kind: "corner", radius: 0.5, angleDeg: 90, bankDeg: 20 },
-    // S6: back straight and the last corner onto the home straight
-    { kind: "straight", length: 0.6 + pad270 },
-    { kind: "corner", radius: 0.5, angleDeg: 90 },
-  ];
-}
-function closeStation(): Segment[] {
-  const probe = courseGeometry({ id: "probe", name: "", segments: stationSegments(0, 0, 0) });
-  const end = probe.poseAt(probe.lapLength - 1e-9);
-  // x: lengthen the S4 side (runs along -x) or the home straight (+x); y: the S3 side (+y) or the back straight (-y)
-  const padX = Math.max(0, end.x);
-  const padHome = Math.max(0, -end.x);
-  return end.y < 0 ? stationSegments(padX, -end.y, 0, padHome) : stationSegments(padX, 0, end.y, padHome);
-}
+/**
+ * Free-form layout modelled on the reference photo: long straights joined by big hairpins in a zigzag,
+ * an S of two 180° turns in the middle, a raised back section on stands (climb, 4-panel jump, banked
+ * turn, two-step drop, reverse-swing LC bridge) and a long return straight with the 3-panel jump.
+ * Closed automatically back onto the home straight.
+ */
+const STATION_LAYOUT: Segment[] = [
+  // S1: home straight, then two S-bends in the middle of the floor (zigzag like the photo)
+  { kind: "straight", length: 2.6 },
+  { kind: "corner", radius: 0.5, angleDeg: 180 },
+  { kind: "straight", length: 1.0 },
+  { kind: "corner", radius: 0.5, angleDeg: -180 },
+  { kind: "straight", length: 0.6 },
+  { kind: "corner", radius: 0.45, angleDeg: 90 },
+  { kind: "corner", radius: 0.45, angleDeg: -90 },
+  { kind: "straight", length: 1.2 },
+  // S2: banked turn towards the back (bank-through)
+  { kind: "corner", radius: 0.55, angleDeg: 90, bankDeg: 20 },
+  // S3a: climb onto the stands, 4-panel jump
+  { kind: "slope", length: 0.8, gradeDeg: 10 },
+  { kind: "straight", length: 0.3 },
+  { kind: "jump", rampLength: 0.4, rampDeg: 12, landLength: 4 * PANEL },
+  { kind: "straight", length: 0.3 },
+  // raised 30° banked turn on the stands
+  { kind: "corner", radius: 0.5, angleDeg: 90, bankDeg: 30 },
+  // S4: back straight on the stands: climb and the two-step drop
+  { kind: "straight", length: 0.4 },
+  { kind: "slope", length: 0.8, gradeDeg: 15 },
+  { kind: "straight", length: 0.4 },
+  { kind: "slope", length: STEP_H / Math.sin(22 * RAD), gradeDeg: -22 },
+  { kind: "straight", length: 0.25 },
+  { kind: "slope", length: STEP_H / Math.sin(22 * RAD), gradeDeg: -22 },
+  { kind: "straight", length: 1.2 },
+  { kind: "corner", radius: 0.5, angleDeg: 90, bankDeg: 30 },
+  // S5: down from the stands, reverse-swing LC (swing left then right) straight into a LEFT turn
+  { kind: "slope", length: 0.8, gradeDeg: -10 },
+  { kind: "straight", length: 0.3 },
+  { kind: "slope", length: 0.6, gradeDeg: 10 },
+  { kind: "corner", radius: 0.6, angleDeg: 22 },
+  { kind: "corner", radius: 0.6, angleDeg: -22 },
+  { kind: "slope", length: 0.6, gradeDeg: -10 },
+  { kind: "straight", length: 0.3 },
+  // S3b: long left-hand return straight with the 3-panel jump
+  { kind: "jump", rampLength: 0.4, rampDeg: 12, landLength: 3 * PANEL },
+  { kind: "straight", length: 0.4 },
+];
 export const STATION_CHAMP_MOCK: Course = {
   id: "station-champ-mock",
   name: "ステーションチャンプ模擬",
   description: "公式大会風の高速ストップ＆ゴー。バンクスルー・着地4枚/3枚のジャンプ・2段下り・逆ぶりLC",
   unlockHours: 12,
-  segments: closeStation(),
+  segments: closeLoop(STATION_LAYOUT, { radius: 0.5, homeStraight: 0.6 }),
 };
 
-export const COURSES: Course[] = [TRAINING_CIRCUIT, WAVE_OVAL, CROSS_EIGHT, DRAGON_SPEEDWAY, GRAND_PRIX, HURRICANE_SPIRAL, EIGER_CLIMB, GRAND_FINALE, ATHLETIC_TOWER, STATION_CHAMP_MOCK];
+
+// ---------------------------------------------------------------------------------------------
+/**
+ * Blue Line 2015: a big event-style circuit reconstructed from a written description of an on-board
+ * run (not measured): blue start straight, quick left-right sequences, a lane-change crossover bridge
+ * over the first back straight, waves and up-downs, a 45° glide bank, and a long run back to the line.
+ * Laid out freely and closed automatically.
+ */
+const BLUE_LAYOUT: Segment[] = [
+  // S1: blue start straight and the first corners
+  { kind: "straight", length: 2.2 },
+  { kind: "corner", radius: 0.5, angleDeg: 90 },
+  { kind: "straight", length: 0.5 },
+  // S2: quick right-left-right and a left hairpin
+  { kind: "corner", radius: 0.45, angleDeg: -45 },
+  { kind: "corner", radius: 0.45, angleDeg: 90 },
+  { kind: "corner", radius: 0.45, angleDeg: -45 },
+  { kind: "straight", length: 1.6 },
+  { kind: "corner", radius: 0.5, angleDeg: 90 },
+  // S3: up-downs: slope pair and a wave section
+  { kind: "straight", length: 0.3 },
+  { kind: "slope", length: 0.6, gradeDeg: 10 },
+  { kind: "slope", length: 0.6, gradeDeg: -10 },
+  { kind: "straight", length: 0.3 },
+  { kind: "wave", length: 1.5, amplitude: 0.014, wavelength: 0.5 },
+  { kind: "straight", length: 0.3 },
+  // 45° glide bank, turning back towards the start side
+  { kind: "corner", radius: 0.6, angleDeg: 90, bankDeg: 45 },
+  { kind: "straight", length: 0.6 },
+  { kind: "corner", radius: 0.6, angleDeg: 90, bankDeg: 45 },
+  // S2b: long straight back across the field and the lane-change crossover bridge over the climb straight
+  { kind: "straight", length: 3.44 },
+  { kind: "lanechange", rampLength: 0.45, rampDeg: 12, bridgeLength: 0.4 },
+  { kind: "straight", length: 0.3 },
+  // S4: outer loop round the right side and back along the bottom to the start
+  { kind: "corner", radius: 0.5, angleDeg: -90 },
+  { kind: "straight", length: 2.6 },
+  { kind: "corner", radius: 0.5, angleDeg: -90 },
+  { kind: "straight", length: 2.0 },
+];
+export const BLUE_LINE_2015: Course = {
+  id: "blue-line-2015",
+  name: "ブルーラインサーキット",
+  description: "大会風の高速周回。連続切り返し・立体レーンチェンジ・ウェーブ・45°グライドバンク",
+  unlockHours: 8,
+  segments: closeLoop(BLUE_LAYOUT, { radius: 0.5, homeStraight: 0.6 }),
+};
+
+export const COURSES: Course[] = [TRAINING_CIRCUIT, WAVE_OVAL, CROSS_EIGHT, DRAGON_SPEEDWAY, GRAND_PRIX, HURRICANE_SPIRAL, EIGER_CLIMB, GRAND_FINALE, ATHLETIC_TOWER, STATION_CHAMP_MOCK, BLUE_LINE_2015];

@@ -21,6 +21,7 @@ import { DEFAULT_POMODORO, formatDuration, snapshot, type TimerMode } from "@/ga
 import type { SimState } from "@/game/simulation/run";
 
 const RaceView = dynamic(() => import("@/components/race/RaceView"), { ssr: false });
+import type { CameraMode } from "@/components/race/RaceView";
 
 const MODE_LABEL: Record<SimState["mode"], string> = {
   run: "走行中",
@@ -42,7 +43,8 @@ function useNow(intervalMs: number) {
 export default function StudyScreen() {
   const { hydrated, profile, active, lastOutcome, start, pause, resume, end, dismissOutcome } = useGame();
   const [mode, setMode] = useState<TimerMode>("pomodoro");
-  const [follow, setFollow] = useState(true);
+  const [camMode, setCamMode] = useState<CameraMode>("chase");
+  const follow = camMode !== "overview";
   const now = useNow(250);
   const tick = useLiveRace(active, profile);
   const course = useMemo(() => getCourse(profile.courseId), [profile.courseId]);
@@ -71,7 +73,7 @@ export default function StudyScreen() {
   return (
     <div className="relative flex h-[100dvh] flex-col overflow-hidden bg-[#0a0c11] text-zinc-100">
       <div className="relative min-h-0 flex-1">
-        <RaceView course={course} getState={() => tick(Date.now())} modelUrl={modelUrl} follow={follow} graphics={g} onFps={g.showFps ? setFps : undefined} equipped={fitted} />
+        <RaceView course={course} getState={() => tick(Date.now())} modelUrl={modelUrl} camMode={camMode} graphics={g} onFps={g.showFps ? setFps : undefined} equipped={fitted} />
         <ModelProgress />
         {g.showFps && <div className="pointer-events-none absolute left-3 top-12 rounded bg-black/60 px-2 py-0.5 font-mono text-[11px]">{fps} fps</div>}
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-3">
@@ -90,8 +92,8 @@ export default function StudyScreen() {
               {soundOn ? "🔊" : "🔇"}
             </button>
           </div>
-          <button onClick={() => setFollow((f) => !f)} className="pointer-events-auto rounded-lg bg-black/55 px-3 py-1.5 text-sm backdrop-blur">
-            {follow ? "全体を見る" : "マシンを追う"}
+          <button onClick={() => setCamMode((m) => (m === "chase" ? "onboard" : m === "onboard" ? "overview" : "chase"))} className="pointer-events-auto rounded-lg bg-black/55 px-3 py-1.5 text-sm backdrop-blur">
+            {camMode === "chase" ? "📷 追従" : camMode === "onboard" ? "🎥 車載" : "🗺 全体"}
           </button>
         </div>
         {live && (
