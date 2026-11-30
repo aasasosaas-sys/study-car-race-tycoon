@@ -156,7 +156,7 @@ function pitPose(geometry: ReturnType<typeof courseGeometry>) {
   return { pos, heading: p.heading };
 }
 
-function Machine({ url, getState, geometry, camMode, glass, equipped }: { url: string; getState: () => SimState | null; geometry: ReturnType<typeof courseGeometry>; camMode: CameraMode; glass: boolean; equipped?: Partial<Equipped> }) {
+function Machine({ url, getState, geometry, camMode, glass, equipped, paint }: { url: string; getState: () => SimState | null; geometry: ReturnType<typeof courseGeometry>; camMode: CameraMode; glass: boolean; equipped?: Partial<Equipped>; paint?: string }) {
   const pit = useMemo(() => pitPose(geometry), [geometry]);
   const gltf = useGLTF(url);
   const scene = useMemo(() => {
@@ -171,9 +171,9 @@ function Machine({ url, getState, geometry, camMode, glass, equipped }: { url: s
         (mesh.material as THREE.MeshPhysicalMaterial).transmission = 0;
       }
     });
-    if (equipped) s.position.y += applyPartVisuals(s, equipped).rideHeight;
+    if (equipped) s.position.y += applyPartVisuals(s, equipped, paint).rideHeight;
     return s;
-  }, [gltf, glass, equipped]);
+  }, [gltf, glass, equipped, paint]);
   const group = useRef<THREE.Group>(null);
   const spinners = useMemo(() => {
     const out: THREE.Object3D[] = [];
@@ -353,7 +353,7 @@ function FpsProbe({ onFps }: { onFps: (fps: number) => void }) {
 
 export type CameraMode = "chase" | "onboard" | "overview";
 
-export default function RaceView({ course, getState, modelUrl, camMode, graphics, onFps, equipped }: { course: Course; getState: () => SimState | null; modelUrl: string; camMode: CameraMode; graphics: RaceGraphics; onFps?: (fps: number) => void; equipped?: Partial<Equipped> }) {
+export default function RaceView({ course, getState, modelUrl, camMode, graphics, onFps, equipped, paint }: { course: Course; getState: () => SimState | null; modelUrl: string; camMode: CameraMode; graphics: RaceGraphics; onFps?: (fps: number) => void; equipped?: Partial<Equipped>; paint?: string }) {
   const [dpr, setDpr] = useState(graphics.maxDpr);
   useEffect(() => setDpr(graphics.maxDpr), [graphics.maxDpr]);
   const track = useMemo(() => buildTrack(course), [course]);
@@ -395,7 +395,7 @@ export default function RaceView({ course, getState, modelUrl, camMode, graphics
       </mesh>
       {graphics.shadows && <ContactShadows position={[0, 0.0008, 0]} scale={12} blur={1.5} opacity={0.5} far={0.3} resolution={512} />}
       <Suspense fallback={null}>
-        <Machine url={modelUrl} getState={getState} geometry={track.geometry} camMode={camMode} glass={graphics.glassTransmission} equipped={equipped} />
+        <Machine url={modelUrl} getState={getState} geometry={track.geometry} camMode={camMode} glass={graphics.glassTransmission} equipped={equipped} paint={paint} />
       </Suspense>
       <PitBox geometry={track.geometry} getState={getState} />
       <OverviewCamera geometry={track.geometry} active={camMode === "overview"} />

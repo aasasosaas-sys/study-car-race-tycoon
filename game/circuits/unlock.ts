@@ -1,4 +1,5 @@
 import { COURSES } from "./catalog";
+import { customCourse } from "../custom/registry";
 import type { Course } from "./course";
 import type { Profile } from "../player/profile";
 
@@ -15,7 +16,7 @@ export function msUntilUnlock(course: Course, p: Pick<Profile, "lifetimeStudyMs"
 
 /** Pure: switch the selected course. */
 export function selectCourse(p: Profile, id: string): { ok: true; profile: Profile } | { ok: false; error: string } {
-  const c = COURSES.find((x) => x.id === id);
+  const c = COURSES.find((x) => x.id === id) ?? customCourse(id)?.course;
   if (!c) return { ok: false, error: "そのコースはありません" };
   if (!isCourseUnlocked(c, p)) return { ok: false, error: `累計 ${c.unlockHours} 時間の勉強で解放されます` };
   return { ok: true, profile: { ...p, courseId: id } };

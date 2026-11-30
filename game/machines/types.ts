@@ -60,6 +60,8 @@ export interface MachineSpec {
   brake?: number;
   /** Landing/bounce absorption 0..1 (mass dampers, soft tyres) */
   damper?: number;
+  /** Scrape multiplier from a lowered body (1 = stock; higher scrapes more on banks and steep climbs) */
+  rideLow?: number;
 }
 
 export interface BatteryState {

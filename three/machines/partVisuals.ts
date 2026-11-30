@@ -103,7 +103,22 @@ export interface PartVisualResult {
   rideHeight: number;
 }
 
-export function applyPartVisuals(scene: THREE.Object3D, equipped: Partial<Equipped>): PartVisualResult {
+export function applyPartVisuals(scene: THREE.Object3D, equipped: Partial<Equipped>, paint?: string): PartVisualResult {
+  // the player's paint colour on the main body paint
+  if (paint) {
+    scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      const next = mats.map((m) => {
+        if (m.name !== "paint_main") return m;
+        const c = (m as THREE.MeshStandardMaterial).clone();
+        c.color.set(paint);
+        return c;
+      });
+      mesh.material = Array.isArray(mesh.material) ? next : next[0];
+    });
+  }
   const root = scene.getObjectByName("Machine_001") ?? scene.children[0] ?? scene;
   const tire = getPart(equipped.tire ?? "");
   const roller = equipped.roller ?? "roller-plastic";

@@ -7,9 +7,10 @@ import type { Facilities } from "../simulation/run";
 import { stepBattery } from "../physics/powertrain";
 import { FREE_PARTS, STARTER_PARTS } from "../parts/catalog";
 import { fitEquipment } from "../parts/compat";
+import type { CustomCourse, CustomMachine, MachineMods } from "../custom/types";
 import type { Equipped } from "../parts/build";
 
-export const PROFILE_VERSION = 4;
+export const PROFILE_VERSION = 5;
 
 export interface SessionRecord {
   id: string;
@@ -55,6 +56,10 @@ export interface Profile {
   machinesOwned: string[];
   /** Seed counter for reward boxes (deterministic, server-reproducible) */
   rngCounter: number;
+  /** v5: player-made courses, machines and body mods */
+  customCourses: CustomCourse[];
+  customMachines: CustomMachine[];
+  machineMods: Record<string, MachineMods>;
 }
 
 export function newProfile(): Profile {
@@ -75,6 +80,9 @@ export function newProfile(): Profile {
     parts: { owned: Object.fromEntries(FREE_PARTS.map((id) => [id, 1])), equipped: { ...STARTER_PARTS } },
     rngCounter: Math.floor(Math.random() * 2 ** 31),
     machinesOwned: ["machine-001"],
+    customCourses: [],
+    customMachines: [],
+    machineMods: {},
   };
 }
 

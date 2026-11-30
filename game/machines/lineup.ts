@@ -3,6 +3,7 @@
  * Drivetrain parts (motor, gear, tires, rollers, battery) are common and swappable.
  */
 import { MACHINE_001 } from "./catalog";
+import { customMachine, machineMods } from "../custom/registry";
 import type { MachineSpec } from "./types";
 
 export interface LineupEntry {
@@ -43,22 +44,53 @@ export const LINEUP: LineupEntry[] = [
   { id: "machine-012", name: "Royal Blitz", tagline: "最上位機。軽量・低重心・低抵抗", price: 15000, baseMassKg: 0.058, cgHeight: 0.016, dragArea: 0.0013, chassis: "double", maxTireMm: 28 },
 ];
 
+/** Lineup machine, or a player-made machine built on one of the lineup body shapes. */
 export function lineupEntry(id: string): LineupEntry {
-  return LINEUP.find((m) => m.id === id) ?? LINEUP[0];
+  const found = LINEUP.find((m) => m.id === id);
+  if (found) return found;
+  const c = customMachine(id);
+  if (c) {
+    const base = LINEUP.find((m) => m.id === c.baseModel) ?? LINEUP[0];
+    // the wheel arches: a body cut for 31 mm tyres is a little heavier and taller, one for 26 mm sleeker
+    const arch = c.maxTireMm === 31 ? { m: 0.003, cg: 0.0006, d: 0.0002 } : c.maxTireMm === 26 ? { m: -0.001, cg: -0.0003, d: -0.0001 } : { m: 0, cg: 0, d: 0 };
+    return { ...base, id: c.id, name: c.name, tagline: "自作カー", price: 0, chassis: c.chassis, maxTireMm: c.maxTireMm, baseMassKg: base.baseMassKg + arch.m, cgHeight: base.cgHeight + arch.cg, dragArea: base.dragArea + arch.d };
+  }
+  return LINEUP[0];
+}
+
+/** Display name (the player's nickname if set). */
+export function machineDisplayName(id: string): string {
+  return machineMods(id).nickname || lineupEntry(id).name;
 }
 
 export function machineSpecFor(id: string): MachineSpec {
   const e = lineupEntry(id);
+  const mods = machineMods(id);
   // the double-shaft layout drives both axles directly: fewer drivetrain losses
   const eff = e.chassis === "double" ? MACHINE_001.drivetrainEfficiency + 0.05 : MACHINE_001.drivetrainEfficiency;
-  return { ...MACHINE_001, id: e.id, name: e.name, baseMassKg: e.baseMassKg, cgHeight: e.cgHeight, dragArea: e.dragArea, drivetrainEfficiency: eff };
+  return {
+    ...MACHINE_001,
+    id: e.id,
+    name: e.name,
+    // body mods: lighter (but easier to throw off), lower (but scrapes more), aero (less drag, a little heavier)
+    baseMassKg: Math.max(0.035, e.baseMassKg - 0.003 * mods.lighten + 0.002 * mods.aero),
+    cgHeight: e.cgHeight - 0.0006 * mods.lowdown,
+    dragArea: Math.max(0.0008, e.dragArea - 0.0002 * mods.aero),
+    drivetrainEfficiency: eff,
+    rideLow: 1 + 0.4 * mods.lowdown,
+  };
+}
+
+/** Which lineup body / 3D model a machine id uses (custom machines reuse a lineup body). */
+export function machineModelId(id: string): string {
+  return customMachine(id)?.baseModel ?? (LINEUP.some((m) => m.id === id) ? id : LINEUP[0].id);
 }
 
 /** Path under /public (prefix with the deployment base path via lib/assetPath when used as a URL). */
 export function machineModelUrl(id: string, lod: 0 | 1 | 2): string {
-  return `/models/machines/${id}/machine-lod${lod}.glb`;
+  return `/models/machines/${machineModelId(id)}/machine-lod${lod}.glb`;
 }
 
 export function machineThumbnail(id: string): string {
-  return `/models/machines/${id}/thumbnail.webp`;
+  return `/models/machines/${machineModelId(id)}/thumbnail.webp`;
 }

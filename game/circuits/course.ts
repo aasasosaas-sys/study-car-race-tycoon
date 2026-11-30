@@ -29,6 +29,10 @@ export interface Course {
   description?: string;
   /** Lifetime study hours needed to unlock (0 = from the start) */
   unlockHours?: number;
+  /** Prize multiplier set by the course judge (player-made courses) */
+  prizeMultiplier?: number;
+  /** Made by the player */
+  custom?: boolean;
   segments: Segment[];
 }
 

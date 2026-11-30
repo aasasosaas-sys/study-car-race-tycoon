@@ -158,13 +158,13 @@ export function dropSpeedLimit(m: MachineSpec, slopeAngle: number, run: number):
 export function scrapeAt(m: MachineSpec, kink: number): number {
   if (kink < SCRAPE_KINK) return 0;
   const steep = Math.min(1, (kink - SCRAPE_KINK) / (25 * (Math.PI / 180)) + 0.4);
-  return (m.brake ?? 0) * (0.013 / m.tireRadius) ** 2 * steep;
+  return (m.brake ?? 0) * (0.013 / m.tireRadius) ** 2 * steep * (m.rideLow ?? 1);
 }
 
 /** Speed fraction lost when a banked corner's approach rubs the brake / low tyres (0 = clean bank-through). */
 export function bankScrape(m: MachineSpec, bank: number): number {
   if (bank < BANK_SCRAPE_MIN) return 0;
-  return 0.45 * (m.brake ?? 0) * (0.013 / m.tireRadius) ** 2 * (bank / ((30 * Math.PI) / 180));
+  return 0.45 * (m.brake ?? 0) * (0.013 / m.tireRadius) ** 2 * (bank / ((30 * Math.PI) / 180)) * (m.rideLow ?? 1);
 }
 
 /** Gap jump: below this take-off speed the machine falls into the gap. */

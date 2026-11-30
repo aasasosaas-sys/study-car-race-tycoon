@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import LoadingScreen from "@/components/ui/LoadingScreen";
 import { useGame } from "@/stores/gameStore";
 import { COURSES } from "@/game/circuits/catalog";
+import { customCourseList } from "@/game/custom/registry";
 import type { Course } from "@/game/circuits/course";
 import { courseGeometry } from "@/game/circuits/geometry";
 import { isCourseUnlocked, msUntilUnlock } from "@/game/circuits/unlock";
@@ -102,18 +103,21 @@ export default function CoursesScreen() {
   const { hydrated, profile, active, selectCourse } = useGame();
   const [message, setMessage] = useState<string | null>(null);
   const machine = useMemo(() => machineFor(profile), [profile]);
-  const benches = useMemo(() => Object.fromEntries(COURSES.map((c) => [c.id, benchMachine(machine, c)])), [machine]);
+  // built-in courses + the player's own (index follows the profile)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const allCourses = useMemo(() => [...COURSES, ...customCourseList()], [profile.customCourses]);
+  const benches = useMemo(() => Object.fromEntries(allCourses.map((c) => [c.id, benchMachine(machine, c)])), [machine, allCourses]);
   // 10-minute test run per course → clean-lap ratio → expected coins per hour of study
   const earnings = useMemo(
     () =>
       Object.fromEntries(
-        COURSES.map((c) => {
+        allCourses.map((c) => {
           const r = simulate({ machine, course: c, intervals: [{ kind: "study", start: 0, end: 600_000 }], battery: { soc: 1, wear: 0 }, facilities: { autoPitCharger: false }, recordSamples: false });
           const ratio = cleanRatio(r.laps, r.courseOuts);
           return [c.id, { ratio, perHour: Math.floor(600 + 600 * (prizeMultiplier(c) - 1) * ratio) }];
         }),
       ),
-    [machine],
+    [machine, allCourses],
   );
 
   if (!hydrated) return <LoadingScreen label="セーブデータを読み込み中" />;
@@ -133,7 +137,7 @@ export default function CoursesScreen() {
         {active && <div className="rounded-xl bg-amber-500/15 px-3 py-2 text-sm text-amber-200">走行中はコースを変えられません（勉強を終えると変更できます）</div>}
         {message && <div className="rounded-xl bg-white/10 px-3 py-2 text-sm">{message}</div>}
 
-        {[...COURSES].sort((a, b) => (a.unlockHours ?? 0) - (b.unlockHours ?? 0)).map((c) => {
+        {[...allCourses].sort((a, b) => (a.unlockHours ?? 0) - (b.unlockHours ?? 0)).map((c) => {
           const unlocked = isCourseUnlocked(c, profile);
           const selected = profile.courseId === c.id;
           const b = benches[c.id];

@@ -1,5 +1,6 @@
 /** Lookup of machines and courses by id (pure). */
 import { COURSES, TRAINING_CIRCUIT } from "./circuits/catalog";
+import { customCourse } from "./custom/registry";
 import type { Course } from "./circuits/course";
 import { machineSpecFor } from "./machines/lineup";
 import type { MachineSpec } from "./machines/types";
@@ -17,5 +18,5 @@ export function machineFor(p: Profile): MachineSpec {
 }
 
 export function getCourse(id: string): Course {
-  return COURSES.find((c) => c.id === id) ?? TRAINING_CIRCUIT;
+  return COURSES.find((c) => c.id === id) ?? customCourse(id)?.course ?? TRAINING_CIRCUIT;
 }

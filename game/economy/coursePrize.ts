@@ -22,12 +22,12 @@ export const COURSE_PRIZE: Record<string, number> = {
   "athletic-tower": 2.5,
 };
 
-export function prizeMultiplier(course: Pick<Course, "id">): number {
-  return COURSE_PRIZE[course.id] ?? 1;
+export function prizeMultiplier(course: Pick<Course, "id"> & { prizeMultiplier?: number }): number {
+  return COURSE_PRIZE[course.id] ?? course.prizeMultiplier ?? 1;
 }
 
 /** Difficulty stars (1–5) shown on the course screen. */
-export function difficultyStars(course: Pick<Course, "id">): number {
+export function difficultyStars(course: Pick<Course, "id"> & { prizeMultiplier?: number }): number {
   return Math.max(1, Math.min(5, Math.round((prizeMultiplier(course) - 1) / 0.35) + 1));
 }
 
@@ -43,7 +43,7 @@ export interface CoursePrize {
   cleanRatio: number;
 }
 
-export function coursePrize(studyCoins: number, course: Pick<Course, "id">, sim: { laps: number; courseOuts: number }): CoursePrize {
+export function coursePrize(studyCoins: number, course: Pick<Course, "id"> & { prizeMultiplier?: number }, sim: { laps: number; courseOuts: number }): CoursePrize {
   const multiplier = prizeMultiplier(course);
   const ratio = cleanRatio(sim.laps, sim.courseOuts);
   // tiny epsilon: 600 × 0.15 must give 90, not 89.999… → 89

@@ -13,6 +13,11 @@ import type { BoxId } from "@/game/economy/boxes";
 import { migrateProfile, newProfile, type Profile, type SessionRecord } from "@/game/player/profile";
 import { confirmSession } from "@/game/session/confirm";
 import { selectCourse } from "@/game/circuits/unlock";
+import { buyMod, createCustomMachine, deleteCustomCourse, saveCustomCourse, setLook } from "@/game/custom/actions";
+import { setCustomContent } from "@/game/custom/registry";
+import type { Segment } from "@/game/circuits/course";
+import type { Chassis } from "@/game/machines/lineup";
+import type { MOD_LIMITS } from "@/game/custom/types";
 import { DEFAULT_POMODORO, type PomodoroConfig, type StudySessionLog, type TimerMode } from "@/game/study/timer";
 
 const idbStorage: StateStorage = {
@@ -47,6 +52,11 @@ interface GameState {
   selectMachine: (id: string) => string | null;
   selectCourse: (id: string) => string | null;
   openBox: (box: BoxId) => { label?: string; error?: string };
+  saveCourse: (args: { id?: string; name: string; layout: Segment[]; autoClose: boolean }) => string | null;
+  deleteCourse: (id: string) => string | null;
+  buyMod: (machineId: string, mod: keyof typeof MOD_LIMITS, level: number) => string | null;
+  setLook: (machineId: string, look: { paint?: string | null; nickname?: string }) => string | null;
+  createMachine: (args: { name: string; baseModel: string; chassis: Chassis; maxTireMm: 26 | 28 | 31; paint?: string }) => string | null;
 }
 
 function newId(): string {
@@ -110,6 +120,11 @@ export const useGame = create<GameState>()(
       buyFacility: (id) => applyShop(buyFacility(getState().profile, id)),
       buyMachine: (id) => applyShop(buyMachine(getState().profile, id)),
       selectMachine: (id) => (getState().active ? "走行中はマシンを変更できません" : applyShop(selectMachine(getState().profile, id))),
+      saveCourse: (args) => applyShop(saveCustomCourse(getState().profile, { ...args, now: Date.now() })),
+      deleteCourse: (id) => (getState().active && getState().profile.courseId === id ? "走行中のコースは消せません" : applyShop(deleteCustomCourse(getState().profile, id))),
+      buyMod: (machineId, mod, level) => (getState().active && getState().profile.machineId === machineId ? "走行中のマシンは改造できません" : applyShop(buyMod(getState().profile, machineId, mod, level))),
+      setLook: (machineId, look) => applyShop(setLook(getState().profile, machineId, look)),
+      createMachine: (args) => applyShop(createCustomMachine(getState().profile, { ...args, now: Date.now() })),
       selectCourse: (id) => {
         if (getState().active) return "走行中はコースを変更できません";
         const r = selectCourse(getState().profile, id);
@@ -127,7 +142,7 @@ export const useGame = create<GameState>()(
     },
     {
       name: "study-race-tycoon",
-      version: 4,
+      version: 5,
       migrate: (persisted) => {
         const s = (persisted ?? {}) as { profile?: Partial<Profile> };
         return { ...s, profile: migrateProfile(s.profile ?? {}) } as never;
@@ -135,8 +150,14 @@ export const useGame = create<GameState>()(
       storage: createJSONStorage(() => idbStorage),
       partialize: (s) => ({ profile: s.profile, active: s.active, lastOutcome: s.lastOutcome }),
       onRehydrateStorage: () => () => {
+        setCustomContent(useGame.getState().profile);
         useGame.setState({ hydrated: true });
       },
     },
   ),
 );
+
+// keep the custom-content index (custom machines / courses / body mods) in sync with the profile
+useGame.subscribe((s, prev) => {
+  if (s.profile !== prev.profile) setCustomContent(s.profile);
+});
