@@ -17,8 +17,10 @@ const TIPS = [
  * progress: 0–100 for a determinate bar, undefined for an indeterminate one.
  */
 export default function LoadingScreen({ progress, label = "読み込み中", overlay = false }: { progress?: number; label?: string; overlay?: boolean }) {
-  const [tip, setTip] = useState(() => Math.floor(Math.random() * TIPS.length));
+  // start deterministic (this also renders during prerender), pick a random tip once mounted
+  const [tip, setTip] = useState(0);
   useEffect(() => {
+    setTip(Math.floor(Math.random() * TIPS.length));
     const id = setInterval(() => setTip((t) => (t + 1) % TIPS.length), 3500);
     return () => clearInterval(id);
   }, []);

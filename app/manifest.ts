@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 // Static export for GitHub Pages: the site lives under NEXT_PUBLIC_BASE_PATH, so every URL here carries it.
-export const dynamic = "force-static";
+// (No `dynamic` config: it conflicts with cacheComponents in dev; the manifest is static anyway.)
 
 const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 

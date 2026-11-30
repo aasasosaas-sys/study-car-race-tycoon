@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import {
@@ -312,7 +313,12 @@ export default function GarageViewer() {
       {/* HUD */}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 sm:p-4">
         <div className="pointer-events-auto rounded-xl bg-black/55 px-3 py-2 backdrop-blur">
-          <div className="text-xs tracking-widest text-sky-300">GARAGE</div>
+          <div className="flex items-center gap-2">
+            <Link href="/" className="rounded-md bg-white/10 px-2 py-0.5 text-xs">
+              ← ホーム
+            </Link>
+            <div className="text-xs tracking-widest text-sky-300">GARAGE</div>
+          </div>
           <div className="flex items-center gap-2">
             <button aria-label="前のマシン" onClick={() => { setSelected(null); setMachineIdx((i) => (i + MACHINE_MODELS.length - 1) % MACHINE_MODELS.length); }} className="rounded bg-white/10 px-2">‹</button>
             <div className="text-lg font-semibold">{entry.name}</div>
