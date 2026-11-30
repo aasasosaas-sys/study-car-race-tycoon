@@ -1,0 +1,8 @@
+{
+  "id": "part-motor-hyper",
+  "category": "part-icon",
+  "purpose": "ショップのパーツ画像（ハイパーモーター）。パイプライン検証の1枚目",
+  "style": "part-icon",
+  "prompt": "Subject: a small high-revving DC motor for a toy-scale racing car (about 3 cm long): cylindrical can with flat sides, deep metallic red anodized can with fine brushed texture, black plastic end bell with cooling vents, two copper terminals, short polished steel output shaft with a tiny 8-tooth brass pinion gear.",
+  "final": { "path": "public/images/parts/motor-hyper.webp", "size": 512, "format": "webp" }
+}
