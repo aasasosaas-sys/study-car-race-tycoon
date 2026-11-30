@@ -1,0 +1,13 @@
+{
+  "id": "banner-a",
+  "category": "course-visual",
+  "purpose": "コースの見た目: banner-a",
+  "style": "backdrop",
+  "prompt": "Subject: wide horizontal trackside barrier banner graphic, abstract motorsport design: dynamic blue and cyan speed streaks and chevrons on deep navy, white accent lines, flat printed graphic filling the whole frame edge to edge, no text, no logos, no letters, no numbers, 4:1 wide.",
+  "final": {
+    "path": "public/textures/banner-a.webp",
+    "size": 1024,
+    "format": "webp",
+    "square": false
+  }
+}

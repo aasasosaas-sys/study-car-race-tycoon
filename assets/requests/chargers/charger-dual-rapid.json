@@ -1,0 +1,13 @@
+{
+  "id": "charger-dual-rapid",
+  "category": "charger-icon",
+  "purpose": "充電台の画像: charger-dual-rapid",
+  "style": "part-icon",
+  "prompt": "Subject: a premium dual-bay rapid charger, brushed aluminium body with two battery bays each holding a 2-cell AA pack, a cooling fan, blue LED bars and a digital display.",
+  "final": {
+    "path": "public/images/chargers/charger-dual-rapid.webp",
+    "size": 512,
+    "format": "webp",
+    "square": true
+  }
+}

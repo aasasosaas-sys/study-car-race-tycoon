@@ -1,0 +1,13 @@
+{
+  "id": "tex-track-mat",
+  "category": "course-visual",
+  "purpose": "コースの見た目: tex-track-mat",
+  "style": "texture",
+  "prompt": "Subject: dark navy blue rubber event mat surface with a very subtle fine hexagon embossed pattern and faint wear, used under a toy car race track at an indoor event.",
+  "final": {
+    "path": "public/textures/track-mat.webp",
+    "size": 1024,
+    "format": "webp",
+    "square": true
+  }
+}

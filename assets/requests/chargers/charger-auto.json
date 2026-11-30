@@ -1,0 +1,13 @@
+{
+  "id": "charger-auto",
+  "category": "charger-icon",
+  "purpose": "充電台の画像: charger-auto",
+  "style": "part-icon",
+  "prompt": "Subject: a pit-side automatic charger unit with a small blue LCD display, one battery bay holding a 2-cell AA pack, a coiled cable and a sturdy metal base.",
+  "final": {
+    "path": "public/images/chargers/charger-auto.webp",
+    "size": 512,
+    "format": "webp",
+    "square": true
+  }
+}

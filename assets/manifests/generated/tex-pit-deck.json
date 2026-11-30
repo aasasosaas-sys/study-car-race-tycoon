@@ -1,0 +1,44 @@
+{
+  "id": "tex-pit-deck",
+  "category": "course-visual",
+  "purpose": "コースの見た目: ピットの床",
+  "request": "assets/requests/course/tex-pit-deck.json",
+  "license": "Generated with OpenAI image generation (Codex CLI $imagegen) under the user's ChatGPT subscription; usage subject to OpenAI terms",
+  "revisions": [
+    {
+      "version": 1,
+      "status": "failed",
+      "created_at": "2026-11-30T18:31:06+09:00",
+      "finished_at": "2026-11-30T18:46:06+09:00",
+      "tool": "Codex CLI (codex-cli 0.172.0) $imagegen built-in image_gen",
+      "request_hash": "fe2db327e867d28f",
+      "prompt": "Subject: top-down view of a pit box work mat for toy race cars: dark charcoal rubber surface with a fine grid of thin light lines, a yellow and black hazard stripe border along all four edges, a few small round screw marks in the corners, no text, no logos, no numbers. The whole square is one mat (not tileable).\n\nStyle: seamless tileable texture, flat orthographic top-down view, even lighting, no perspective, no shadows from objects, no text or logos, square 1:1.\n\nVisual direction for every asset of this game: near-future, industrial, precise, premium. Dark garage atmosphere, blue and white accent lighting, carbon fiber, machined metal, metallic paint. Original designs only: no real brands, logos, trademarks or text unless explicitly requested. No watermark.",
+      "revise_note": null,
+      "raw": "assets/source/generated/tex-pit-deck/v1.png",
+      "size": null,
+      "exit_code": -1
+    },
+    {
+      "version": 2,
+      "status": "ok",
+      "created_at": "2026-11-30T18:53:32+09:00",
+      "finished_at": "2026-11-30T18:54:18+09:00",
+      "tool": "Codex CLI (codex-cli 0.172.0) $imagegen built-in image_gen",
+      "request_hash": "fe2db327e867d28f",
+      "prompt": "Subject: top-down view of a pit box work mat for toy race cars: dark charcoal rubber surface with a fine grid of thin light lines, a yellow and black hazard stripe border along all four edges, a few small round screw marks in the corners, no text, no logos, no numbers. The whole square is one mat (not tileable).\n\nStyle: seamless tileable texture, flat orthographic top-down view, even lighting, no perspective, no shadows from objects, no text or logos, square 1:1.\n\nVisual direction for every asset of this game: near-future, industrial, precise, premium. Dark garage atmosphere, blue and white accent lighting, carbon fiber, machined metal, metallic paint. Original designs only: no real brands, logos, trademarks or text unless explicitly requested. No watermark.",
+      "revise_note": null,
+      "raw": "assets/source/generated/tex-pit-deck/v2.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "exit_code": 0
+    }
+  ],
+  "final": {
+    "path": "public/textures/pit-deck.webp",
+    "from_version": 2,
+    "approved_at": "2026-11-30T18:54:19+09:00",
+    "bytes": 209782
+  }
+}

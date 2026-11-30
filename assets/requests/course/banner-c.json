@@ -1,0 +1,13 @@
+{
+  "id": "banner-c",
+  "category": "course-visual",
+  "purpose": "コースの見た目: banner-c",
+  "style": "backdrop",
+  "prompt": "Subject: wide horizontal trackside barrier banner graphic, abstract carbon fibre weave background with a glowing teal circuit-board line pattern and a stylised gear outline, flat printed graphic filling the whole frame edge to edge, no text, no logos, no letters, no numbers, 4:1 wide.",
+  "final": {
+    "path": "public/textures/banner-c.webp",
+    "size": 1024,
+    "format": "webp",
+    "square": false
+  }
+}

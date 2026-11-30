@@ -1,9 +1,8 @@
 /** Player profile (pure data) and helpers. Persisted on the client for now; server later. */
 import { STARTING_BALANCE } from "../config/economy";
-import { BASIC_CHARGER_AMPS } from "../config/sim";
 import type { Wallet } from "../economy/rewards";
 import type { BatterySpec, BatteryState } from "../machines/types";
-import type { Facilities } from "../simulation/run";
+import { activeCharger, newPitState, sparesFor, type ChargerId, type Facilities, type PitState } from "../pit/chargers";
 import { stepBattery } from "../physics/powertrain";
 import { FREE_PARTS, STARTER_PARTS } from "../parts/catalog";
 import { fitEquipment } from "../parts/compat";
@@ -11,7 +10,7 @@ import type { CustomCourse, CustomMachine, MachineMods } from "../custom/types";
 import type { MachineWork } from "../custom/machining";
 import type { Equipped } from "../parts/build";
 
-export const PROFILE_VERSION = 6;
+export const PROFILE_VERSION = 7;
 
 export interface SessionRecord {
   id: string;
@@ -63,6 +62,8 @@ export interface Profile {
   machineMods: Record<string, MachineMods>;
   /** v6: hands-on body work (drill / sand / paint operations) per machine */
   machineWork: Record<string, MachineWork>;
+  /** v7: pit chargers owned, spare packs and the relay machine */
+  pit: PitState;
 }
 
 export function newProfile(): Profile {
@@ -77,7 +78,7 @@ export function newProfile(): Profile {
     courseId: "training-circuit",
     battery: { soc: 1, wear: 0 },
     batteryUpdatedAt: null,
-    facilities: { autoPitCharger: false },
+    facilities: { charger: "charger-basic" },
     inventory: {},
     history: [],
     parts: { owned: Object.fromEntries(FREE_PARTS.map((id) => [id, 1])), equipped: { ...STARTER_PARTS } },
@@ -87,6 +88,7 @@ export function newProfile(): Profile {
     customMachines: [],
     machineMods: {},
     machineWork: {},
+    pit: newPitState(),
   };
 }
 
@@ -111,6 +113,7 @@ export function migrateProfile(p: Partial<Profile>): Profile {
     wallet,
     machineMods,
     machineWork: p.machineWork ?? {},
+    ...migratePit(p),
     parts: { owned, equipped },
     rngCounter: p.rngCounter ?? base.rngCounter,
     machinesOwned: Array.from(new Set([...(p.machinesOwned ?? []), "machine-001", p.machineId ?? "machine-001"])),
@@ -118,9 +121,32 @@ export function migrateProfile(p: Partial<Profile>): Profile {
   };
 }
 
-/** The basic charger keeps charging while the app is closed. */
+/** v7: the single automatic pit charger became one of several chargers. */
+function migratePit(p: Partial<Profile>): { facilities: Facilities; pit: PitState } {
+  const pit: PitState = { ...newPitState(), ...(p.pit ?? {}) };
+  const legacyAuto = !!p.facilities?.autoPitCharger;
+  if (legacyAuto && !pit.owned.includes("charger-auto")) pit.owned = [...pit.owned, "charger-auto"];
+  if (!pit.owned.includes("charger-basic")) pit.owned = ["charger-basic", ...pit.owned];
+  const charger: ChargerId = p.facilities?.charger ?? (legacyAuto ? "charger-auto" : "charger-basic");
+  pit.spares = sparesFor(activeCharger({ charger }), pit.spares);
+  return { facilities: { charger }, pit };
+}
+
+/** The charger keeps charging every pack while the app is closed (main, spares, relay machine). */
 export function batteryAt(spec: BatterySpec, p: Profile, at: number): BatteryState {
   if (p.batteryUpdatedAt === null || at <= p.batteryUpdatedAt) return p.battery;
   const dt = (at - p.batteryUpdatedAt) / 1000;
-  return stepBattery(spec, p.battery, -BASIC_CHARGER_AMPS, dt);
+  return stepBattery(spec, p.battery, -activeCharger(p.facilities).amps, dt);
+}
+
+export function pitAt(spec: BatterySpec, relaySpec: BatterySpec | null, p: Profile, at: number): { spares: BatteryState[]; relayBattery: BatteryState } {
+  const pit = p.pit ?? newPitState();
+  const c = activeCharger(p.facilities);
+  const spares = sparesFor(c, pit.spares);
+  if (p.batteryUpdatedAt === null || at <= p.batteryUpdatedAt) return { spares, relayBattery: pit.relayBattery };
+  const dt = (at - p.batteryUpdatedAt) / 1000;
+  return {
+    spares: spares.map((s) => stepBattery(spec, s, -c.amps, dt)),
+    relayBattery: relaySpec ? stepBattery(relaySpec, pit.relayBattery, -c.amps, dt) : pit.relayBattery,
+  };
 }

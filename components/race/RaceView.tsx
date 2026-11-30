@@ -9,6 +9,9 @@ import { courseGeometry, type Pose, type Section } from "@/game/circuits/geometr
 import type { Course } from "@/game/circuits/course";
 import type { SimState } from "@/game/simulation/run";
 import FrameLimiter from "@/components/three/FrameLimiter";
+import Venue from "@/components/race/Venue";
+import AssetBoundary from "@/components/three/AssetBoundary";
+import type { ChargerSpec } from "@/game/pit/chargers";
 import { applyPartVisuals } from "@/three/machines/partVisuals";
 import { applyMachining, type MachiningVisual } from "@/three/machines/machiningVisuals";
 import type { MachineWork } from "@/game/custom/machining";
@@ -62,8 +65,7 @@ function buildTrack(course: Course) {
   const road: number[] = [];
   const uvs: number[] = [];
   const colors: number[] = [];
-  const wallL: number[] = [];
-  const wallR: number[] = [];
+  const frames: { c: THREE.Vector3; l: THREE.Vector3; tilt: number; s: number }[] = [];
   const idx: number[] = [];
   const col = new THREE.Color();
   const pillars: THREE.Vector3[] = [];
@@ -85,13 +87,7 @@ function buildTrack(course: Course) {
     uvs.push(0, s / 0.36, 1, s / 0.36);
     roadColor(g.sections, s, col);
     colors.push(col.r, col.g, col.b, col.r, col.g, col.b);
-    for (const [arr, side] of [[wallL, 1], [wallR, -1]] as const) {
-      const inner = c.clone().addScaledVector(l, side * half);
-      const outer = c.clone().addScaledVector(l, side * (half + WALL_THICK));
-      inner.y -= side * half * tilt;
-      outer.y -= side * (half + WALL_THICK) * tilt;
-      arr.push(inner.x, inner.y, inner.z, inner.x, inner.y + WALL_HEIGHT, inner.z, outer.x, outer.y + WALL_HEIGHT, outer.z, outer.x, outer.y, outer.z);
-    }
+    frames.push({ c, l, tilt, s });
     // supports under raised track (bridges, jump ramps, hills, banks' high edge)
     const high = Math.max(a.y, b.y);
     if (s >= nextPillar && high > 0.03) {
@@ -111,24 +107,64 @@ function buildTrack(course: Course) {
   roadGeo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   roadGeo.setIndex(idx);
   roadGeo.computeVertexNormals();
-  const wallGeo = (arr: number[]) => {
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(arr, 3));
-    const wi: number[] = [];
+  /**
+   * Sweep a cross-section along the lap. profile = [lateral offset (left +), height, v] points;
+   * u runs along the track (one texture tile per 0.36 m piece), v is given per profile point.
+   */
+  const sweep = (profile: [number, number, number][]) => {
+    const pos: number[] = [];
+    const uv: number[] = [];
+    const m = profile.length;
+    for (const f of frames) {
+      for (const [lat, h, v] of profile) {
+        pos.push(f.c.x + f.l.x * lat, f.c.y - lat * f.tilt + h, f.c.z + f.l.z * lat);
+        uv.push(f.s / 0.36, v);
+      }
+    }
+    const ix: number[] = [];
     for (let i = 0; i < n; i++) {
       if (skip[i]) continue;
-      const k = i * 4;
-      for (let f = 0; f < 3; f++) wi.push(k + f, k + f + 4, k + f + 1, k + f + 1, k + f + 4, k + f + 5);
+      const k = i * m;
+      for (let j = 0; j < m - 1; j++) ix.push(k + j, k + j + m, k + j + 1, k + j + 1, k + j + m, k + j + m + 1);
     }
-    geo.setIndex(wi);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(ix);
     geo.computeVertexNormals();
     return geo;
   };
+  const half = LANE_WIDTH / 2;
+  const T = WALL_THICK;
+  const H = WALL_HEIGHT;
+  const wall = (side: 1 | -1) =>
+    sweep([
+      [side * half, 0, 0],
+      [side * half, H, 1],
+      [side * (half + T), H, 1],
+      [side * (half + T), 0, 0],
+    ]);
+  // rounded-looking rim on top of each wall (slightly wider, lighter plastic)
+  const rim = (side: 1 | -1) =>
+    sweep([
+      [side * (half - 0.0012), H - 0.001, 0],
+      [side * (half - 0.0012), H + 0.0015, 0.3],
+      [side * (half + T * 0.5), H + 0.0028, 0.5],
+      [side * (half + T + 0.0012), H + 0.0015, 0.7],
+      [side * (half + T + 0.0012), H - 0.001, 1],
+    ]);
+  // the track's own thickness: the base plate under the lane (no more paper-thin strip on bridges)
+  const slab = sweep([
+    [half + T + 0.004, 0.0002, 0],
+    [half + T + 0.004, -0.007, 0.2],
+    [-(half + T + 0.004), -0.007, 0.8],
+    [-(half + T + 0.004), 0.0002, 1],
+  ]);
   // no pillar may stand on a lower part of the track (the crossover under a lane-change bridge)
   const below: THREE.Vector3[] = [];
   for (let i = 0; i < 600; i++) below.push(toThree(g.poseAt((i / 600) * g.lapLength)));
   const clear = pillars.filter((p) => !below.some((q) => q.y < p.y - 0.03 && Math.hypot(q.x - p.x, q.z - p.z) < LANE_WIDTH));
-  return { geometry: g, roadGeo, wallL: wallGeo(wallL), wallR: wallGeo(wallR), pillars: clear };
+  return { geometry: g, roadGeo, wallL: wall(1), wallR: wall(-1), rimL: rim(1), rimR: rim(-1), slab, pillars: clear };
 }
 
 /** Event-hall photo behind the track (generated asset). */
@@ -167,24 +203,69 @@ function FloorMaterial() {
   return <meshStandardMaterial map={tex} color="#5b6170" roughness={0.95} />;
 }
 
+/** Moulded ABS walls (generated texture, tinted per side) with a lighter rim on top. */
+function TrackWalls({ track }: { track: ReturnType<typeof buildTrack> }) {
+  const tex = useTexture(asset("/textures/track-wall.webp"));
+  useMemo(() => {
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    // square tile over the 45 mm wall height → 8 tiles per 0.36 m piece
+    tex.repeat.set(0.36 / 0.045, 1);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+  }, [tex]);
+  return (
+    <>
+      <mesh geometry={track.wallL}>
+        <meshStandardMaterial map={tex} color="#f1f4f8" roughness={0.42} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh geometry={track.wallR}>
+        <meshStandardMaterial map={tex} color="#3d78ff" roughness={0.38} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh geometry={track.rimL}>
+        <meshStandardMaterial color="#ffffff" roughness={0.3} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh geometry={track.rimR}>
+        <meshStandardMaterial color="#8fb3ff" roughness={0.3} side={THREE.DoubleSide} />
+      </mesh>
+    </>
+  );
+}
+
+/** Track supports: aluminium post with a foot plate and a cradle under the track. */
 function Pillars({ points }: { points: THREE.Vector3[] }) {
-  const ref = useRef<THREE.InstancedMesh>(null);
+  const post = useRef<THREE.InstancedMesh>(null);
+  const foot = useRef<THREE.InstancedMesh>(null);
+  const cradle = useRef<THREE.InstancedMesh>(null);
   useEffect(() => {
-    const mesh = ref.current;
-    if (!mesh) return;
     const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
     points.forEach((p, i) => {
-      m.compose(new THREE.Vector3(p.x, p.y / 2, p.z), new THREE.Quaternion(), new THREE.Vector3(1, p.y, 1));
-      mesh.setMatrixAt(i, m);
+      m.compose(new THREE.Vector3(p.x, p.y / 2, p.z), q, new THREE.Vector3(1, p.y, 1));
+      post.current?.setMatrixAt(i, m);
+      m.compose(new THREE.Vector3(p.x, 0.002, p.z), q, new THREE.Vector3(1, 1, 1));
+      foot.current?.setMatrixAt(i, m);
+      m.compose(new THREE.Vector3(p.x, p.y - 0.012, p.z), q, new THREE.Vector3(1, 1, 1));
+      cradle.current?.setMatrixAt(i, m);
     });
-    mesh.instanceMatrix.needsUpdate = true;
+    for (const r of [post, foot, cradle]) if (r.current) r.current.instanceMatrix.needsUpdate = true;
   }, [points]);
   if (!points.length) return null;
+  const metal = <meshStandardMaterial color="#8d96a5" metalness={0.85} roughness={0.3} />;
   return (
-    <instancedMesh ref={ref} args={[undefined, undefined, points.length]}>
-      <cylinderGeometry args={[0.008, 0.01, 1, 10]} />
-      <meshStandardMaterial color="#59606c" metalness={0.7} roughness={0.35} />
-    </instancedMesh>
+    <>
+      <instancedMesh ref={post} args={[undefined, undefined, points.length]}>
+        <cylinderGeometry args={[0.007, 0.009, 1, 12]} />
+        {metal}
+      </instancedMesh>
+      <instancedMesh ref={foot} args={[undefined, undefined, points.length]}>
+        <cylinderGeometry args={[0.03, 0.034, 0.004, 20]} />
+        <meshStandardMaterial color="#2b313c" metalness={0.5} roughness={0.5} />
+      </instancedMesh>
+      <instancedMesh ref={cradle} args={[undefined, undefined, points.length]}>
+        <cylinderGeometry args={[0.022, 0.012, 0.01, 16]} />
+        {metal}
+      </instancedMesh>
+    </>
   );
 }
 
@@ -193,14 +274,19 @@ const PIT_MODES = new Set<SimState["mode"]>(["break-charge", "pit-charge", "stop
 const PIT_S = 1.2;
 const PIT_OFFSET = 0.32;
 
-function pitPose(geometry: ReturnType<typeof courseGeometry>) {
+/** `along` shifts the parking spot along the pit box (two machines park one behind the other). */
+function pitPose(geometry: ReturnType<typeof courseGeometry>, along = 0) {
   const p = geometry.poseAt(PIT_S);
   const pos = toThree(p).addScaledVector(leftNormal(p), -PIT_OFFSET);
+  pos.x += Math.cos(p.heading) * along;
+  pos.z -= Math.sin(p.heading) * along;
   return { pos, heading: p.heading };
 }
+/** parking spot of each machine when two take turns (relay station) */
+const SLOT_ALONG = 0.1;
 
-function Machine({ url, getState, geometry, camMode, glass, equipped, paint, work }: { url: string; getState: () => SimState | null; geometry: ReturnType<typeof courseGeometry>; camMode: CameraMode; glass: boolean; equipped?: Partial<Equipped>; paint?: string; work?: MachineWork }) {
-  const pit = useMemo(() => pitPose(geometry), [geometry]);
+function Machine({ url, getState, geometry, camMode, glass, equipped, paint, work, index = 0, twin = false }: { url: string; getState: () => SimState | null; geometry: ReturnType<typeof courseGeometry>; camMode: CameraMode; glass: boolean; equipped?: Partial<Equipped>; paint?: string; work?: MachineWork; index?: 0 | 1; twin?: boolean }) {
+  const pit = useMemo(() => pitPose(geometry, twin ? (index === 0 ? -SLOT_ALONG : SLOT_ALONG) : 0), [geometry, twin, index]);
   const gltf = useGLTF(url);
   const scene = useMemo(() => {
     const s = gltf.scene.clone(true);
@@ -242,9 +328,12 @@ function Machine({ url, getState, geometry, camMode, glass, equipped, paint, wor
   const wobble = useRef(0);
 
   useFrame((_, dt) => {
-    const st = getState();
+    const raw = getState();
     const g = group.current;
     if (!g) return;
+    // relay station: the machine that is not on the track waits (and charges) in its pit slot
+    const mine = (raw?.car ?? 0) === index;
+    const st: SimState | null = raw && !mine ? { ...raw, mode: "break-charge", v: 0 } : raw;
     const pose = geometry.poseAt(st?.s ?? 0);
     toThree(pose, tmp.pos);
     // pit: during breaks / charging the machine is carried to the pit box beside the front straight
@@ -272,6 +361,11 @@ function Machine({ url, getState, geometry, camMode, glass, equipped, paint, wor
     } else wobble.current = 0;
     g.position.copy(tmp.pos);
     g.rotation.set(roll, heading, pitch, "YZX");
+    if (!mine) {
+      g.visible = true;
+      machining.current?.update();
+      return;
+    }
     // positions for 3D audio
     spatial.machine = [tmp.pos.x, tmp.pos.y, tmp.pos.z];
     const cf = camera.getWorldDirection(new THREE.Vector3());
@@ -312,44 +406,116 @@ function Machine({ url, getState, geometry, camMode, glass, equipped, paint, wor
   );
 }
 
-function PitBox({ geometry, getState }: { geometry: ReturnType<typeof courseGeometry>; getState: () => SimState | null }) {
+/** Pit box: textured deck and the charger in use (its look and lights follow the pit crew's work). */
+function PitBox({ geometry, getState, charger }: { geometry: ReturnType<typeof courseGeometry>; getState: () => SimState | null; charger: ChargerSpec }) {
   const pit = useMemo(() => pitPose(geometry), [geometry]);
+  const deck = useTexture(asset("/textures/pit-deck.webp"));
+  useMemo(() => (deck.colorSpace = THREE.SRGBColorSpace), [deck]);
   const led = useRef<THREE.MeshStandardMaterial>(null);
+  const bays = useRef<(THREE.Mesh | null)[]>([]);
+  const rings = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
   const t = useRef(0);
+  const bayCount = charger.twin ? 0 : charger.slots;
   useFrame((_, dt) => {
     t.current += dt;
-    const mode = getState()?.mode;
+    const st = getState();
+    const mode = st?.mode;
     const charging = mode === "break-charge" || mode === "pit-charge";
+    const pulse = 2.5 + Math.sin(t.current * 4) * 1.5;
     if (led.current) {
-      led.current.emissiveIntensity = charging ? 2.5 + Math.sin(t.current * 4) * 1.5 : mode === "stopped-empty" ? 1.2 : 0.25;
-      led.current.emissive.set(mode === "stopped-empty" ? "#ff5a3c" : "#3b8bff");
+      led.current.emissiveIntensity = charging ? pulse : mode === "stopped-empty" ? 1.2 : 0.4;
+      led.current.emissive.set(mode === "stopped-empty" ? "#ff5a3c" : st?.pitAction === "pack" || st?.pitAction === "car" ? "#ffc53d" : "#3b8bff");
     }
+    // battery bays: bay 0 shows the machine's pack, the others each spare's charge (bar length)
+    const main = bays.current[0];
+    if (main) main.scale.x = Math.max(0.05, st?.soc ?? 1);
+    (st?.spareSoc ?? []).forEach((soc, i) => {
+      const bar = bays.current[i + 1];
+      if (bar) bar.scale.x = Math.max(0.05, soc);
+    });
+    // relay station: the waiting machine's ring pulses while it charges, green once it is ready
+    rings.current.forEach((m, i) => {
+      if (!m) return;
+      const waiting = st ? st.car !== i : i === 1;
+      const idle = st?.idleSoc ?? 1;
+      m.emissiveIntensity = waiting && idle < 1 ? pulse : waiting ? 1.5 : 0.6;
+      m.emissive.set(waiting && idle >= 0.8 ? "#3dff9a" : "#3b8bff");
+    });
   });
+  const width = charger.twin ? 0.46 : 0.36;
   return (
     <group position={pit.pos} rotation={[0, pit.heading, 0]}>
       <mesh position={[0, 0.003, 0]}>
-        <boxGeometry args={[0.34, 0.006, 0.2]} />
-        <meshStandardMaterial color="#2a2f38" metalness={0.8} roughness={0.35} />
+        <boxGeometry args={[width, 0.006, 0.22]} />
+        <meshStandardMaterial color="#20252e" metalness={0.7} roughness={0.4} />
       </mesh>
-      {/* stripe marking the pit box */}
-      <mesh position={[0, 0.0065, 0.098]}>
-        <boxGeometry args={[0.34, 0.001, 0.006]} />
-        <meshStandardMaterial color="#e8b800" />
+      <mesh position={[0, 0.0062, 0]} rotation-x={-Math.PI / 2}>
+        <planeGeometry args={[width - 0.01, 0.21]} />
+        <meshStandardMaterial map={deck} roughness={0.8} />
       </mesh>
-      <mesh position={[0, 0.0065, -0.098]}>
-        <boxGeometry args={[0.34, 0.001, 0.006]} />
-        <meshStandardMaterial color="#e8b800" />
-      </mesh>
-      {/* charger unit */}
-      <group position={[0, 0, 0.15]}>
-        <mesh position={[0, 0.03, 0]}>
-          <boxGeometry args={[0.09, 0.06, 0.05]} />
-          <meshStandardMaterial color="#14171d" metalness={0.6} roughness={0.4} />
+      {charger.twin &&
+        [-SLOT_ALONG, SLOT_ALONG].map((x, i) => (
+          <mesh key={i} position={[x, 0.0068, 0]} rotation-x={-Math.PI / 2}>
+            <ringGeometry args={[0.07, 0.076, 48]} />
+            <meshStandardMaterial
+              ref={(m) => {
+                rings.current[i] = m;
+              }}
+              color="#0d2550"
+              emissive="#3b8bff"
+              emissiveIntensity={1}
+              toneMapped={false}
+            />
+          </mesh>
+        ))}
+      {/* charger unit behind the deck */}
+      <group position={[0, 0.006, 0.16]}>
+        <mesh position={[0, 0.028, 0]}>
+          <boxGeometry args={[charger.twin ? 0.1 : 0.06 + bayCount * 0.05, 0.056, 0.06]} />
+          <meshStandardMaterial color="#15181e" metalness={0.6} roughness={0.4} />
         </mesh>
-        <mesh position={[0, 0.045, -0.026]}>
-          <boxGeometry args={[0.07, 0.008, 0.002]} />
-          <meshStandardMaterial ref={led} color="#1b3a7a" emissive="#3b8bff" emissiveIntensity={0.3} toneMapped={false} />
+        <mesh position={[0, 0.045, -0.031]}>
+          <boxGeometry args={[charger.twin ? 0.07 : 0.04 + bayCount * 0.03, 0.012, 0.002]} />
+          <meshStandardMaterial ref={led} color="#1b3a7a" emissive="#3b8bff" emissiveIntensity={0.4} toneMapped={false} />
         </mesh>
+        {Array.from({ length: bayCount }, (_, i) => {
+          const x = (i - (bayCount - 1) / 2) * 0.05;
+          return (
+            <group key={i} position={[x, 0.056, 0]}>
+              {/* spare packs sit in their bays (the machine's own pack is in the machine) */}
+              {i > 0 &&
+                [-0.0075, 0.0075].map((dz) => (
+                  <mesh key={dz} position={[0, 0.007, dz]} rotation-z={Math.PI / 2}>
+                    <cylinderGeometry args={[0.007, 0.007, 0.05, 12]} />
+                    <meshStandardMaterial color="#2e7d4f" metalness={0.4} roughness={0.35} />
+                  </mesh>
+                ))}
+              <mesh
+                ref={(m) => {
+                  bays.current[i] = m;
+                }}
+                position={[0, 0.001, -0.026]}
+              >
+                <boxGeometry args={[0.04, 0.003, 0.004]} />
+                <meshStandardMaterial color="#1c6b3a" emissive="#3dff9a" emissiveIntensity={1.6} toneMapped={false} />
+              </mesh>
+            </group>
+          );
+        })}
+        {/* rapid chargers: heatsink fins */}
+        {charger.amps > 3.9 &&
+          Array.from({ length: 7 }, (_, i) => (
+            <mesh key={i} position={[(i - 3) * 0.009, 0.03, 0.033]}>
+              <boxGeometry args={[0.0025, 0.05, 0.012]} />
+              <meshStandardMaterial color="#b9c0cb" metalness={0.9} roughness={0.25} />
+            </mesh>
+          ))}
+        {charger.twin && (
+          <mesh position={[0, 0.09, 0]}>
+            <boxGeometry args={[0.03, 0.07, 0.03]} />
+            <meshStandardMaterial color="#15181e" metalness={0.6} roughness={0.4} />
+          </mesh>
+        )}
       </group>
     </group>
   );
@@ -400,7 +566,14 @@ function FpsProbe({ onFps }: { onFps: (fps: number) => void }) {
 
 export type CameraMode = "chase" | "onboard" | "overview";
 
-export default function RaceView({ course, getState, modelUrl, camMode, graphics, onFps, equipped, paint, work }: { course: Course; getState: () => SimState | null; modelUrl: string; camMode: CameraMode; graphics: RaceGraphics; onFps?: (fps: number) => void; equipped?: Partial<Equipped>; paint?: string; work?: MachineWork }) {
+export interface RelayMachineView {
+  modelUrl: string;
+  equipped?: Partial<Equipped>;
+  paint?: string;
+  work?: MachineWork;
+}
+
+export default function RaceView({ course, getState, modelUrl, camMode, graphics, onFps, equipped, paint, work, charger, relay }: { course: Course; getState: () => SimState | null; modelUrl: string; camMode: CameraMode; graphics: RaceGraphics; onFps?: (fps: number) => void; equipped?: Partial<Equipped>; paint?: string; work?: MachineWork; charger: ChargerSpec; relay?: RelayMachineView | null }) {
   const [dpr, setDpr] = useState(graphics.maxDpr);
   useEffect(() => setDpr(graphics.maxDpr), [graphics.maxDpr]);
   const track = useMemo(() => buildTrack(course), [course]);
@@ -409,6 +582,9 @@ export default function RaceView({ course, getState, modelUrl, camMode, graphics
       track.roadGeo.dispose();
       track.wallL.dispose();
       track.wallR.dispose();
+      track.rimL.dispose();
+      track.rimR.dispose();
+      track.slab.dispose();
     },
     [track],
   );
@@ -434,12 +610,19 @@ export default function RaceView({ course, getState, modelUrl, camMode, graphics
         </Suspense>
       </mesh>
       <Pillars points={track.pillars} />
-      <mesh geometry={track.wallL}>
-        <meshStandardMaterial color="#e8ecf2" roughness={0.45} side={THREE.DoubleSide} />
+      <AssetBoundary>
+        <Suspense fallback={null}>
+          <TrackWalls track={track} />
+        </Suspense>
+      </AssetBoundary>
+      <mesh geometry={track.slab}>
+        <meshStandardMaterial color="#1c2230" roughness={0.6} metalness={0.2} side={THREE.DoubleSide} />
       </mesh>
-      <mesh geometry={track.wallR}>
-        <meshStandardMaterial color="#2f6bff" roughness={0.4} side={THREE.DoubleSide} />
-      </mesh>
+      <AssetBoundary>
+        <Suspense fallback={null}>
+          <Venue geometry={track.geometry} graphics={graphics} />
+        </Suspense>
+      </AssetBoundary>
       <mesh rotation-x={-Math.PI / 2} position={[0, -0.002, 0]}>
         <planeGeometry args={[40, 40]} />
         <Suspense fallback={<meshStandardMaterial color="#14171d" roughness={0.9} />}>
@@ -448,9 +631,16 @@ export default function RaceView({ course, getState, modelUrl, camMode, graphics
       </mesh>
       {graphics.shadows && <ContactShadows position={[0, 0.0008, 0]} scale={12} blur={1.5} opacity={0.5} far={0.3} resolution={512} />}
       <Suspense fallback={null}>
-        <Machine url={modelUrl} getState={getState} geometry={track.geometry} camMode={camMode} glass={graphics.glassTransmission} equipped={equipped} paint={paint} work={work} />
+        <Machine url={modelUrl} getState={getState} geometry={track.geometry} camMode={camMode} glass={graphics.glassTransmission} equipped={equipped} paint={paint} work={work} index={0} twin={!!relay} />
       </Suspense>
-      <PitBox geometry={track.geometry} getState={getState} />
+      <Suspense fallback={null}>
+        {relay && <Machine url={relay.modelUrl} getState={getState} geometry={track.geometry} camMode={camMode} glass={graphics.glassTransmission} equipped={relay.equipped} paint={relay.paint} work={relay.work} index={1} twin />}
+      </Suspense>
+      <AssetBoundary>
+        <Suspense fallback={null}>
+          <PitBox geometry={track.geometry} getState={getState} charger={charger} />
+        </Suspense>
+      </AssetBoundary>
       <OverviewCamera geometry={track.geometry} active={camMode === "overview"} />
     </Canvas>
   );

@@ -1,12 +1,13 @@
 "use client";
 
 import LoadingScreen from "@/components/ui/LoadingScreen";
+import ChargerSection from "@/components/shop/ChargerSection";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useGame } from "@/stores/gameStore";
 import { getCourse, getMachine } from "@/game/catalog";
 import { benchMachine, buildMachine, type BenchResult } from "@/game/parts/build";
-import { CATEGORY_LABEL, FACILITIES, PARTS, type Part, type PartCategory } from "@/game/parts/catalog";
+import { CATEGORY_LABEL, PARTS, type Part, type PartCategory } from "@/game/parts/catalog";
 import { BOX_LABEL, type BoxId } from "@/game/economy/boxes";
 import { LINEUP, machineSpecFor, machineThumbnail } from "@/game/machines/lineup";
 import { asset } from "@/lib/assetPath";
@@ -30,7 +31,7 @@ function fmtDelta(v: number, digits = 2, unit = "", higherIsBetter = true) {
 }
 
 export default function ShopScreen() {
-  const { hydrated, profile, active, buy, equip, buyFacility, openBox, buyMachine, selectMachine } = useGame();
+  const { hydrated, profile, active, buy, equip, openBox, buyMachine, selectMachine } = useGame();
   const [cat, setCat] = useState<PartCategory | "machine">("machine");
   const [message, setMessage] = useState<string | null>(null);
   useSoundSettings();
@@ -251,27 +252,7 @@ export default function ShopScreen() {
           })}
         </div>
 
-        <section className="rounded-2xl bg-white/5 p-3">
-          <div className="mb-2 text-xs text-zinc-400">ガレージ設備</div>
-          {FACILITIES.map((f) => {
-            const has = f.id === "auto-pit-charger" && profile.facilities.autoPitCharger;
-            return (
-              <div key={f.id} className="flex items-center justify-between gap-2">
-                <div>
-                  <div className="font-semibold">{f.name}</div>
-                  <div className="text-xs text-zinc-400">{f.description}</div>
-                </div>
-                {has ? (
-                  <span className="shrink-0 rounded-lg bg-emerald-500/20 px-3 py-1.5 text-xs text-emerald-200">設置済み</span>
-                ) : (
-                  <button onClick={() => say(buyFacility(f.id), `${f.name} を設置しました`)} disabled={profile.wallet.coins < f.price} className="shrink-0 rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-semibold text-black disabled:opacity-40">
-                    🪙 {f.price.toLocaleString()}
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </section>
+        <ChargerSection say={say} />
       </div>
     </div>
   );

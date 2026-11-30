@@ -1,0 +1,13 @@
+{
+  "id": "tex-pit-deck",
+  "category": "course-visual",
+  "purpose": "コースの見た目: ピットの床",
+  "style": "texture",
+  "prompt": "Subject: top-down view of a pit box work mat for toy race cars: dark charcoal rubber surface with a fine grid of thin light lines, a yellow and black hazard stripe border along all four edges, a few small round screw marks in the corners, no text, no logos, no numbers. The whole square is one mat (not tileable).",
+  "final": {
+    "path": "public/textures/pit-deck.webp",
+    "size": 1024,
+    "format": "webp",
+    "square": true
+  }
+}

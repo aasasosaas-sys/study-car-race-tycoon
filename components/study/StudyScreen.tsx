@@ -5,7 +5,8 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useGame } from "@/stores/gameStore";
-import { getCourse, machineFor } from "@/game/catalog";
+import { getCourse, machineFor, relayMachineFor } from "@/game/catalog";
+import { activeCharger } from "@/game/pit/chargers";
 import { courseGeometry } from "@/game/circuits/geometry";
 import { useRaceAudio } from "@/audio/useRaceAudio";
 import { fitEquipment } from "@/game/parts/compat";
@@ -20,13 +21,21 @@ import { useLiveRace } from "@/components/race/useLiveRace";
 import { DEFAULT_POMODORO, formatDuration, snapshot, type TimerMode } from "@/game/study/timer";
 import type { SimState } from "@/game/simulation/run";
 
+/** What the pit crew is doing (more specific than the mode label). */
+function pitLabel(st: SimState, amps: number): string | null {
+  if (st.pitAction === "pack") return "予備の電池に積み替え中";
+  if (st.pitAction === "car") return "2台目のマシンと交代中";
+  if (st.pitAction === "charge") return `ピットで充電中（${amps.toFixed(1)}A）`;
+  return null;
+}
+
 const RaceView = dynamic(() => import("@/components/race/RaceView"), { ssr: false });
 import type { CameraMode } from "@/components/race/RaceView";
 
 const MODE_LABEL: Record<SimState["mode"], string> = {
   run: "走行中",
   "course-out": "コースアウト！ 復帰中",
-  "pit-charge": "ピットで急速充電中",
+  "pit-charge": "ピットで充電中",
   "stopped-empty": "電池切れ — 休憩で充電されます",
   "break-charge": "休憩中 — ピットで充電中",
 };
@@ -59,6 +68,20 @@ export default function StudyScreen() {
   const machine = useMemo(() => machineFor(profile), [profile]);
   const geometry = useMemo(() => courseGeometry(course), [course]);
   const fitted = useMemo(() => fitEquipment(profile.parts.equipped, profile.machineId, profile.parts.owned).equipped, [profile.parts.equipped, profile.parts.owned, profile.machineId]);
+  const charger = activeCharger(profile.facilities);
+  const relayId = relayMachineFor(profile) ? profile.pit.relayMachineId : null;
+  const relay = useMemo(
+    () =>
+      relayId
+        ? {
+            modelUrl: asset(machineModelUrl(relayId, g.raceLod)),
+            equipped: fitEquipment(profile.parts.equipped, relayId, profile.parts.owned).equipped,
+            paint: profile.machineMods?.[relayId]?.paint,
+            work: profile.machineWork?.[relayId],
+          }
+        : null,
+    [relayId, g.raceLod, profile.parts.equipped, profile.parts.owned, profile.machineMods, profile.machineWork],
+  );
   useRaceAudio({ enabled: hydrated && soundOn && !!active, getState: () => (active ? tick(Date.now()) : null), machine, equipped: profile.parts.equipped, geometry, near: follow ? 1 : 0.55 });
 
   if (!hydrated) {
@@ -73,7 +96,7 @@ export default function StudyScreen() {
   return (
     <div className="relative flex h-[100dvh] flex-col overflow-hidden bg-[#0a0c11] text-zinc-100">
       <div className="relative min-h-0 flex-1">
-        <RaceView course={course} getState={() => tick(Date.now())} modelUrl={modelUrl} camMode={camMode} graphics={g} onFps={g.showFps ? setFps : undefined} equipped={fitted} paint={profile.machineMods?.[profile.machineId]?.paint} work={profile.machineWork?.[profile.machineId]} />
+        <RaceView course={course} getState={() => tick(Date.now())} modelUrl={modelUrl} camMode={camMode} graphics={g} onFps={g.showFps ? setFps : undefined} equipped={fitted} paint={profile.machineMods?.[profile.machineId]?.paint} work={profile.machineWork?.[profile.machineId]} charger={charger} relay={relay} />
         <ModelProgress />
         {g.showFps && <div className="pointer-events-none absolute left-3 top-12 rounded bg-black/60 px-2 py-0.5 font-mono text-[11px]">{fps} fps</div>}
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-3">
@@ -120,7 +143,9 @@ export default function StudyScreen() {
             </div>
             <div className="text-right text-xs text-zinc-400">
               <div>休憩 {formatDuration(snap.breakMs, false)}</div>
-              {live && <div className={live.mode === "run" ? "text-emerald-300" : "text-amber-300"}>{MODE_LABEL[live.mode]}</div>}
+              {live && <div className={live.mode === "run" ? "text-emerald-300" : "text-amber-300"}>{pitLabel(live, charger.amps) ?? MODE_LABEL[live.mode]}</div>}
+              {live && live.spareSoc.length > 0 && <div>予備電池 {live.spareSoc.map((s) => `${Math.round(s * 100)}%`).join(" / ")}</div>}
+              {live && live.idleSoc !== null && <div>待機中のマシン {Math.round(live.idleSoc * 100)}%</div>}
             </div>
           </div>
 

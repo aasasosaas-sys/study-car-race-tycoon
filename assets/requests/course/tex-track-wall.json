@@ -1,0 +1,13 @@
+{
+  "id": "tex-track-wall",
+  "category": "course-visual",
+  "purpose": "コースの見た目: tex-track-wall",
+  "style": "texture",
+  "prompt": "Subject: side view of a light grey moulded ABS plastic wall panel of a toy car racing track: smooth upper band, a row of small vertical reinforcement ribs along the lower half, two small round screw bosses, slightly glossy plastic, tileable left-right. Neutral light grey so it can be tinted.",
+  "final": {
+    "path": "public/textures/track-wall.webp",
+    "size": 1024,
+    "format": "webp",
+    "square": true
+  }
+}

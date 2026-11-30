@@ -2,7 +2,7 @@
  * Simulation constants. Bump SIM_VERSION whenever results for the same input would change,
  * so stored race results can be re-verified with the matching engine version.
  */
-export const SIM_VERSION = 5; // 5: rigid-body physics on the unrolled profile (game/simulation/body.ts) // 2: banks, waves, washboards, jumps, lane-change bridges; 3: brakes, dampers, bearings, plates
+export const SIM_VERSION = 6; // 6: upgradeable pit chargers (spare packs, relay machines, fast-charge wear); 5: rigid-body physics on the unrolled profile (game/simulation/body.ts) // 2: banks, waves, washboards, jumps, lane-change bridges; 3: brakes, dampers, bearings, plates
 
 /** Fixed time step [s] (deterministic, independent of rendering frame rate) */
 export const SIM_DT = 0.02;

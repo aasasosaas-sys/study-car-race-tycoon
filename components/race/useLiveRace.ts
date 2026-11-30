@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useRef } from "react";
-import { getCourse, machineFor } from "@/game/catalog";
-import { batteryAt, type Profile } from "@/game/player/profile";
+import { getCourse, machineFor, pitSetup } from "@/game/catalog";
+import type { Profile } from "@/game/player/profile";
 import { createSimulator, feedLive, type SimState, type Simulator } from "@/game/simulation/run";
 import { buildIntervals, type StudySessionLog } from "@/game/study/timer";
 
@@ -31,8 +31,7 @@ export function useLiveRace(active: StudySessionLog | null, profile: Profile) {
         sim: createSimulator({
           machine,
           course: getCourse(p.courseId),
-          battery: batteryAt(machine.battery, p, a.events[0].at),
-          facilities: p.facilities,
+          ...pitSetup(p, machine, a.events[0].at),
           recordSamples: false,
         }),
       };

@@ -50,7 +50,7 @@ describe("shop actions", () => {
 
   it("buys the auto pit charger once", () => {
     const r = buyFacility(newProfile(), "auto-pit-charger");
-    expect(r.ok && r.profile.facilities.autoPitCharger).toBe(true);
+    expect(r.ok && r.profile.facilities.charger).toBe("charger-auto");
     if (r.ok) expect(buyFacility(r.profile, "auto-pit-charger").ok).toBe(false);
   });
 

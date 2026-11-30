@@ -1,0 +1,13 @@
+{
+  "id": "banner-b",
+  "category": "course-visual",
+  "purpose": "コースの見た目: banner-b",
+  "style": "backdrop",
+  "prompt": "Subject: wide horizontal trackside barrier banner graphic, abstract design: black and white chequered flag pattern fading into orange and amber diagonal stripes, flat printed graphic filling the whole frame edge to edge, no text, no logos, no letters, no numbers, 4:1 wide.",
+  "final": {
+    "path": "public/textures/banner-b.webp",
+    "size": 1024,
+    "format": "webp",
+    "square": false
+  }
+}

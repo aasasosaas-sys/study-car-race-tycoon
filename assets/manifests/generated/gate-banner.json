@@ -1,0 +1,32 @@
+{
+  "id": "gate-banner",
+  "category": "course-visual",
+  "purpose": "コースの見た目: gate-banner",
+  "request": "assets/requests/course/gate-banner.json",
+  "license": "Generated with OpenAI image generation (Codex CLI $imagegen) under the user's ChatGPT subscription; usage subject to OpenAI terms",
+  "revisions": [
+    {
+      "version": 1,
+      "status": "ok",
+      "created_at": "2026-11-30T18:26:43+09:00",
+      "finished_at": "2026-11-30T18:27:32+09:00",
+      "tool": "Codex CLI (codex-cli 0.172.0) $imagegen built-in image_gen",
+      "request_hash": "f6f7fb7c7331b22c",
+      "prompt": "Subject: wide horizontal start gate header graphic for a toy car racing event: black and white chequered pattern on both ends, a glowing blue light bar in the middle with metallic brushed frame, flat front view filling the frame edge to edge, no text, no logos, no letters, no numbers, 6:1 very wide.\n\nStyle: cinematic wide environment background for a 3D toy racing game, 16:9 landscape, no vehicles in it, no people, no text. Slightly out of focus so 3D foreground objects stand out. Dark navy base (#0a0c11) with blue and white accent lights, premium industrial look.\n\nVisual direction for every asset of this game: near-future, industrial, precise, premium. Dark garage atmosphere, blue and white accent lighting, carbon fiber, machined metal, metallic paint. Original designs only: no real brands, logos, trademarks or text unless explicitly requested. No watermark.",
+      "revise_note": null,
+      "raw": "assets/source/generated/gate-banner/v1.png",
+      "size": [
+        2172,
+        724
+      ],
+      "exit_code": 0
+    }
+  ],
+  "final": {
+    "path": "public/textures/gate-banner.webp",
+    "from_version": 1,
+    "approved_at": "2026-11-30T18:27:32+09:00",
+    "bytes": 56136
+  },
+  "postprocess": "書き出し後に上下を切り落とし（高さ9%〜62%の横断幕部分だけ）。生成画像に柱と背景まで描かれていたため"
+}

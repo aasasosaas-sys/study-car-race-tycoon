@@ -1,0 +1,13 @@
+{
+  "id": "charger-rapid",
+  "category": "charger-icon",
+  "purpose": "充電台の画像: charger-rapid",
+  "style": "part-icon",
+  "prompt": "Subject: a powerful rapid charger with an aluminium heatsink with cooling fins, a small cooling fan, orange accent lights, a digital current display and one battery bay.",
+  "final": {
+    "path": "public/images/chargers/charger-rapid.webp",
+    "size": 512,
+    "format": "webp",
+    "square": true
+  }
+}

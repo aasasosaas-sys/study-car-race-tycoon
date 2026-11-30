@@ -1,0 +1,13 @@
+{
+  "id": "charger-station-twin",
+  "category": "charger-icon",
+  "purpose": "充電台の画像: station-twin",
+  "style": "part-icon",
+  "prompt": "Subject: a pit station platform with two miniature 4WD racing car parking cradles side by side, each with charging contacts and a blue light ring, a central control tower with a screen, carbon and aluminium.",
+  "final": {
+    "path": "public/images/chargers/station-twin.webp",
+    "size": 512,
+    "format": "webp",
+    "square": true
+  }
+}

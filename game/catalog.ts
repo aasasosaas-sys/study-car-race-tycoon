@@ -6,7 +6,9 @@ import { machineSpecFor } from "./machines/lineup";
 import type { MachineSpec } from "./machines/types";
 import { buildMachine } from "./parts/build";
 import { fitEquipment } from "./parts/compat";
-import type { Profile } from "./player/profile";
+import { batteryAt, pitAt, type Profile } from "./player/profile";
+import { activeCharger } from "./pit/chargers";
+import type { SimSetup } from "./simulation/run";
 
 export function getMachine(id: string): MachineSpec {
   return machineSpecFor(id);
@@ -19,4 +21,23 @@ export function machineFor(p: Profile): MachineSpec {
 
 export function getCourse(id: string): Course {
   return COURSES.find((c) => c.id === id) ?? customCourse(id)?.course ?? TRAINING_CIRCUIT;
+}
+
+/** The relay machine of a 2台交代ステーション (null when not set up / not owned / same as the main one). */
+export function relayMachineFor(p: Profile): MachineSpec | null {
+  const id = p.pit?.relayMachineId;
+  if (!activeCharger(p.facilities).twin || !id || id === p.machineId || !p.machinesOwned.includes(id)) return null;
+  return buildMachine(getMachine(id), fitEquipment(p.parts?.equipped ?? {}, id, p.parts?.owned ?? {}).equipped);
+}
+
+/** Battery, charger, spare packs and relay machine for a session starting at `at` (live view and confirmation). */
+export function pitSetup(p: Profile, machine: MachineSpec, at: number): Pick<SimSetup, "battery" | "facilities" | "spares" | "relay"> {
+  const relay = relayMachineFor(p);
+  const { spares, relayBattery } = pitAt(machine.battery, relay?.battery ?? null, p, at);
+  return {
+    battery: batteryAt(machine.battery, p, at),
+    facilities: p.facilities,
+    spares,
+    relay: relay ? { machine: relay, battery: relayBattery } : undefined,
+  };
 }

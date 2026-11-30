@@ -1,0 +1,13 @@
+{
+  "id": "gate-banner",
+  "category": "course-visual",
+  "purpose": "コースの見た目: gate-banner",
+  "style": "backdrop",
+  "prompt": "Subject: wide horizontal start gate header graphic for a toy car racing event: black and white chequered pattern on both ends, a glowing blue light bar in the middle with metallic brushed frame, flat front view filling the frame edge to edge, no text, no logos, no letters, no numbers, 6:1 very wide.",
+  "final": {
+    "path": "public/textures/gate-banner.webp",
+    "size": 1024,
+    "format": "webp",
+    "square": false
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "charger-basic",
+  "category": "charger-icon",
+  "purpose": "充電台の画像: charger-basic",
+  "style": "part-icon",
+  "prompt": "Subject: a simple compact black plastic charger for two AA rechargeable batteries with one small status LED, plain and basic.",
+  "final": {
+    "path": "public/images/chargers/charger-basic.webp",
+    "size": 512,
+    "format": "webp",
+    "square": true
+  }
+}

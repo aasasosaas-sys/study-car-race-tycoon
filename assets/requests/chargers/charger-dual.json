@@ -1,0 +1,13 @@
+{
+  "id": "charger-dual",
+  "category": "charger-icon",
+  "purpose": "充電台の画像: charger-dual",
+  "style": "part-icon",
+  "prompt": "Subject: a long charger with two separate battery bays side by side, each holding a 2-cell AA battery pack, two green LED bars, modest plastic build.",
+  "final": {
+    "path": "public/images/chargers/charger-dual.webp",
+    "size": 512,
+    "format": "webp",
+    "square": true
+  }
+}

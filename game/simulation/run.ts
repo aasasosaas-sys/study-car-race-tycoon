@@ -14,6 +14,7 @@
  * intervals in different chunk sizes gives nearly (not bit-exactly) the same state.
  */
 import type { Interval } from "../study/timer";
+import { activeCharger, CAR_SWAP_S, PACK_SWAP_S, sparesFor, type Facilities } from "../pit/chargers";
 import { compileCourse, segmentAt, type CompiledSegment, type Course } from "../circuits/course";
 import { buildProfile, DS, roadAt, type TrackProfile } from "./profile";
 import { BODY, bodyParams, restBody, stepBody, trackSpeed, type BodyState, type OutReason } from "./body";
@@ -22,7 +23,6 @@ import { AMBIENT_C, motorOutput, packOcv, stepBattery, stepMotorTemp } from "../
 import {
   AIR_DENSITY,
   AIR_TOLERANCE,
-  AUTO_PIT_CHARGER_AMPS,
   BANK_GAIN,
   BANK_SCRAPE_MIN,
   BRAKE_DECEL,
@@ -30,7 +30,6 @@ import {
   DAMPER_GAIN,
   SCRAPE_KINK,
   SCRAPE_STUCK,
-  BASIC_CHARGER_AMPS,
   CORNER_GRIP_FACTOR,
   COURSE_OUT_PENALTY_S,
   GRAVITY,
@@ -45,15 +44,17 @@ import {
 
 export type SimMode = "run" | "course-out" | "pit-charge" | "stopped-empty" | "break-charge";
 
-export interface Facilities {
-  autoPitCharger: boolean;
-}
+export type { Facilities } from "../pit/chargers";
 
 export interface SimSetup {
   machine: MachineSpec;
   course: Course;
   battery: BatteryState;
   facilities: Facilities;
+  /** charge of the spare packs that come with the charger (2本同時充電器) */
+  spares?: BatteryState[];
+  /** the second machine of a 2台交代ステーション */
+  relay?: { machine: MachineSpec; battery: BatteryState };
   /** Motor temperature at the start [°C] */
   motorTempC?: number;
   /** Record 1 Hz telemetry samples (batch results); live views can turn this off */
@@ -95,7 +96,13 @@ export interface SimResult {
   /** course-outs by cause */
   outReasons: Partial<Record<OutReason, number>>;
   motorTempMaxC: number;
+  /** final battery of the main machine (the one in the profile) */
   battery: BatteryState;
+  /** spare packs and the relay machine's battery after the session */
+  spares: BatteryState[];
+  relayBattery: BatteryState | null;
+  packSwaps: number;
+  carSwaps: number;
   samples: SimSample[];
 }
 
@@ -121,6 +128,13 @@ export interface SimState {
   airborne: boolean;
   brakeOn: boolean;
   lastOut: OutReason | null;
+  /** which machine is on the track (0 = main, 1 = relay) */
+  car: 0 | 1;
+  /** what the pit crew is doing */
+  pitAction: "charge" | "pack" | "car" | null;
+  spareSoc: number[];
+  /** charge of the machine waiting at the pit (relay station) */
+  idleSoc: number | null;
 }
 
 /** Maximum corner speed before the machine flies off the wall-guided course. A banked corner raises it. */
@@ -210,12 +224,24 @@ export interface Simulator {
 }
 
 export function createSimulator(setup: SimSetup): Simulator {
-  const m = setup.machine;
+  let m = setup.machine;
   const cc = compileCourse(setup.course);
-  const mass = totalMass(m);
-  const G = m.gearRatio;
-  const r = m.tireRadius;
+  let mass = totalMass(m);
+  let G = m.gearRatio;
+  let r = m.tireRadius;
   const record = setup.recordSamples ?? true;
+  const charger = activeCharger(setup.facilities);
+  const packSpec = setup.machine.battery;
+  let spares = sparesFor(charger, setup.spares ?? []);
+  const twin = charger.twin && !!setup.relay;
+  const cars: { m: MachineSpec; battery: BatteryState; temp: number }[] = [{ m, battery: { ...setup.battery }, temp: setup.motorTempC ?? AMBIENT_C }];
+  if (twin && setup.relay) cars.push({ m: setup.relay.machine, battery: { ...setup.relay.battery }, temp: AMBIENT_C });
+  let car: 0 | 1 = 0;
+  let pitPlan: "charge" | "pack" | "car" | null = null;
+  let swapT = 0;
+  let swapIdx = -1;
+  let packSwaps = 0;
+  let carSwaps = 0;
 
   let battery: BatteryState = { ...setup.battery };
   let temp = setup.motorTempC ?? AMBIENT_C;
@@ -226,7 +252,7 @@ export function createSimulator(setup: SimSetup): Simulator {
   let prevSeg = -1;
   let peakRisk = 0;
   const prof: TrackProfile = buildProfile(setup.course);
-  const bp = bodyParams(m);
+  let bp = bodyParams(m);
   let body: BodyState = restBody(prof, bp, 0, 0);
   const outReasons: Partial<Record<OutReason, number>> = {};
   let lastOut: OutReason | null = null;
@@ -305,7 +331,8 @@ export function createSimulator(setup: SimSetup): Simulator {
     if (kind === "break") {
       mode = "break-charge";
       v = 0;
-      current = battery.soc < 1 ? -BASIC_CHARGER_AMPS : 0;
+      pitPlan = null;
+      current = battery.soc < 1 ? -charger.amps : 0;
       battery = stepBattery(m.battery, battery, current, dt);
       temp = stepMotorTemp(m.motor, temp, 0, dt);
       inPit = false;
@@ -318,13 +345,52 @@ export function createSimulator(setup: SimSetup): Simulator {
       temp = stepMotorTemp(m.motor, temp, 0, dt);
     } else if (inPit || flat()) {
       v = 0;
-      if (setup.facilities.autoPitCharger) {
-        if (!inPit) pitStops++;
-        inPit = true;
+      if (charger.auto) {
+        if (!inPit) {
+          pitStops++;
+          inPit = true;
+          // a charged relay machine or spare pack goes out at once; otherwise charge this one
+          swapIdx = spares.reduce((bi, sp, i) => (sp.soc >= PIT_EXIT_SOC && (bi < 0 || sp.soc > spares[bi].soc) ? i : bi), -1);
+          if (twin && cars[1 - car].battery.soc >= PIT_EXIT_SOC) {
+            pitPlan = "car";
+            swapT = CAR_SWAP_S;
+          } else if (swapIdx >= 0) {
+            pitPlan = "pack";
+            swapT = PACK_SWAP_S;
+          } else pitPlan = "charge";
+        }
         mode = "pit-charge";
-        current = -AUTO_PIT_CHARGER_AMPS;
-        battery = stepBattery(m.battery, battery, current, dt);
-        if (battery.soc >= PIT_EXIT_SOC) inPit = false;
+        current = 0;
+        if (pitPlan === "charge") {
+          current = -charger.amps;
+          battery = stepBattery(m.battery, battery, current, dt);
+          if (battery.soc >= PIT_EXIT_SOC) {
+            inPit = false;
+            pitPlan = null;
+          }
+        } else {
+          swapT -= dt;
+          if (swapT <= 0) {
+            if (pitPlan === "pack") {
+              const out = battery;
+              battery = spares[swapIdx];
+              spares = spares.map((sp, i) => (i === swapIdx ? out : sp));
+              packSwaps++;
+            } else {
+              cars[car] = { m, battery, temp };
+              car = car === 0 ? 1 : 0;
+              ({ m, battery, temp } = cars[car]);
+              mass = totalMass(m);
+              G = m.gearRatio;
+              r = m.tireRadius;
+              bp = bodyParams(m);
+              body = restBody(prof, bp, body.X, 0);
+              carSwaps++;
+            }
+            inPit = false;
+            pitPlan = null;
+          }
+        }
       } else {
         mode = "stopped-empty";
         current = 0;
@@ -401,9 +467,26 @@ export function createSimulator(setup: SimSetup): Simulator {
       temp = stepMotorTemp(m.motor, temp, out.copperLossW, dt);
       tempMax = Math.max(tempMax, temp);
     }
+    // the charger's other slots: spare packs, then the machine waiting in the pit
+    let used = current < 0 ? 1 : 0;
+    for (let i = 0; i < spares.length; i++) {
+      if (used >= charger.slots || spares[i].soc >= 1) continue;
+      spares[i] = stepBattery(packSpec, spares[i], -charger.amps, dt);
+      used++;
+    }
+    if (twin) {
+      const o = cars[1 - car];
+      if (used < charger.slots && o.battery.soc < 1) {
+        o.battery = stepBattery(o.m.battery, o.battery, -charger.amps, dt);
+        used++;
+      }
+      o.temp = stepMotorTemp(o.m.motor, o.temp, 0, dt);
+    }
     clock += dt;
     sample();
   };
+  /** batteries by machine (0 = main, 1 = relay), with the running one's live state */
+  const batteryOf = (i: number) => (i === car ? battery : cars[i]?.battery ?? null);
 
   return {
     advance(kind, startMs, endMs) {
@@ -446,6 +529,10 @@ export function createSimulator(setup: SimSetup): Simulator {
       airborne: !body.frontOn && !body.rearOn,
       brakeOn: body.brakeOn,
       lastOut,
+      car,
+      pitAction: inPit ? pitPlan : null,
+      spareSoc: spares.map((sp) => sp.soc),
+      idleSoc: twin ? cars[1 - car].battery.soc : null,
     }),
     result: () => ({
       simVersion: SIM_VERSION,
@@ -463,7 +550,11 @@ export function createSimulator(setup: SimSetup): Simulator {
       peakRisk,
       outReasons,
       motorTempMaxC: tempMax,
-      battery,
+      battery: batteryOf(0)!,
+      spares,
+      relayBattery: twin ? batteryOf(1) : null,
+      packSwaps,
+      carSwaps,
       samples,
     }),
     fedUntil: () => fed,

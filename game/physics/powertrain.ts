@@ -75,7 +75,12 @@ export function stepMotorTemp(m: MotorSpec, tempC: number, heatW: number, dt: nu
 export function stepBattery(b: BatterySpec, st: BatteryState, currentA: number, dt: number): BatteryState {
   const capacityAs = (b.capacityMah / 1000) * 3600;
   const soc = Math.min(1, Math.max(0, st.soc - (currentA * dt) / capacityAs));
-  // Wear: ~0.02 % per full-capacity equivalent discharged (charging does not repair it)
-  const wear = currentA > 0 ? Math.min(1, st.wear + ((currentA * dt) / capacityAs) * 0.0002) : st.wear;
+  // Wear: ~0.02 % per full-capacity equivalent discharged (charging does not repair it).
+  // Charging faster than 1C heats NiMH cells and wears them too: +0.03 % per full charge for each C above 1.
+  const cRate = Math.abs(currentA) / (b.capacityMah / 1000);
+  const wear =
+    currentA > 0
+      ? Math.min(1, st.wear + ((currentA * dt) / capacityAs) * 0.0002)
+      : Math.min(1, st.wear + ((-currentA * dt) / capacityAs) * 0.0003 * Math.max(0, cRate - 1));
   return { soc, wear };
 }

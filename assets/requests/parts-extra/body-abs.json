@@ -1,0 +1,12 @@
+{
+  "id": "part-body-abs",
+  "category": "part-icon",
+  "purpose": "shop image for part body-abs",
+  "style": "part-icon",
+  "prompt": "Subject: a white glossy ABS plastic toy racing car body shell (about 16 cm long, sleek futuristic shape) with simple blue stripes, viewed alone, empty underneath.",
+  "final": {
+    "path": "public/images/parts/body-abs.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}

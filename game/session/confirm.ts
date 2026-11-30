@@ -8,7 +8,8 @@ import { computeSessionReward, dayKey } from "../economy/rewards";
 import { coursePrize } from "../economy/coursePrize";
 import type { Course } from "../circuits/course";
 import type { MachineSpec } from "../machines/types";
-import { batteryAt, type Profile, type SessionRecord } from "../player/profile";
+import type { Profile, SessionRecord } from "../player/profile";
+import { pitSetup } from "../catalog";
 import { simulate, type SimResult } from "../simulation/run";
 import { buildIntervals, validateEvents, type StudySessionLog } from "../study/timer";
 
@@ -64,8 +65,7 @@ export function confirmSession(params: {
     machine,
     course,
     intervals,
-    battery: batteryAt(machine.battery, profile, startedAt),
-    facilities: profile.facilities,
+    ...pitSetup(profile, machine, startedAt),
     recordSamples: false,
   });
 
@@ -115,6 +115,7 @@ export function confirmSession(params: {
     confirmedSessionIds: [...profile.confirmedSessionIds, log.id].slice(-500),
     battery: sim.battery,
     batteryUpdatedAt: endedAt,
+    pit: { ...profile.pit, spares: sim.spares, relayBattery: sim.relayBattery ?? profile.pit.relayBattery },
     history: [record, ...profile.history].slice(0, HISTORY_LIMIT),
   };
   return { profile: next, record, sim, unlockedLabels, alreadyConfirmed: false };

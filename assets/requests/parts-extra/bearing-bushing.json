@@ -1,0 +1,12 @@
+{
+  "id": "part-bearing-bushing",
+  "category": "part-icon",
+  "purpose": "shop image for part bearing-bushing",
+  "style": "part-icon",
+  "prompt": "Subject: four tiny white plastic axle bushings (small flanged sleeves) for a toy racing car, arranged neatly.",
+  "final": {
+    "path": "public/images/parts/bearing-bushing.webp",
+    "size": 512,
+    "format": "webp"
+  }
+}
