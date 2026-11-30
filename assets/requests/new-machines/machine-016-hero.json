@@ -1,0 +1,12 @@
+{
+  "id": "machine-016-hero",
+  "category": "machine-concept",
+  "purpose": "新マシン Rust Runner のコンセプト",
+  "style": "machine-concept",
+  "prompt": "Rust Runner: original 1/32 Mini 4WD style racing toy, retro pickup-truck racer: classic rounded 1950s-style pickup cab and fenders lowered and widened into a racer, chrome-look grille and bumper accents, short open truck bed with a small spoiler, turquoise and cream two-tone paint with racing number roundel, chrome wheels, cream rollers. Common: ORIGINAL design, no real brands; exposed chassis, wide front bumper, colored guide rollers on front and rear bumpers, abstract racing stickers; product photo, front 3/4 from slightly above, light gray studio background.",
+  "final": {
+    "path": "assets/source/concepts/machine-016/hero.png",
+    "format": "png",
+    "square": false
+  }
+}

@@ -85,7 +85,7 @@ def codex_instruction(image_prompt: str, out_rel: str) -> str:
 
 
 def request_hash(req: dict) -> str:
-    key = json.dumps({k: req.get(k) for k in ("prompt", "style", "category")}, ensure_ascii=False, sort_keys=True)
+    key = json.dumps({k: req.get(k) for k in ("prompt", "style", "category", "reference")}, ensure_ascii=False, sort_keys=True)
     return hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]
 
 
@@ -117,9 +117,14 @@ def cmd_generate(args) -> int:
     prompt = full_prompt(req, args.revise, prev_raw)
     started = now()
     print(f"[run] {rid} v{version} -> {out_rel}")
+    # optional reference images (request "reference": [paths]) are attached so the design stays the same
+    refs = [str(ROOT / r) for r in req.get("reference", [])]
+    attach = [a for r in refs for a in ("-i", r)]
+    if refs:
+        prompt = "Use the attached reference image(s) as the exact design to follow. " + prompt
     try:
         proc = subprocess.run(
-            [str(CODEX), "exec", "--sandbox", "workspace-write", "--color", "never", codex_instruction(prompt, out_rel)],
+            [str(CODEX), "exec", "--sandbox", "workspace-write", "--color", "never", codex_instruction(prompt, out_rel), *attach],
             cwd=ROOT,
             capture_output=True,
             text=True,

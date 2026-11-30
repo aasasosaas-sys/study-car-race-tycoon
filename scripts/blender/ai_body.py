@@ -92,9 +92,28 @@ def _import_source(spec, std):
     s2 = (ax["front_x"] - ax["rear_x"]) / (xf - xr)
     s2 = float(np.clip(s2, 0.85, 1.15))
     s2 = min(s2, a.get("max_length", 0.150) / (x.max() - x.min()))
+    s2 = max(s2, a.get("min_length", 0.140) / (x.max() - x.min()))
     x = (x - (xf + xr) / 2) * s2 + (ax["front_x"] + ax["rear_x"]) / 2
     arch_peak = (prof[front].max() + prof[rear].max()) / 2
-    z = z - arch_peak + a.get("arch_top", 0.0295)
+    z = z - arch_peak + a.get("arch_top", 0.0275)
+    # skirts down to the chassis sides: the lowest band of the shell is stretched down so no gap shows
+    # between the body and the chassis (the arches are recut for the tyres afterwards)
+    zb = a.get("skirt_bottom", 0.0075)
+    zbot = z.min()
+    band = a.get("skirt_band", 0.008)
+    if zbot > zb:
+        low = z < zbot + band
+        z = np.where(low, zb + (z - zbot) * ((zbot + band - zb) / band), z)
+    # stay inside the standard's box: height (squash only what is above the arches) and length
+    top = a.get("max_top", 0.062)
+    at = a.get("arch_top", 0.0275)
+    if z.max() > top:
+        k = (top - at) / (z.max() - at)
+        z = np.where(z > at, at + (z - at) * k, z)
+    half_len = std["limits"]["length"] / 2 - 0.0005
+    over = max(x.max(), -x.min())
+    if over > half_len:
+        x = x * (half_len / over)
     co2 = np.stack([x, y, z], 1)
     me.vertices.foreach_set("co", co2.ravel())
     me.update()
@@ -172,7 +191,7 @@ def _bake_material(src, a):
     # the concept images carry studio highlights: restore some saturation and contrast
     hsv = nt.nodes.new("ShaderNodeHueSaturation")
     hsv.inputs["Saturation"].default_value = a.get("saturation", 1.2)
-    hsv.inputs["Value"].default_value = a.get("value", 0.94)
+    hsv.inputs["Value"].default_value = a.get("value", 1.0)
     nt.links.new(col, hsv.inputs["Color"])
     bc = nt.nodes.new("ShaderNodeBrightContrast")
     bc.inputs["Contrast"].default_value = a.get("contrast", 0.12)
@@ -201,8 +220,12 @@ def build_ai_body(spec, std, M, lod=0):
     L.apply_modifiers(body)
     # bake UVs (new map, active for baking and export)
     me = body.data
+    # stray layers (e.g. the clearance cylinders bring a "UVMap") would take the name and the export slot
+    for u in [u for u in me.uv_layers if not u.name.startswith("src")]:
+        me.uv_layers.remove(u)
     bake_uv = me.uv_layers.new(name="UVMap")
     me.uv_layers.active = bake_uv
+    bake_uv.active_render = True
     bpy.ops.object.select_all(action="DESELECT")
     bpy.context.view_layer.objects.active = body
     body.select_set(True)

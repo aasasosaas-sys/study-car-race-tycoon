@@ -1,0 +1,15 @@
+{
+  "id": "prop-charger-auto",
+  "category": "prop-3d-reference",
+  "purpose": "3D化用（Hunyuan3D-2mini 入力）: prop-charger-auto",
+  "style": "part-icon-white",
+  "prompt": "The exact same object as the attached image (same shape, materials, colours and lights), as a 3D reference: front three-quarter view from slightly above. Plain pure white background, soft even studio lighting with minimal reflections, no shadow, no reflection on the floor, the whole object visible with margin and centered, no text.",
+  "final": {
+    "path": "assets/source/concepts/props/charger-auto.png",
+    "format": "png",
+    "square": false
+  },
+  "reference": [
+    "public/images/chargers/charger-auto.webp"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "prop-tool-cart",
+  "category": "prop-3d-reference",
+  "purpose": "3D化用（Hunyuan3D-2mini 入力）: prop-tool-cart",
+  "style": "part-icon-white",
+  "prompt": "A compact mechanic tool cart for toy race car tuning: dark metal body with three drawers, small hand tools and a few spare tyres on top, blue accent trim, premium design, no text, no logos. Front three-quarter view slightly from above. Plain pure white background, soft even studio lighting with minimal reflections, no shadow, no reflection on the floor, the whole object visible with margin and centered, no text.",
+  "final": {
+    "path": "assets/source/concepts/props/tool-cart.png",
+    "format": "png",
+    "square": false
+  }
+}

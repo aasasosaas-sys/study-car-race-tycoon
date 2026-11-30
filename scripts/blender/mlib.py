@@ -83,13 +83,36 @@ def join(objs, name):
 
 
 def boolean(target, cutter, op="DIFFERENCE", keep=False):
-    m = target.modifiers.new("bool", "BOOLEAN")
-    m.operation = op
-    m.solver = "EXACT"
-    m.object = cutter
-    if hasattr(m, "material_mode"):
-        m.material_mode = "TRANSFER"
-    apply_modifiers(target)
+    """Boolean with a safety net: Blender's exact solver sometimes wipes the whole mesh (seen on the
+    bumper plates). Then the float solver is tried, and if that fails too the cut is skipped."""
+    before = target.data.copy()
+    n0 = len(target.data.vertices)
+    dims0 = target.dimensions.copy()
+    for solver in ("EXACT", "FLOAT", "FAST"):
+        m = target.modifiers.new("bool", "BOOLEAN")
+        m.operation = op
+        try:
+            m.solver = solver
+        except TypeError:
+            target.modifiers.remove(m)
+            continue
+        m.object = cutter
+        if hasattr(m, "material_mode"):
+            m.material_mode = "TRANSFER"
+        apply_modifiers(target)
+        n1 = len(target.data.vertices)
+        d1 = target.dimensions
+        # a cut must not wipe the mesh or change its outer size (a broken solve shrinks or explodes it)
+        same_size = all(d1[i] >= dims0[i] * 0.6 - 1e-6 and d1[i] <= dims0[i] * 1.02 + 1e-6 for i in range(3))
+        if op == "UNION" or (n1 >= max(4, n0 * 0.3) and same_size):
+            break
+        print(f"[mlib] boolean {solver} on {target.name} left {n1}/{n0} vertices, retrying")
+        broken = target.data
+        target.data = before.copy()
+        bpy.data.meshes.remove(broken)
+    else:
+        print(f"[mlib] boolean on {target.name} skipped (all solvers failed)")
+    bpy.data.meshes.remove(before)
     if not keep:
         bpy.data.objects.remove(cutter, do_unlink=True)
 

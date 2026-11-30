@@ -1,0 +1,31 @@
+{
+  "id": "machine-001-body-diffuse",
+  "category": "machine-reference",
+  "purpose": "4章: 画像→3D 用。光沢の反射を減らした同じボディ",
+  "request": "assets/requests/bodies/machine-001-body-diffuse.json",
+  "license": "Generated with OpenAI image generation (Codex CLI $imagegen) under the user's ChatGPT subscription; usage subject to OpenAI terms",
+  "revisions": [
+    {
+      "version": 1,
+      "status": "ok",
+      "created_at": "2026-11-30T20:03:38+09:00",
+      "finished_at": "2026-11-30T20:04:25+09:00",
+      "tool": "Codex CLI (codex-cli 0.172.0) $imagegen built-in image_gen",
+      "request_hash": "0ffaf72c3812477f",
+      "prompt": "Use the attached reference image(s) as the exact design to follow. The exact same car body shell as the attached image (same shape, same blue paint, same carbon parts, same details), re-photographed with soft, diffuse, even studio lighting: no bright specular highlights, no white reflections on the paint, colours shown flat and true. Front three-quarter view from slightly above, plain pure white background, no shadow, no text.\n\nStyle: product photo of an original 1/32 Mini 4WD style racing toy, front three-quarter view from slightly above, light gray studio background, exposed chassis, large exposed tires, guide rollers on front and rear bumpers. No real brands.\n\nVisual direction for every asset of this game: near-future, industrial, precise, premium. Dark garage atmosphere, blue and white accent lighting, carbon fiber, machined metal, metallic paint. Original designs only: no real brands, logos, trademarks or text unless explicitly requested. No watermark.",
+      "revise_note": null,
+      "raw": "assets/source/generated/machine-001-body-diffuse/v1.png",
+      "size": [
+        1671,
+        941
+      ],
+      "exit_code": 0
+    }
+  ],
+  "final": {
+    "path": "assets/source/concepts/machine-001/body-shell-diffuse.png",
+    "from_version": 1,
+    "approved_at": "2026-11-30T20:04:26+09:00",
+    "bytes": 1918200
+  }
+}

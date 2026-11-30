@@ -1,0 +1,48 @@
+===== machine-002
+$ tools\.venv-sf3d\Scripts\python.exe scripts\hy3d\shape.py assets\source\concepts\machine-002\body-shell.png assets\source\raw-3d\machine-002\hy3d\body.glb
+{"tool": "Tencent Hunyuan3D-2mini (hunyuan3d-dit-v2-mini, shape only)", "license": "Tencent Hunyuan 3D 2.0 Community License (territory excludes EU/UK/South Korea); outputs are not model derivatives", "input": "assets/source/concepts/machine-002/body-shell.png", "seed": 0, "steps": 50, "octree_resolution": 384, "load_s": 24.9, "infer_s": 56.0, "peak_vram_gb": 4.98, "vertices": 174048, "faces": 348100, "created": "2026-11-30T20:05:09"}
+$ tools\.venv-sf3d\Scripts\python.exe scripts\hy3d\project_colors.py assets\source\raw-3d\machine-002\hy3d\body.glb assets\source\raw-3d\machine-002\hy3d\body_painted.ply assets\source\concepts\machine-002\body-shell.png
+C:\Users\takum\study-car-race-tycoon\assets\source\concepts\machine-002\body-shell.png: IoU 0.917 az/el 44.3/27.2
+{"cameras": [{"image": "assets/source/concepts/machine-002/body-shell.png", "azimuth_deg": 44.2613892633022, "elevation_deg": 27.19531964156601, "roll_deg": 3.838997879261453, "dist": 4.30315453104464, "focal_w": 2.0701655971595434, "cx": 0.4784931454412032, "cy": 0.490465055914435, "silhouette_iou": 0.9165946125706684}], "source_share": [0.38291735613164185, 0.005452518845375988], "unseen_share": 0.6116301250229822}
+$ C:\Program Files\Blender Foundation\Blender 5.3\blender.exe --background --factory-startup --python scripts\blender\build_machine_hq.py -- assets/source/blender/specs/machine-002-ai.json --render
+[mlib] boolean EXACT on Front_Bumper left 0/375 vertices, retrying
+[mlib] boolean EXACT on Front_Bumper left 264/483 vertices, retrying
+[mlib] boolean EXACT on Rear_Bumper left 0/378 vertices, retrying
+[hq] mechanical core done (5s)
+[hq] wheels + rollers done (10s)
+[ai_body] arches at x=0.0207/-0.0373 Å® axles (x-scale 1.056); size [150.          75.          36.53014268]
+[ai_body] LOD0: 60174 faces, texture 2048px
+[hq] body + wing done (17s)
+[hq] LOD0 tris=121822 size_mm=(165.8, 97.2, 49.3) validation=['length']
+[hq] exported LOD0 {'file': 'machine-lod0.glb', 'triangles': 121822, 'bytes': 4365840}
+[hq] renders done (29s)
+[ai_body] LOD1: 14040 faces, texture 1024px
+[hq] exported LOD1 {'file': 'machine-lod1.glb', 'triangles': 27436, 'bytes': 1129972}
+[ai_body] LOD2: 4010 faces, texture 512px
+[hq] exported LOD2 {'file': 'machine-lod2.glb', 'triangles': 7545, 'bytes': 458356}
+[hq] metadata written; total 34s
+===== machine-003
+$ tools\.venv-sf3d\Scripts\python.exe scripts\hy3d\shape.py assets\source\concepts\machine-003\body-shell.png assets\source\raw-3d\machine-003\hy3d\body.glb
+{"tool": "Tencent Hunyuan3D-2mini (hunyuan3d-dit-v2-mini, shape only)", "license": "Tencent Hunyuan 3D 2.0 Community License (territory excludes EU/UK/South Korea); outputs are not model derivatives", "input": "assets/source/concepts/machine-003/body-shell.png", "seed": 0, "steps": 50, "octree_resolution": 384, "load_s": 25.3, "infer_s": 56.9, "peak_vram_gb": 4.98, "vertices": 377542, "faces": 755188, "created": "2026-11-30T20:07:39"}
+$ tools\.venv-sf3d\Scripts\python.exe scripts\hy3d\project_colors.py assets\source\raw-3d\machine-003\hy3d\body.glb assets\source\raw-3d\machine-003\hy3d\body_painted.ply assets\source\concepts\machine-003\body-shell.png
+C:\Users\takum\study-car-race-tycoon\assets\source\concepts\machine-003\body-shell.png: IoU 0.820 az/el 145.7/34.8
+{"cameras": [{"image": "assets/source/concepts/machine-003/body-shell.png", "azimuth_deg": 145.664265241599, "elevation_deg": 34.76044426169342, "roll_deg": 1.5193761939029078, "dist": 4.192343953907928, "focal_w": 1.962937244948674, "cx": 0.4977161572745469, "cy": 0.4247309182838094, "silhouette_iou": 0.8199178261275563}], "source_share": [0.20658363837665744, 0.15318825455181145], "unseen_share": 0.6402281070715311}
+$ C:\Program Files\Blender Foundation\Blender 5.3\blender.exe --background --factory-startup --python scripts\blender\build_machine_hq.py -- assets/source/blender/specs/machine-003-ai.json --render
+[mlib] boolean EXACT on Front_Bumper left 0/375 vertices, retrying
+[mlib] boolean EXACT on Front_Bumper left 264/483 vertices, retrying
+[mlib] boolean EXACT on Rear_Bumper left 0/378 vertices, retrying
+[hq] mechanical core done (5s)
+[hq] wheels + rollers done (10s)
+[ai_body] arches at x=0.0491/-0.0408 Å® axles (x-scale 0.986); size [140.          75.          38.89966567]
+[ai_body] LOD0: 60196 faces, texture 2048px
+[hq] body + wing done (22s)
+[hq] LOD0 tris=121844 size_mm=(164.0, 97.2, 52.3) validation=OK
+[hq] exported LOD0 {'file': 'machine-lod0.glb', 'triangles': 121844, 'bytes': 4877036}
+[hq] renders done (34s)
+[ai_body] LOD1: 14044 faces, texture 1024px
+[hq] exported LOD1 {'file': 'machine-lod1.glb', 'triangles': 27440, 'bytes': 1452964}
+[ai_body] LOD2: 4012 faces, texture 512px
+[hq] exported LOD2 {'file': 'machine-lod2.glb', 'triangles': 7547, 'bytes': 570188}
+[hq] metadata written; total 40s
+===== machine-004
+$ tools\.venv-sf3d\Scripts\python.exe scripts\hy3d\shape.py assets\source\concepts\machine-004\body-shell.png assets\source\raw-3d\machine-004\hy3d\body.glb

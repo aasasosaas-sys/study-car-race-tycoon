@@ -29,6 +29,7 @@ import {
 } from "@/three/machines/catalog";
 import { useGraphics } from "@/stores/settingsStore";
 import FrameLimiter from "@/components/three/FrameLimiter";
+import MotorSwap from "@/three/machines/MotorSwap";
 import LoadingScreen from "@/components/ui/LoadingScreen";
 
 const ROOT_NAME = "Machine_001";
@@ -150,14 +151,17 @@ function MachineModel({ url, paint, paintMaterial, spin, hidden, selected, onSel
   });
 
   return (
-    <primitive
-      object={scene}
-      onPointerDown={(e: { stopPropagation: () => void; object: THREE.Object3D }) => {
-        e.stopPropagation();
-        const part = topLevelPart(e.object);
-        onSelect(part ? part.name : null);
-      }}
-    />
+    <>
+      <primitive
+        object={scene}
+        onPointerDown={(e: { stopPropagation: () => void; object: THREE.Object3D }) => {
+          e.stopPropagation();
+          const part = topLevelPart(e.object);
+          onSelect(part ? part.name : null);
+        }}
+      />
+      <MotorSwap root={scene} />
+    </>
   );
 }
 

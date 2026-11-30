@@ -1,0 +1,15 @@
+{
+  "id": "machine-004-body-rear",
+  "category": "machine-reference",
+  "purpose": "4章: 画像→3D の色付け用（同じボディを斜め後ろ上から）",
+  "style": "machine-concept",
+  "reference": [
+    "assets/source/concepts/machine-004/body-shell.png"
+  ],
+  "prompt": "The exact same plastic car body shell as the attached image (identical shape, colours, stickers, wing), seen from the REAR three-quarter view from above (from behind and to the left), showing the rear end, the top of the wing and the left side. No wheels, no chassis. Plain pure white background, soft even studio lighting with minimal reflections, no shadow, no text other than the stickers on the body.",
+  "final": {
+    "path": "assets/source/concepts/machine-004/body-shell-rear.png",
+    "format": "png",
+    "square": false
+  }
+}

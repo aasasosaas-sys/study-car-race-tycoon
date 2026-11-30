@@ -5,25 +5,25 @@
   "standard": "assets/standards/chassis_standard.json",
   "units": "meters (glTF, +Y up, +X forward)",
   "size_mm": [
-    161.2,
+    164.0,
     97.2,
-    50.5
+    48.5
   ],
   "lods": {
     "lod0": {
       "file": "machine-lod0.glb",
-      "triangles": 115452,
-      "bytes": 4330612
+      "triangles": 122744,
+      "bytes": 4278560
     },
     "lod1": {
       "file": "machine-lod1.glb",
-      "triangles": 26656,
-      "bytes": 1148292
+      "triangles": 27652,
+      "bytes": 1131992
     },
     "lod2": {
       "file": "machine-lod2.glb",
-      "triangles": 6714,
-      "bytes": 426404
+      "triangles": 7607,
+      "bytes": 465340
     }
   },
   "parts": [
@@ -61,9 +61,9 @@
         0.0
       ],
       "dimensions_mm": [
-        0.0,
-        0.0,
-        0.0
+        32.0,
+        95.99,
+        1.7
       ]
     },
     {
@@ -80,9 +80,9 @@
         0.0
       ],
       "dimensions_mm": [
-        0.0,
-        0.0,
-        0.0
+        32.0,
+        96.0,
+        1.6
       ]
     },
     {
@@ -428,7 +428,7 @@
       "dimensions_mm": [
         150.0,
         75.0,
-        38.84
+        40.95
       ]
     },
     {
@@ -491,5 +491,5 @@
   },
   "license": "Body shell generated with Tencent Hunyuan3D-2mini (Tencent Hunyuan 3D 2.0 Community License; outputs are not model derivatives), painted from an OpenAI-generated concept image; chassis and parts procedural.",
   "validation": "OK",
-  "build_seconds": 35.4
+  "build_seconds": 32.8
 }

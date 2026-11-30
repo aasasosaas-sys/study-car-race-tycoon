@@ -10,6 +10,8 @@ import type { Course } from "@/game/circuits/course";
 import type { SimState } from "@/game/simulation/run";
 import FrameLimiter from "@/components/three/FrameLimiter";
 import Venue from "@/components/race/Venue";
+import MotorSwap from "@/three/machines/MotorSwap";
+import PropModel from "@/three/props/PropModel";
 import AssetBoundary from "@/components/three/AssetBoundary";
 import type { ChargerSpec } from "@/game/pit/chargers";
 import { applyPartVisuals } from "@/three/machines/partVisuals";
@@ -402,6 +404,7 @@ function Machine({ url, getState, geometry, camMode, glass, equipped, paint, wor
   return (
     <group ref={group}>
       <primitive object={scene} />
+      <MotorSwap root={scene} />
     </group>
   );
 }
@@ -468,15 +471,16 @@ function PitBox({ geometry, getState, charger }: { geometry: ReturnType<typeof c
             />
           </mesh>
         ))}
-      {/* charger unit behind the deck */}
+      {/* charger unit behind the deck: the image-to-3D model of the charger in use (primitive stand-in without it) */}
       <group position={[0, 0.006, 0.16]}>
+        <PropModel
+          id={charger.id}
+          rotationY={Math.PI}
+          fallback={
+            <>
         <mesh position={[0, 0.028, 0]}>
           <boxGeometry args={[charger.twin ? 0.1 : 0.06 + bayCount * 0.05, 0.056, 0.06]} />
           <meshStandardMaterial color="#15181e" metalness={0.6} roughness={0.4} />
-        </mesh>
-        <mesh position={[0, 0.045, -0.031]}>
-          <boxGeometry args={[charger.twin ? 0.07 : 0.04 + bayCount * 0.03, 0.012, 0.002]} />
-          <meshStandardMaterial ref={led} color="#1b3a7a" emissive="#3b8bff" emissiveIntensity={0.4} toneMapped={false} />
         </mesh>
         {Array.from({ length: bayCount }, (_, i) => {
           const x = (i - (bayCount - 1) / 2) * 0.05;
@@ -516,6 +520,14 @@ function PitBox({ geometry, getState, charger }: { geometry: ReturnType<typeof c
             <meshStandardMaterial color="#15181e" metalness={0.6} roughness={0.4} />
           </mesh>
         )}
+            </>
+          }
+        />
+        {/* status light, always in front of the unit */}
+        <mesh position={[0, 0.012, -0.05]}>
+          <boxGeometry args={[charger.twin ? 0.07 : 0.04 + bayCount * 0.03, 0.012, 0.002]} />
+          <meshStandardMaterial ref={led} color="#1b3a7a" emissive="#3b8bff" emissiveIntensity={0.4} toneMapped={false} />
+        </mesh>
       </group>
     </group>
   );

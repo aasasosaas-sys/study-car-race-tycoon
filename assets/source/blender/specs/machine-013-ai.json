@@ -750,10 +750,10 @@
     0.55
   ],
   "ai_body": {
-    "mesh": "assets/source/raw-3d/machine-013/hy3d/body_painted.ply",
     "length": 0.142,
+    "max_length": 0.15,
     "half_width": 0.0375,
-    "arch_top": 0.0295,
+    "arch_top": 0.0275,
     "tris": [
       60000,
       14000,
@@ -766,6 +766,7 @@
     ],
     "roughness": 0.3,
     "metallic": 0.05,
-    "clearcoat": 1.0
+    "clearcoat": 1.0,
+    "mesh": "assets/source/raw-3d/machine-013/hy3d/body_painted.ply"
   }
 }

@@ -6,5 +6,6 @@
   "backdrop": "Style: cinematic wide environment background for a 3D toy racing game, 16:9 landscape, no vehicles in it, no people, no text. Slightly out of focus so 3D foreground objects stand out. Dark navy base (#0a0c11) with blue and white accent lights, premium industrial look.",
   "texture": "Style: seamless tileable texture, flat orthographic top-down view, even lighting, no perspective, no shadows from objects, no text or logos, square 1:1.",
   "ui-icon": "Style: single game menu icon, glossy 3D-rendered object centered on a plain dark navy (#0a0c11) background, blue rim light, simple bold silhouette readable at 64 px, no text, no frame, square 1:1.",
-  "ui-mockup": "Style: polished smartphone game UI mockup, portrait 9:16 phone screen shown flat (no hand, no device frame), dark navy UI with blue/cyan accents, Japanese UI labels are allowed but keep text minimal and legible."
+  "ui-mockup": "Style: polished smartphone game UI mockup, portrait 9:16 phone screen shown flat (no hand, no device frame), dark navy UI with blue/cyan accents, Japanese UI labels are allowed but keep text minimal and legible.",
+  "part-icon-white": "Style: product photo of a single object for 3D reconstruction, isolated on a plain pure white background, photorealistic materials, crisp details, even soft lighting, no text, no logos, original design."
 }

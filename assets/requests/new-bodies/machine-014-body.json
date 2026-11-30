@@ -1,0 +1,15 @@
+{
+  "id": "machine-014-body",
+  "category": "machine-reference",
+  "purpose": "4章: 画像→3D 用のボディだけの画像（参照: hero.png）",
+  "style": "machine-concept",
+  "reference": [
+    "assets/source/concepts/machine-014/hero.png"
+  ],
+  "prompt": "Terra Crawler: monster-truck style off-road racer: tall chunky pickup-truck cab body with a roll bar and roof light bar, flared fenders over very large knobby off-road tyres, high ground clearance, front skid plate, matte olive green and sand beige with orange accents, black wheels, orange rollers. IMPORTANT: show ONLY the plastic body shell of exactly this car (same shape, colours, stickers as the attached image), removed from the chassis: no wheels, no tyres, no chassis, no rollers, no bumpers, no motor. Open wheel arch cut-outs visible. Front three-quarter view from slightly above, the whole body visible with margin, centered, plain pure white background, soft even studio lighting with minimal reflections, no shadow, no text other than the stickers on the body.",
+  "final": {
+    "path": "assets/source/concepts/machine-014/body-shell.png",
+    "format": "png",
+    "square": false
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "prop-start-gate",
+  "category": "prop-3d-reference",
+  "purpose": "3D化用（Hunyuan3D-2mini 入力）: prop-start-gate",
+  "style": "part-icon-white",
+  "prompt": "A start/finish gate arch for a miniature toy car racing track at an indoor event: two slim brushed-aluminium pillars with blue LED strips and a horizontal header beam with black-and-white chequered end panels and a glowing blue light bar in the middle, premium futuristic design, no text, no logos. Straight front view slightly from above. Plain pure white background, soft even studio lighting with minimal reflections, no shadow, no reflection on the floor, the whole object visible with margin and centered, no text.",
+  "final": {
+    "path": "assets/source/concepts/props/start-gate.png",
+    "format": "png",
+    "square": false
+  }
+}

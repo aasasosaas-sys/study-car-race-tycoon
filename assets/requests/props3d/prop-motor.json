@@ -1,0 +1,15 @@
+{
+  "id": "prop-motor",
+  "category": "prop-3d-reference",
+  "purpose": "3D化用（Hunyuan3D-2mini 入力）: prop-motor",
+  "style": "part-icon-white",
+  "prompt": "The exact same small DC toy motor as the attached image (same can, end bell, terminals and colours), alone, as a 3D reference: three-quarter view from slightly above, shaft visible. Plain pure white background, soft even studio lighting with minimal reflections, no shadow, no reflection on the floor, the whole object visible with margin and centered, no text.",
+  "final": {
+    "path": "assets/source/concepts/props/motor.png",
+    "format": "png",
+    "square": false
+  },
+  "reference": [
+    "public/images/parts/motor-standard.webp"
+  ]
+}

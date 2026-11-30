@@ -5,25 +5,25 @@
   "standard": "assets/standards/chassis_standard.json",
   "units": "meters (glTF, +Y up, +X forward)",
   "size_mm": [
-    161.2,
+    164.0,
     97.2,
-    42.5
+    57.4
   ],
   "lods": {
     "lod0": {
       "file": "machine-lod0.glb",
-      "triangles": 79418,
-      "bytes": 2998564
+      "triangles": 121700,
+      "bytes": 4389176
     },
     "lod1": {
       "file": "machine-lod1.glb",
-      "triangles": 19346,
-      "bytes": 838548
+      "triangles": 27408,
+      "bytes": 1199360
     },
     "lod2": {
       "file": "machine-lod2.glb",
-      "triangles": 4856,
-      "bytes": 315040
+      "triangles": 7538,
+      "bytes": 484356
     }
   },
   "parts": [
@@ -61,9 +61,9 @@
         0.0
       ],
       "dimensions_mm": [
-        0.0,
-        0.0,
-        0.0
+        32.0,
+        95.99,
+        1.7
       ]
     },
     {
@@ -80,9 +80,9 @@
         0.0
       ],
       "dimensions_mm": [
-        0.0,
-        0.0,
-        0.0
+        32.0,
+        96.0,
+        1.6
       ]
     },
     {
@@ -411,26 +411,6 @@
       ]
     },
     {
-      "kind": "rear-wing",
-      "material": "carbon_fiber+paint",
-      "mass_g": 3.0,
-      "swappable": true,
-      "machinable": true,
-      "affects_performance": "aero, mass",
-      "id": "machine-011.Rear_Wing",
-      "object": "Rear_Wing",
-      "position_m": [
-        0.0,
-        0.0,
-        0.0
-      ],
-      "dimensions_mm": [
-        26.9,
-        67.6,
-        37.19
-      ]
-    },
-    {
       "kind": "body",
       "material": "paint_metallic_blue+carbon",
       "mass_g": 12.0,
@@ -446,9 +426,9 @@
         0.0
       ],
       "dimensions_mm": [
-        150.9,
-        75.26,
-        28.0
+        150.0,
+        74.99,
+        49.91
       ]
     },
     {
@@ -497,13 +477,10 @@
     "wheel_axis": "Y (glTF: -Z)",
     "roller_axis": "Z (glTF: Y)"
   },
-  "paintable_materials": [
-    "paint_main",
-    "paint_secondary"
-  ],
+  "paintable_materials": [],
   "source": {
-    "blend": "assets/source/blender/machine-011.blend",
-    "spec": "assets/source/blender/specs/machine-011.json",
+    "blend": "assets/source/blender/machine-011-ai.blend",
+    "spec": "assets/source/blender/specs/machine-011-ai.json",
     "scripts": [
       "scripts/blender/build_machine_hq.py",
       "scripts/blender/body_hq.py",
@@ -512,7 +489,7 @@
     ],
     "concepts": "assets/source/concepts/machine-001/"
   },
-  "license": "Original procedural model created in this project. Concept images generated with OpenAI image generation (ChatGPT subscription).",
+  "license": "Body shell generated with Tencent Hunyuan3D-2mini (Tencent Hunyuan 3D 2.0 Community License; outputs are not model derivatives), painted from an OpenAI-generated concept image; chassis and parts procedural.",
   "validation": "OK",
-  "build_seconds": 23.7
+  "build_seconds": 31.9
 }

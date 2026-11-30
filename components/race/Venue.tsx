@@ -10,6 +10,7 @@ import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { asset } from "@/lib/assetPath";
 import type { courseGeometry } from "@/game/circuits/geometry";
+import PropModel from "@/three/props/PropModel";
 
 type Geo = ReturnType<typeof courseGeometry>;
 
@@ -263,6 +264,44 @@ function StartGate({ geometry }: { geometry: Geo }) {
   );
 }
 
+/** Gate model (image-to-3D) over the start line; the procedural gate stands in without it. */
+function StartGateModel({ geometry }: { geometry: Geo }) {
+  const pose = geometry.poseAt(0);
+  const c = toThree(pose);
+  return (
+    <group position={c} rotation-y={pose.heading}>
+      {/* the model's width runs along its x, its front toward +z: turn it across the track, facing the oncoming machines */}
+      <PropModel id="start-gate" rotationY={-Math.PI / 2} fallback={<StartGate geometry={{ ...geometry, poseAt: () => ({ ...pose, x: 0, y: 0, z: 0, heading: 0 }) } as Geo} />} />
+    </group>
+  );
+}
+
+/** Lap tower beside the start line and tool carts in the venue corners. */
+function Props({ geometry, box }: { geometry: Geo; box: THREE.Box3 }) {
+  const pose = geometry.poseAt(0.15);
+  const c = toThree(pose);
+  const left = new THREE.Vector3(-Math.sin(pose.heading), 0, -Math.cos(pose.heading));
+  const tower = c.clone().addScaledVector(left, -0.24).setY(0);
+  const m = BARRIER_MARGIN - 0.18;
+  const corners: [number, number][] = [
+    [box.min.x - m, box.min.z - m],
+    [box.max.x + m, box.max.z + m],
+  ];
+  const center = box.getCenter(new THREE.Vector3());
+  return (
+    <group>
+      <group position={tower}>
+        <PropModel id="lap-tower" rotationY={Math.atan2(center.x - tower.x, center.z - tower.z)} />
+      </group>
+      {corners.map(([x, z], i) => (
+        <group key={i} position={[x, 0, z]}>
+          <PropModel id="tool-cart" rotationY={Math.atan2(center.x - x, center.z - z)} />
+        </group>
+      ))}
+    </group>
+  );
+}
+
 export default function Venue({ geometry }: { geometry: Geo; graphics?: unknown }) {
   const box = useMemo(() => bounds(geometry), [geometry]);
   return (
@@ -270,7 +309,8 @@ export default function Venue({ geometry }: { geometry: Geo; graphics?: unknown 
       <Mat box={box} />
       <Barriers box={box} />
       <Trusses box={box} />
-      <StartGate geometry={geometry} />
+      <StartGateModel geometry={geometry} />
+      <Props geometry={geometry} box={box} />
     </group>
   );
 }

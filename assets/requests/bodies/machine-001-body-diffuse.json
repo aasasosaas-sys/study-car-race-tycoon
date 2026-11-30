@@ -1,0 +1,15 @@
+{
+  "id": "machine-001-body-diffuse",
+  "category": "machine-reference",
+  "purpose": "4章: 画像→3D 用。光沢の反射を減らした同じボディ",
+  "style": "machine-concept",
+  "reference": [
+    "assets/source/concepts/machine-001/body-shell.png"
+  ],
+  "prompt": "The exact same car body shell as the attached image (same shape, same blue paint, same carbon parts, same details), re-photographed with soft, diffuse, even studio lighting: no bright specular highlights, no white reflections on the paint, colours shown flat and true. Front three-quarter view from slightly above, plain pure white background, no shadow, no text.",
+  "final": {
+    "path": "assets/source/concepts/machine-001/body-shell-diffuse.png",
+    "format": "png",
+    "square": false
+  }
+}

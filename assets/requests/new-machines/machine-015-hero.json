@@ -1,0 +1,12 @@
+{
+  "id": "machine-015-hero",
+  "category": "machine-concept",
+  "purpose": "新マシン Dune Striker のコンセプト",
+  "style": "machine-concept",
+  "prompt": "Dune Striker: original 1/32 Mini 4WD style racing toy, rally truggy: low wedge body with an exposed tubular roll cage over a small cockpit, side number boards, short nose with skid plate, big rear wing on tall stays, large off-road tyres with block tread, white and electric orange livery with black stripes, white wheels, orange rollers. Common: ORIGINAL design, no real brands; exposed chassis, wide front bumper, colored guide rollers on front and rear bumpers, abstract racing stickers; product photo, front 3/4 from slightly above, light gray studio background.",
+  "final": {
+    "path": "assets/source/concepts/machine-015/hero.png",
+    "format": "png",
+    "square": false
+  }
+}

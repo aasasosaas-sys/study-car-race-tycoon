@@ -1,0 +1,12 @@
+{
+  "id": "prop-lap-tower",
+  "category": "prop-3d-reference",
+  "purpose": "3D化用（Hunyuan3D-2mini 入力）: prop-lap-tower",
+  "style": "part-icon-white",
+  "prompt": "A lap counter tower for a miniature toy car race: slim dark metal column on a square base with a glowing digital display panel on top showing abstract bar graphics (no numbers, no letters), blue accent lights, premium futuristic design. Front three-quarter view slightly from above. Plain pure white background, soft even studio lighting with minimal reflections, no shadow, no reflection on the floor, the whole object visible with margin and centered, no text.",
+  "final": {
+    "path": "assets/source/concepts/props/lap-tower.png",
+    "format": "png",
+    "square": false
+  }
+}

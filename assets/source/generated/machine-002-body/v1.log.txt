@@ -1,0 +1,3 @@
+
+Reading prompt from stdin...
+No prompt provided via stdin.

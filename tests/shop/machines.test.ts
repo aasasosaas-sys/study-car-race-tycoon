@@ -11,9 +11,9 @@ import { buyMachine, selectMachine } from "@/game/shop/actions";
 const pub = (p: string) => path.join(import.meta.dirname, "..", "..", "public", p);
 
 describe("machine lineup", () => {
-  it("has 13 machines with unique ids, all models exported", () => {
-    expect(LINEUP).toHaveLength(13);
-    expect(new Set(LINEUP.map((m) => m.id)).size).toBe(13);
+  it("has 16 machines with unique ids, all models exported", () => {
+    expect(LINEUP).toHaveLength(16);
+    expect(new Set(LINEUP.map((m) => m.id)).size).toBe(16);
     for (const m of LINEUP) {
       for (const lod of [0, 1, 2]) expect(existsSync(pub(`models/machines/${m.id}/machine-lod${lod}.glb`))).toBe(true);
       expect(existsSync(pub(`models/machines/${m.id}/thumbnail.webp`))).toBe(true);

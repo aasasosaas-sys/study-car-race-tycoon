@@ -1,0 +1,495 @@
+{
+  "id": "machine-014",
+  "name": "Terra Crawler",
+  "status": "in-progress",
+  "standard": "assets/standards/chassis_standard.json",
+  "units": "meters (glTF, +Y up, +X forward)",
+  "size_mm": [
+    164.0,
+    97.2,
+    62.0
+  ],
+  "lods": {
+    "lod0": {
+      "file": "machine-lod0.glb",
+      "triangles": 122048,
+      "bytes": 4517376
+    },
+    "lod1": {
+      "file": "machine-lod1.glb",
+      "triangles": 27490,
+      "bytes": 1321672
+    },
+    "lod2": {
+      "file": "machine-lod2.glb",
+      "triangles": 7562,
+      "bytes": 523860
+    }
+  },
+  "parts": [
+    {
+      "kind": "chassis",
+      "material": "abs_black",
+      "mass_g": 18.0,
+      "standard": "common-chassis-v1",
+      "swappable": true,
+      "machinable": true,
+      "id": "machine-014.Chassis",
+      "object": "Chassis",
+      "position_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions_mm": [
+        136.0,
+        61.0,
+        15.1
+      ]
+    },
+    {
+      "kind": "bumper-plate",
+      "material": "carbon_fiber",
+      "mass_g": 3.5,
+      "swappable": true,
+      "machinable": true,
+      "id": "machine-014.Front_Bumper",
+      "object": "Front_Bumper",
+      "position_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions_mm": [
+        32.0,
+        95.99,
+        1.7
+      ]
+    },
+    {
+      "kind": "bumper-plate",
+      "material": "carbon_fiber",
+      "mass_g": 3.5,
+      "swappable": true,
+      "machinable": true,
+      "id": "machine-014.Rear_Bumper",
+      "object": "Rear_Bumper",
+      "position_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions_mm": [
+        32.0,
+        96.0,
+        1.6
+      ]
+    },
+    {
+      "kind": "motor",
+      "material": "steel",
+      "mass_g": 17.0,
+      "rotation_axis": "Y",
+      "swappable": true,
+      "machinable": false,
+      "id": "machine-014.Motor",
+      "object": "Motor",
+      "position_m": [
+        -0.0297,
+        0.0,
+        0.0202
+      ],
+      "dimensions_mm": [
+        17.0,
+        31.85,
+        15.64
+      ]
+    },
+    {
+      "kind": "gearbox",
+      "material": "pom+brass",
+      "mass_g": 4.0,
+      "swappable": true,
+      "machinable": false,
+      "id": "machine-014.Gearbox",
+      "object": "Gearbox",
+      "position_m": [
+        -0.0297,
+        0.0138,
+        0.0202
+      ],
+      "dimensions_mm": [
+        34.0,
+        6.2,
+        20.37
+      ]
+    },
+    {
+      "kind": "battery",
+      "material": "AA cell",
+      "mass_g": 23.0,
+      "swappable": true,
+      "machinable": false,
+      "id": "machine-014.Battery_Left",
+      "object": "Battery_Left",
+      "position_m": [
+        0.009,
+        0.0075,
+        0.0103
+      ],
+      "dimensions_mm": [
+        51.2,
+        14.4,
+        14.4
+      ]
+    },
+    {
+      "kind": "battery",
+      "material": "AA cell",
+      "mass_g": 23.0,
+      "swappable": true,
+      "machinable": false,
+      "id": "machine-014.Battery_Right",
+      "object": "Battery_Right",
+      "position_m": [
+        0.009,
+        -0.0075,
+        0.0103
+      ],
+      "dimensions_mm": [
+        51.2,
+        14.4,
+        14.4
+      ]
+    },
+    {
+      "kind": "wheel",
+      "material": "aluminum_machined",
+      "mass_g": 1.5,
+      "rotation_axis": "Y",
+      "standard": "26mm-tire",
+      "swappable": true,
+      "machinable": false,
+      "id": "machine-014.Wheel_FL",
+      "object": "Wheel_FL",
+      "position_m": [
+        0.04,
+        0.035,
+        0.013
+      ],
+      "dimensions_mm": [
+        18.2,
+        9.2,
+        18.2
+      ]
+    },
+    {
+      "kind": "tire",
+      "material": "rubber",
+      "mass_g": 1.2,
+      "rotation_axis": "Y",
+      "standard": "26mm-tire",
+      "swappable": true,
+      "machinable": false,
+      "id": "machine-014.Tire_FL",
+      "object": "Tire_FL",
+      "position_m": [
+        0.04,
+        0.035,
+        0.013
+      ],
+      "dimensions_mm": [
+        26.0,
+        9.0,
+        26.0
+      ]
+    },
+    {
+      "kind": "wheel",
+      "material": "aluminum_machined",
+      "mass_g": 1.5,
+      "rotation_axis": "Y",
+      "standard": "26mm-tire",
+      "swappable": true,
+      "machinable": false,
+      "id": "machine-014.Wheel_FR",
+      "object": "Wheel_FR",
+      "position_m": [
+        0.04,
+        -0.035,
+        0.013
+      ],
+      "dimensions_mm": [
+        18.2,
+        9.2,
+        18.2
+      ]
+    },
+    {
+      "kind": "tire",
+      "material": "rubber",
+      "mass_g": 1.2,
+      "rotation_axis": "Y",
+      "standard": "26mm-tire",
+      "swappable": true,
+      "machinable": false,
+      "id": "machine-014.Tire_FR",
+      "object": "Tire_FR",
+      "position_m": [
+        0.04,
+        -0.035,
+        0.013
+      ],
+      "dimensions_mm": [
+        26.0,
+        9.0,
+        26.0
+      ]
+    },
+    {
+      "kind": "wheel",
+      "material": "aluminum_machined",
+      "mass_g": 1.5,
+      "rotation_axis": "Y",
+      "standard": "26mm-tire",
+      "swappable": true,
+      "machinable": false,
+      "id": "machine-014.Wheel_RL",
+      "object": "Wheel_RL",
+      "position_m": [
+        -0.04,
+        0.035,
+        0.013
+      ],
+      "dimensions_mm": [
+        18.2,
+        9.2,
+        18.2
+      ]
+    },
+    {
+      "kind": "tire",
+      "material": "rubber",
+      "mass_g": 1.2,
+      "rotation_axis": "Y",
+      "standard": "26mm-tire",
+      "swappable": true,
+      "machinable": false,
+      "id": "machine-014.Tire_RL",
+      "object": "Tire_RL",
+      "position_m": [
+        -0.04,
+        0.035,
+        0.013
+      ],
+      "dimensions_mm": [
+        26.0,
+        9.0,
+        26.0
+      ]
+    },
+    {
+      "kind": "wheel",
+      "material": "aluminum_machined",
+      "mass_g": 1.5,
+      "rotation_axis": "Y",
+      "standard": "26mm-tire",
+      "swappable": true,
+      "machinable": false,
+      "id": "machine-014.Wheel_RR",
+      "object": "Wheel_RR",
+      "position_m": [
+        -0.04,
+        -0.035,
+        0.013
+      ],
+      "dimensions_mm": [
+        18.2,
+        9.2,
+        18.2
+      ]
+    },
+    {
+      "kind": "tire",
+      "material": "rubber",
+      "mass_g": 1.2,
+      "rotation_axis": "Y",
+      "standard": "26mm-tire",
+      "swappable": true,
+      "machinable": false,
+      "id": "machine-014.Tire_RR",
+      "object": "Tire_RR",
+      "position_m": [
+        -0.04,
+        -0.035,
+        0.013
+      ],
+      "dimensions_mm": [
+        26.0,
+        9.0,
+        26.0
+      ]
+    },
+    {
+      "kind": "guide-roller",
+      "material": "aluminum_machined+anodized",
+      "mass_g": 2.4,
+      "rotation_axis": "Z",
+      "swappable": true,
+      "machinable": false,
+      "id": "machine-014.Roller_FL",
+      "object": "Roller_FL",
+      "position_m": [
+        0.071,
+        0.04,
+        0.0053
+      ],
+      "dimensions_mm": [
+        17.2,
+        17.2,
+        13.6
+      ]
+    },
+    {
+      "kind": "guide-roller",
+      "material": "aluminum_machined+anodized",
+      "mass_g": 2.4,
+      "rotation_axis": "Z",
+      "swappable": true,
+      "machinable": false,
+      "id": "machine-014.Roller_FR",
+      "object": "Roller_FR",
+      "position_m": [
+        0.071,
+        -0.04,
+        0.0053
+      ],
+      "dimensions_mm": [
+        17.2,
+        17.2,
+        13.6
+      ]
+    },
+    {
+      "kind": "guide-roller",
+      "material": "aluminum_machined+anodized",
+      "mass_g": 2.4,
+      "rotation_axis": "Z",
+      "swappable": true,
+      "machinable": false,
+      "id": "machine-014.Roller_RL",
+      "object": "Roller_RL",
+      "position_m": [
+        -0.073,
+        0.04,
+        0.0053
+      ],
+      "dimensions_mm": [
+        17.2,
+        17.2,
+        13.6
+      ]
+    },
+    {
+      "kind": "guide-roller",
+      "material": "aluminum_machined+anodized",
+      "mass_g": 2.4,
+      "rotation_axis": "Z",
+      "swappable": true,
+      "machinable": false,
+      "id": "machine-014.Roller_RR",
+      "object": "Roller_RR",
+      "position_m": [
+        -0.073,
+        -0.04,
+        0.0053
+      ],
+      "dimensions_mm": [
+        17.2,
+        17.2,
+        13.6
+      ]
+    },
+    {
+      "kind": "body",
+      "material": "paint_metallic_blue+carbon",
+      "mass_g": 12.0,
+      "standard": "common-chassis-v1/body",
+      "swappable": true,
+      "machinable": true,
+      "affects_performance": "aero, mass",
+      "id": "machine-014.Body",
+      "object": "Body",
+      "position_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions_mm": [
+        140.0,
+        78.0,
+        54.29
+      ]
+    },
+    {
+      "kind": "fasteners",
+      "material": "steel",
+      "mass_g": 2.0,
+      "swappable": false,
+      "machinable": false,
+      "id": "machine-014.Fasteners",
+      "object": "Fasteners",
+      "position_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "dimensions_mm": [
+        137.8,
+        58.8,
+        7.65
+      ]
+    }
+  ],
+  "rotating_parts": {
+    "wheels": [
+      "Wheel_FL",
+      "Wheel_FR",
+      "Wheel_RL",
+      "Wheel_RR"
+    ],
+    "tires": [
+      "Tire_FL",
+      "Tire_FR",
+      "Tire_RL",
+      "Tire_RR"
+    ],
+    "rollers": [
+      "Roller_FL_lower",
+      "Roller_FL_upper",
+      "Roller_FR_lower",
+      "Roller_FR_upper",
+      "Roller_RL_lower",
+      "Roller_RL_upper",
+      "Roller_RR_lower",
+      "Roller_RR_upper"
+    ],
+    "wheel_axis": "Y (glTF: -Z)",
+    "roller_axis": "Z (glTF: Y)"
+  },
+  "paintable_materials": [],
+  "source": {
+    "blend": "assets/source/blender/machine-014-ai.blend",
+    "spec": "assets/source/blender/specs/machine-014-ai.json",
+    "scripts": [
+      "scripts/blender/build_machine_hq.py",
+      "scripts/blender/body_hq.py",
+      "scripts/blender/parts_hq.py",
+      "scripts/blender/mlib.py"
+    ],
+    "concepts": "assets/source/concepts/machine-001/"
+  },
+  "license": "Body shell generated with Tencent Hunyuan3D-2mini (Tencent Hunyuan 3D 2.0 Community License; outputs are not model derivatives), painted from an OpenAI-generated concept image; chassis and parts procedural.",
+  "validation": "OK",
+  "build_seconds": 37.1
+}

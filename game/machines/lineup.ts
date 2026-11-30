@@ -44,6 +44,9 @@ export const LINEUP: LineupEntry[] = [
   { id: "machine-011", name: "Emerald Viper", tagline: "低くワイド。低重心＆低抵抗", price: 11000, baseMassKg: 0.063, cgHeight: 0.0158, dragArea: 0.0015, chassis: "double", maxTireMm: 26 },
   { id: "machine-012", name: "Royal Blitz", tagline: "最上位機。軽量・低重心・低抵抗", price: 15000, baseMassKg: 0.058, cgHeight: 0.016, dragArea: 0.0013, chassis: "double", maxTireMm: 28 },
   { id: "machine-013", name: "Aurora Edge", tagline: "サメ鼻のキャブフォワード。軽く低く空気をよく切る", price: 12000, baseMassKg: 0.06, cgHeight: 0.0163, dragArea: 0.0013, chassis: "double", maxTireMm: 28 },
+  { id: "machine-014", name: "Terra Crawler", tagline: "大径タイヤのモンスタートラック。重く高重心だが凹凸とジャンプに強い", price: 14000, baseMassKg: 0.079, cgHeight: 0.0205, dragArea: 0.0021, chassis: "double", maxTireMm: 31 },
+  { id: "machine-015", name: "Dune Striker", tagline: "ロールケージのラリートラギー。大径タイヤが入る万能オフローダー", price: 13000, baseMassKg: 0.069, cgHeight: 0.0185, dragArea: 0.0017, chassis: "single", maxTireMm: 31 },
+  { id: "machine-016", name: "Rust Runner", tagline: "レトロなピックアップレーサー。抵抗は大きいが粘り強い", price: 10000, baseMassKg: 0.071, cgHeight: 0.0172, dragArea: 0.0023, chassis: "double", maxTireMm: 28 },
 ];
 
 /** Lineup machine, or a player-made machine built on one of the lineup body shapes. */

@@ -61,11 +61,34 @@ def iou(a, b):
     return (a & b).sum() / max(1, (a | b).sum())
 
 
+def suppress_highlights(img):
+    """Studio reflections on coloured paint would be baked in as white blotches. Where a pixel is bright and
+    grey but its neighbourhood is clearly coloured, take the neighbourhood's colour (white paint stays white)."""
+    from scipy.ndimage import median_filter
+
+    a = np.asarray(img).astype(np.float32) / 255
+    rgb = a[..., :3]
+    mx, mn = rgb.max(2), rgb.min(2)
+    sat = (mx - mn) / np.maximum(mx, 1e-4)
+    med = np.stack([median_filter(rgb[..., c], size=17) for c in range(3)], 2)
+    mmx, mmn = med.max(2), med.min(2)
+    msat = (mmx - mmn) / np.maximum(mmx, 1e-4)
+    hl = (mx > 0.72) & (sat < 0.3) & (msat > 0.35)
+    out = rgb.copy()
+    out[hl] = med[hl]
+    res = np.concatenate([out, a[..., 3:]], 2)
+    return Image.fromarray((res * 255).astype(np.uint8), "RGBA"), float(hl.mean())
+
+
 def load_rgba(path):
     img = Image.open(path)
-    if img.mode == "RGBA" and np.asarray(img.getchannel("A")).min() < 250:
-        return img
-    return remove_white_bg(img)
+    if not (img.mode == "RGBA" and np.asarray(img.getchannel("A")).min() < 250):
+        img = remove_white_bg(img)
+    img, share = suppress_highlights(img.convert("RGBA"))
+    clean = os.path.splitext(path)[0] + "_clean.png"
+    img.save(clean)  # the bake reads this cleaned copy
+    print(f"{os.path.basename(path)}: highlights replaced on {share * 100:.1f}% of pixels", flush=True)
+    return img, clean
 
 
 def fit_camera(v, img):
@@ -135,15 +158,15 @@ def main():
     sources = []  # (image path, u, v, score, colour)
     cams = []
     for path in img_paths:
-        img = load_rgba(path)
+        img, clean = load_rgba(path)
         p, fit = fit_camera(v, img)
         cams.append({"image": os.path.relpath(path).replace("\\", "/"), "azimuth_deg": float(np.degrees(p[0])), "elevation_deg": float(np.degrees(p[1])), "roll_deg": float(np.degrees(p[2])), "dist": float(p[3]), "focal_w": float(p[4]), "cx": float(p[5]), "cy": float(p[6]), "silhouette_iou": float(fit)})
         print(f"{path}: IoU {fit:.3f} az/el {np.degrees(p[0]):.1f}/{np.degrees(p[1]):.1f}", flush=True)
         u, w_, s, c = view_scores(v, normals, p, img)
-        sources.append((os.path.abspath(path), u, w_, s, c))
+        sources.append((os.path.abspath(clean), u, w_, s, c))
         # mirrored: the mirror image of each vertex, as seen by this camera (usable where that point is visible)
         um, wm, sm, cm = view_scores(mir, mir_n, p, img)
-        sources.append((os.path.abspath(path), um, wm, np.where(mirror_ok, sm * MIRROR_PENALTY, 0.0), cm))
+        sources.append((os.path.abspath(clean), um, wm, np.where(mirror_ok, sm * MIRROR_PENALTY, 0.0), cm))
 
     scores = np.stack([s[3] for s in sources], 1)
     best = scores.argmax(1)
