@@ -65,9 +65,9 @@ export default function ShopScreen() {
             <Metric label="最高速度" value={`${(current.topSpeed * 3.6).toFixed(1)} km/h`} />
             <Metric label="ベストラップ" value={current.bestLapS ? `${current.bestLapS.toFixed(2)} 秒` : "完走できず"} />
             <Metric label="電池の持ち" value={`約 ${Math.round(current.batteryMinutes)} 分`} />
-            <Metric label="コーナー" value={current.cornerRisk > 1 ? "飛び出す！" : current.cornerRisk > 0.95 ? "ギリギリ" : "安定"} warn={current.cornerRisk > 0.95} />
+            <Metric label="飛び出し" value={current.cornerRisk > 1 ? "飛び出す！" : current.cornerRisk > 0.95 ? "ギリギリ" : "安定"} warn={current.cornerRisk > 0.95} />
           </div>
-          <div className="mt-2 text-[11px] text-zinc-500">数値はトレーニングサーキットで3分間試走した結果（シミュレーション）</div>
+          <div className="mt-2 text-[11px] text-zinc-500">数値は「{course.name}」で3分間試走した結果（シミュレーション）</div>
         </section>
 
         {message && (

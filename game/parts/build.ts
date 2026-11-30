@@ -2,7 +2,6 @@
 import type { Course } from "../circuits/course";
 import type { MachineSpec } from "../machines/types";
 import { simulate } from "../simulation/run";
-import { cornerSpeedLimit } from "../simulation/run";
 import { getPart, STARTER_PARTS, type PartCategory } from "./catalog";
 
 export type Equipped = Record<PartCategory, string>;
@@ -51,7 +50,7 @@ export interface BenchResult {
   bestLapS: number | null;
   /** Estimated continuous running time on a full battery [min] */
   batteryMinutes: number;
-  /** Tightest corner speed limit on the course vs top speed: > 1 means it can fly off */
+  /** Highest speed / section-limit ratio on the course (corners, waves, jumps): > 1 means it flies off */
   cornerRisk: number;
   massG: number;
 }
@@ -61,14 +60,11 @@ export function benchMachine(m: MachineSpec, course: Course): BenchResult {
   const r = simulate({ machine: m, course, intervals: [{ kind: "study", start: 0, end: 180_000 }], battery: { soc: 1, wear: 0 }, facilities: { autoPitCharger: false }, recordSamples: false });
   const usedSoc = 1 - r.battery.soc;
   const batteryMinutes = usedSoc > 0 ? Math.min(999, (3 / usedSoc) * 0.92) : 999;
-  const radii = course.segments.filter((s) => s.kind === "corner").map((s) => (s.kind === "corner" ? s.radius : Infinity));
-  const tightest = radii.length ? Math.min(...radii) : Infinity;
-  const limit = cornerSpeedLimit(m, tightest);
   return {
     topSpeed: r.maxSpeed,
     bestLapS: r.bestLapS,
     batteryMinutes,
-    cornerRisk: isFinite(limit) ? r.maxSpeed / limit : 0,
+    cornerRisk: r.peakRisk,
     massG: (m.baseMassKg + m.motor.massKg + m.battery.massKg) * 1000,
   };
 }

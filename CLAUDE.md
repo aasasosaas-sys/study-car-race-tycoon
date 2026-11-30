@@ -187,6 +187,14 @@ docs/         ドキュメント
   - マニフェストは `public/manifest.webmanifest`（相対 URL）。`app/manifest.ts` は使わない（export には force-static が必要だが、dev の cacheComponents と衝突する）
   - **変更後は dev と `STATIC_EXPORT=1` ビルドの両方で確認すること**（片方だけだと Pages のビルドが落ちる）
   - Service Worker（オフライン対応）は未実装
+- 2026-11-30 **コース5本**（SIM_VERSION=2）
+  - 調査: タミヤ公式・海外販売店のページ（レーン幅115mm、壁60mm、ジュニアサーキット3.06×1.44m、20°バンク、ウェーブ、ウォッシュボード5/10mm、立体レーンチェンジ、スロープ）。特定の公式コースは写していない
+  - `game/circuits/course.ts` に区間を追加: corner の `bankDeg`、`wave`（style washboard）、`jump`、`lanechange`。`expandSegments` で基本の部品に展開して、計算と描画の両方で使う
+  - 物理（調整用の値、`game/config/sim.ts`）: バンクで限界の加速度が ×(1+2·sin)、ウェーブは v²κ が g·2.4·安定性 を超えると飛ぶ、ジャンプは飛ぶ距離 v²sin2θ/g が着地区間を超えると飛ぶ、ウォッシュボードは減速だけ。重いマシンほど安定（√(質量/0.15kg)）
+  - `game/circuits/catalog.ts`: トレーニング(0h)、ウェーブオーバル(1h)、クロスエイト(3h、8の字＋橋)、ドラゴンスピードウェイ(5h、ジャンプ)、グランプリ(10h)。周回が閉じることをテストで確認（対称形か、同じ長さの区間に置き換える形で設計する）
+  - 解放は累計勉強時間（`game/circuits/unlock.ts`）。画面は `/courses`（地図・特徴・今のマシンの予想ラップと飛び出し）。走行中は変更できない
+  - バランス確認: `npx tsx scripts/sim/course-probe.ts`
+  - 3D: バンクの傾き、橋脚（下を別のコースが通る場所には立てない）、区間ごとの色、ジャンプ中の小さな跳ね
 
 ### 次にやること
 - [ ] タイマー・報酬のテスト作成と型チェック

@@ -2,7 +2,7 @@
  * Simulation constants. Bump SIM_VERSION whenever results for the same input would change,
  * so stored race results can be re-verified with the matching engine version.
  */
-export const SIM_VERSION = 1;
+export const SIM_VERSION = 2; // 2: banks, waves, washboards, jumps, lane-change bridges
 
 /** Fixed time step [s] (deterministic, independent of rendering frame rate) */
 export const SIM_DT = 0.02;
@@ -15,6 +15,17 @@ export const AIR_DENSITY = 1.2;
  * Lower CG or wider roller span → faster corners.
  */
 export const CORNER_GRIP_FACTOR = 1.8;
+
+/** Banked corner: the wall-guided limit acceleration is multiplied by (1 + BANK_GAIN·sin(bank)) (tuning) */
+export const BANK_GAIN = 2.0;
+/** Wave/washboard: extra resistance = WAVE_DAMPING · m · v² · κ (energy lost bouncing over humps, tuning) */
+export const WAVE_DAMPING = 0.06;
+/** Washboard: extra resistance = WASHBOARD_DRAG · m · v² · (bump height / spacing), tuning */
+export const WASHBOARD_DRAG = 1.0;
+/** How far past "wheels just leave the track" a machine survives a hump (v²κ/g), tuning */
+export const AIR_TOLERANCE = 2.4;
+/** Waves/jumps: stability scales with sqrt(mass / this) */
+export const STABILITY_REF_MASS_KG = 0.15;
 
 /** Time lost when the machine flies off the course and is put back by a marshal [s] */
 export const COURSE_OUT_PENALTY_S = 3;

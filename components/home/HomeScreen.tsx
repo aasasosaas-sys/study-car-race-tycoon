@@ -43,7 +43,8 @@ export default function HomeScreen() {
           {active ? "勉強を続ける（走行中）" : "勉強をはじめる"}
         </Link>
 
-        <nav className="grid grid-cols-3 gap-2 text-center text-sm font-semibold">
+        <nav className="grid grid-cols-4 gap-2 text-center text-sm font-semibold">
+          <Link href="/courses" className="rounded-2xl bg-white/10 py-3">🏁<br />コース</Link>
           <Link href="/shop" className="rounded-2xl bg-white/10 py-3">🛒<br />ショップ</Link>
           <Link href="/garage" className="rounded-2xl bg-white/10 py-3">🔧<br />ガレージ</Link>
           <Link href="/settings" className="rounded-2xl bg-white/10 py-3">⚙️<br />画質設定</Link>

@@ -1,0 +1,163 @@
+"use client";
+
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import LoadingScreen from "@/components/ui/LoadingScreen";
+import { useGame } from "@/stores/gameStore";
+import { COURSES } from "@/game/circuits/catalog";
+import type { Course } from "@/game/circuits/course";
+import { courseGeometry } from "@/game/circuits/geometry";
+import { isCourseUnlocked, msUntilUnlock } from "@/game/circuits/unlock";
+import { machineFor } from "@/game/catalog";
+import { benchMachine } from "@/game/parts/build";
+
+const FEATURE_LABEL: Record<string, string> = {
+  bank: "20°バンク",
+  wave: "ウェーブ",
+  washboard: "ウォッシュボード",
+  jump: "ジャンプ",
+  lanechange: "立体レーンチェンジ",
+  slope: "坂",
+  chicane: "シケイン",
+};
+
+function features(c: Course): string[] {
+  const f = new Set<string>();
+  c.segments.forEach((s, i) => {
+    if (s.kind === "corner" && s.bankDeg) f.add("bank");
+    if (s.kind === "wave") f.add(s.style === "washboard" ? "washboard" : "wave");
+    if (s.kind === "jump") f.add("jump");
+    if (s.kind === "lanechange") f.add("lanechange");
+    if (s.kind === "slope") f.add("slope");
+    const next = c.segments[i + 1];
+    if (s.kind === "corner" && next?.kind === "corner" && Math.sign(s.angleDeg) !== Math.sign(next.angleDeg)) f.add("chicane");
+  });
+  return [...f];
+}
+
+/** Plan view of the course; raised parts drawn brighter, the start line in white. */
+function CourseMap({ course }: { course: Course }) {
+  const { path, raised, view, start } = useMemo(() => {
+    const g = courseGeometry(course);
+    const n = 400;
+    const pts = Array.from({ length: n + 1 }, (_, i) => g.poseAt((i / n) * g.lapLength));
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => -p.y);
+    const pad = 0.25;
+    const minX = Math.min(...xs) - pad;
+    const minY = Math.min(...ys) - pad;
+    const w = Math.max(...xs) - minX + pad;
+    const h = Math.max(...ys) - minY + pad;
+    const d = pts.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(3)} ${(-p.y).toFixed(3)}`).join(" ");
+    // raised runs (bridge, ramps, hills) as separate strokes
+    const segs: string[] = [];
+    let cur = "";
+    pts.forEach((p) => {
+      if (p.z > 0.02) cur += `${cur ? "L" : "M"}${p.x.toFixed(3)} ${(-p.y).toFixed(3)} `;
+      else if (cur) {
+        segs.push(cur);
+        cur = "";
+      }
+    });
+    if (cur) segs.push(cur);
+    return { path: d, raised: segs, view: `${minX} ${minY} ${w} ${h}`, start: pts[0] };
+  }, [course]);
+  return (
+    <svg viewBox={view} className="h-28 w-full" aria-hidden>
+      <path d={path} fill="none" stroke="#2f6bff" strokeWidth={0.14} strokeLinejoin="round" opacity={0.35} />
+      <path d={path} fill="none" stroke="#c9ced6" strokeWidth={0.06} strokeLinejoin="round" />
+      {raised.map((d, i) => (
+        <path key={i} d={d} fill="none" stroke="#f2c200" strokeWidth={0.075} strokeLinecap="round" />
+      ))}
+      <rect x={start.x - 0.012} y={-start.y - 0.09} width={0.024} height={0.18} fill="#ffffff" />
+    </svg>
+  );
+}
+
+export default function CoursesScreen() {
+  const { hydrated, profile, active, selectCourse } = useGame();
+  const [message, setMessage] = useState<string | null>(null);
+  const machine = useMemo(() => machineFor(profile), [profile]);
+  const benches = useMemo(() => Object.fromEntries(COURSES.map((c) => [c.id, benchMachine(machine, c)])), [machine]);
+
+  if (!hydrated) return <LoadingScreen label="セーブデータを読み込み中" />;
+
+  return (
+    <div className="min-h-[100dvh] bg-[#0a0c11] pb-16 text-zinc-100">
+      <div className="mx-auto flex max-w-2xl flex-col gap-4 p-4">
+        <header className="flex items-center justify-between">
+          <Link href="/" className="rounded-lg bg-white/10 px-3 py-1.5 text-sm">
+            ← ホーム
+          </Link>
+          <div className="text-right">
+            <div className="text-xs tracking-widest text-sky-300">COURSES</div>
+            <div className="text-[11px] text-zinc-400">累計 {(profile.lifetimeStudyMs / 3_600_000).toFixed(1)} 時間</div>
+          </div>
+        </header>
+        {active && <div className="rounded-xl bg-amber-500/15 px-3 py-2 text-sm text-amber-200">走行中はコースを変えられません（勉強を終えると変更できます）</div>}
+        {message && <div className="rounded-xl bg-white/10 px-3 py-2 text-sm">{message}</div>}
+
+        {COURSES.map((c) => {
+          const unlocked = isCourseUnlocked(c, profile);
+          const selected = profile.courseId === c.id;
+          const b = benches[c.id];
+          const lap = courseGeometry(c).lapLength;
+          const left = msUntilUnlock(c, profile);
+          return (
+            <section key={c.id} className={`rounded-2xl border p-4 ${selected ? "border-sky-400/70 bg-[#121a2b]" : "border-white/10 bg-white/[0.04]"} ${unlocked ? "" : "opacity-60"}`}>
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="text-lg font-semibold">{c.name}</div>
+                  <div className="text-xs text-zinc-400">{c.description}</div>
+                </div>
+                <div className="shrink-0 text-right text-xs text-zinc-400">1周 {lap.toFixed(1)} m</div>
+              </div>
+              <CourseMap course={c} />
+              <div className="flex flex-wrap gap-1.5">
+                {features(c).map((f) => (
+                  <span key={f} className="rounded-full bg-white/10 px-2 py-0.5 text-[11px]">
+                    {FEATURE_LABEL[f]}
+                  </span>
+                ))}
+              </div>
+              {unlocked ? (
+                <div className="mt-3 flex items-end justify-between gap-2">
+                  <div className="grid grid-cols-3 gap-3 text-xs">
+                    <div>
+                      <div className="text-zinc-500">予想ラップ</div>
+                      <div className="font-mono">{b.bestLapS ? `${b.bestLapS.toFixed(2)} 秒` : "完走できず"}</div>
+                    </div>
+                    <div>
+                      <div className="text-zinc-500">最高速度</div>
+                      <div className="font-mono">{(b.topSpeed * 3.6).toFixed(1)} km/h</div>
+                    </div>
+                    <div>
+                      <div className="text-zinc-500">飛び出し</div>
+                      <div className={`font-mono ${b.cornerRisk > 0.95 ? "text-rose-300" : ""}`}>{b.cornerRisk > 1 ? "飛び出す！" : b.cornerRisk > 0.95 ? "ギリギリ" : "安定"}</div>
+                    </div>
+                  </div>
+                  {selected ? (
+                    <span className="rounded-xl bg-sky-500/20 px-3 py-2 text-sm text-sky-200">選択中</span>
+                  ) : (
+                    <button
+                      disabled={!!active}
+                      onClick={() => setMessage(selectCourse(c.id) ?? `「${c.name}」を選びました`)}
+                      className="rounded-xl bg-emerald-400 px-4 py-2 text-sm font-semibold text-black disabled:opacity-40"
+                    >
+                      このコースで走る
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-3 text-sm text-zinc-300">
+                  🔒 累計 {c.unlockHours} 時間で解放（あと {(left / 3_600_000).toFixed(1)} 時間）
+                </div>
+              )}
+            </section>
+          );
+        })}
+        <p className="text-[11px] text-zinc-500">予想ラップなどは、いまのマシンとパーツで3分間試走したシミュレーションの結果です。飛び出すときは、重いマシン・低い重心・幅の広いローラーなどで安定させよう。</p>
+      </div>
+    </div>
+  );
+}

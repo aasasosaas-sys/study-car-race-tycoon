@@ -14,12 +14,14 @@
  * intervals in different chunk sizes gives nearly (not bit-exactly) the same state.
  */
 import type { Interval } from "../study/timer";
-import { compileCourse, segmentAt, type Course } from "../circuits/course";
+import { compileCourse, segmentAt, type CompiledSegment, type Course } from "../circuits/course";
 import { totalMass, type BatteryState, type MachineSpec } from "../machines/types";
 import { AMBIENT_C, motorOutput, packOcv, stepBattery, stepMotorTemp } from "../physics/powertrain";
 import {
   AIR_DENSITY,
+  AIR_TOLERANCE,
   AUTO_PIT_CHARGER_AMPS,
+  BANK_GAIN,
   BASIC_CHARGER_AMPS,
   CORNER_GRIP_FACTOR,
   COURSE_OUT_PENALTY_S,
@@ -28,6 +30,9 @@ import {
   SAMPLE_INTERVAL_S,
   SIM_DT,
   SIM_VERSION,
+  STABILITY_REF_MASS_KG,
+  WASHBOARD_DRAG,
+  WAVE_DAMPING,
 } from "../config/sim";
 
 export type SimMode = "run" | "course-out" | "pit-charge" | "stopped-empty" | "break-charge";
@@ -77,6 +82,8 @@ export interface SimResult {
   runTimeS: number;
   courseOuts: number;
   pitStops: number;
+  /** Highest speed / section-limit ratio reached while running (> 1 = flew off) */
+  peakRisk: number;
   motorTempMaxC: number;
   battery: BatteryState;
   samples: SimSample[];
@@ -99,11 +106,37 @@ export interface SimState {
   pitStops: number;
 }
 
-/** Maximum corner speed before the machine flies off the wall-guided course. */
-export function cornerSpeedLimit(m: MachineSpec, radius: number): number {
+/** Maximum corner speed before the machine flies off the wall-guided course. A banked corner raises it. */
+export function cornerSpeedLimit(m: MachineSpec, radius: number, bank = 0): number {
   if (!isFinite(radius)) return Infinity;
-  const aLim = (GRAVITY * CORNER_GRIP_FACTOR * (m.rollerSpan / 2)) / m.cgHeight;
+  const aLim = ((GRAVITY * CORNER_GRIP_FACTOR * (m.rollerSpan / 2)) / m.cgHeight) * (1 + BANK_GAIN * Math.sin(bank));
   return Math.sqrt(aLim * radius);
+}
+
+/** Heavier machines are harder to throw off the track on waves and jumps. */
+function stability(m: MachineSpec): number {
+  return Math.sqrt(totalMass(m) / STABILITY_REF_MASS_KG);
+}
+
+/** Over a hump the wheels leave the track when v²·κ > g; slightly airborne is fine, too much flies off. */
+export function waveSpeedLimit(m: MachineSpec, kappa: number): number {
+  if (kappa <= 0) return Infinity;
+  return Math.sqrt((GRAVITY * AIR_TOLERANCE * stability(m)) / kappa);
+}
+
+/** Jump: the flight distance v²·sin2θ/g must stay within the landing zone. */
+export function jumpSpeedLimit(m: MachineSpec, launch: number, landZone: number): number {
+  const s2 = Math.sin(2 * Math.abs(launch));
+  if (s2 <= 0) return Infinity;
+  return Math.sqrt((GRAVITY * landZone * stability(m)) / s2);
+}
+
+/** Speed limit of a section (corner, wave or jump landing). */
+export function sectionLimit(m: MachineSpec, seg: CompiledSegment): number {
+  let lim = cornerSpeedLimit(m, seg.radius, seg.bank);
+  if (seg.waveKappa > 0) lim = Math.min(lim, waveSpeedLimit(m, seg.waveKappa));
+  if (seg.launch !== null) lim = Math.min(lim, jumpSpeedLimit(m, seg.launch, seg.landZone));
+  return lim;
 }
 
 export interface Simulator {
@@ -129,6 +162,9 @@ export function createSimulator(setup: SimSetup): Simulator {
   let s = 0;
   let lap = 0;
   let segHint = 0;
+  let prevSeg = -1;
+  let peakRisk = 0;
+  const limits = cc.segments.map((sg) => sectionLimit(m, sg));
   let distance = 0;
   let runTime = 0;
   let maxSpeed = 0;
@@ -203,6 +239,8 @@ export function createSimulator(setup: SimSetup): Simulator {
       let resist =
         m.rollingResistance * normal + mass * GRAVITY * Math.sin(seg.grade) + 0.5 * AIR_DENSITY * m.dragArea * v * v + m.bearingLoss * v;
       if (isFinite(seg.radius)) resist += m.rollerFriction * ((mass * v * v) / seg.radius);
+      if (seg.waveKappa > 0) resist += WAVE_DAMPING * mass * v * v * seg.waveKappa;
+      if (seg.scrub > 0) resist += WASHBOARD_DRAG * mass * v * v * seg.scrub;
       v = Math.max(0, v + ((drive - resist) / mass) * dt);
       maxSpeed = Math.max(maxSpeed, v);
       const ds = v * dt;
@@ -223,7 +261,13 @@ export function createSimulator(setup: SimSetup): Simulator {
         }
         lapStartT = clock + dt;
       }
-      if (v > cornerSpeedLimit(m, seg.radius)) {
+      // corners and waves are checked all the way through; a jump only at take-off (entering the landing segment)
+      const si = segHint;
+      const entering = si !== prevSeg;
+      prevSeg = si;
+      const lim = seg.launch !== null && !entering ? Math.min(cornerSpeedLimit(m, seg.radius, seg.bank), waveSpeedLimit(m, seg.waveKappa)) : limits[si];
+      if (isFinite(lim)) peakRisk = Math.max(peakRisk, v / lim);
+      if (v > lim) {
         courseOuts++;
         penalty = COURSE_OUT_PENALTY_S;
         v = 0;
@@ -286,6 +330,7 @@ export function createSimulator(setup: SimSetup): Simulator {
       runTimeS: runTime,
       courseOuts,
       pitStops,
+      peakRisk,
       motorTempMaxC: tempMax,
       battery,
       samples,

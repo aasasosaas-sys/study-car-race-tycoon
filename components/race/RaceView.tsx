@@ -4,7 +4,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, PerformanceMonitor, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
-import { courseGeometry, type Pose } from "@/game/circuits/geometry";
+import { courseGeometry, type Pose, type Section } from "@/game/circuits/geometry";
 import type { Course } from "@/game/circuits/course";
 import type { SimState } from "@/game/simulation/run";
 import FrameLimiter from "@/components/three/FrameLimiter";
@@ -22,25 +22,65 @@ function leftNormal(p: Pose) {
   return new THREE.Vector3(-Math.sin(p.heading), 0, -Math.cos(p.heading));
 }
 
+const C_ROAD = new THREE.Color("#c9ced6");
+const C_DARK = new THREE.Color("#3a3f48");
+const C_WASH = new THREE.Color("#e0782f");
+const C_WAVE = new THREE.Color("#9fc0ff");
+const C_JUMP = new THREE.Color("#f2c200");
+const C_BANK = new THREE.Color("#b9c3d3");
+
+function sectionAt(sections: Section[], s: number): Section | undefined {
+  return sections.find((x) => s >= x.start && s < x.end);
+}
+
+/** Road colour along the lap: start line, washboard stripes, wave tint, jump chevrons, banks. */
+function roadColor(sections: Section[], s: number, out: THREE.Color) {
+  if (s < 0.03) return out.copy(Math.floor(s / 0.01) % 2 ? C_DARK : C_ROAD);
+  const sec = sectionAt(sections, s);
+  if (!sec) return out.copy(C_ROAD);
+  if (sec.kind === "wave") return sec.style === "washboard" ? out.copy(Math.floor((s - sec.start) / 0.03) % 2 ? C_DARK : C_WASH) : out.copy(C_WAVE);
+  if (sec.kind === "slope" && (sec.launch || sections[sections.indexOf(sec) + 1]?.launch)) return out.copy(Math.floor((s - sec.start) / 0.05) % 2 ? C_DARK : C_JUMP);
+  if (sec.kind === "corner" && sec.bankDeg) return out.copy(C_BANK);
+  return out.copy(C_ROAD);
+}
+
 function buildTrack(course: Course) {
   const g = courseGeometry(course);
-  const n = Math.ceil(g.lapLength / 0.02);
+  const n = Math.ceil(g.lapLength / 0.01);
   const road: number[] = [];
+  const colors: number[] = [];
   const wallL: number[] = [];
   const wallR: number[] = [];
   const idx: number[] = [];
+  const col = new THREE.Color();
+  const pillars: THREE.Vector3[] = [];
+  let nextPillar = 0;
   for (let i = 0; i <= n; i++) {
-    const pose = g.poseAt((i / n) * g.lapLength);
+    const s = (i / n) * g.lapLength;
+    const pose = g.poseAt(s);
     const c = toThree(pose);
     const l = leftNormal(pose);
     const half = LANE_WIDTH / 2;
+    const tilt = Math.sin(pose.roll); // banked: left (inside) edge down, right edge up
     const a = c.clone().addScaledVector(l, half);
+    a.y -= half * tilt;
     const b = c.clone().addScaledVector(l, -half);
+    b.y += half * tilt;
     road.push(a.x, a.y + 0.0005, a.z, b.x, b.y + 0.0005, b.z);
+    roadColor(g.sections, s, col);
+    colors.push(col.r, col.g, col.b, col.r, col.g, col.b);
     for (const [arr, side] of [[wallL, 1], [wallR, -1]] as const) {
       const inner = c.clone().addScaledVector(l, side * half);
       const outer = c.clone().addScaledVector(l, side * (half + WALL_THICK));
+      inner.y -= side * half * tilt;
+      outer.y -= side * (half + WALL_THICK) * tilt;
       arr.push(inner.x, inner.y, inner.z, inner.x, inner.y + WALL_HEIGHT, inner.z, outer.x, outer.y + WALL_HEIGHT, outer.z, outer.x, outer.y, outer.z);
+    }
+    // supports under raised track (bridges, jump ramps, hills, banks' high edge)
+    const high = Math.max(a.y, b.y);
+    if (s >= nextPillar && high > 0.03) {
+      pillars.push(new THREE.Vector3(c.x, high, c.z));
+      nextPillar = s + 0.2;
     }
     if (i < n) {
       const k = i * 2;
@@ -49,6 +89,7 @@ function buildTrack(course: Course) {
   }
   const roadGeo = new THREE.BufferGeometry();
   roadGeo.setAttribute("position", new THREE.Float32BufferAttribute(road, 3));
+  roadGeo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
   roadGeo.setIndex(idx);
   roadGeo.computeVertexNormals();
   const wallGeo = (arr: number[]) => {
@@ -63,7 +104,32 @@ function buildTrack(course: Course) {
     geo.computeVertexNormals();
     return geo;
   };
-  return { geometry: g, roadGeo, wallL: wallGeo(wallL), wallR: wallGeo(wallR) };
+  // no pillar may stand on a lower part of the track (the crossover under a lane-change bridge)
+  const below: THREE.Vector3[] = [];
+  for (let i = 0; i < 600; i++) below.push(toThree(g.poseAt((i / 600) * g.lapLength)));
+  const clear = pillars.filter((p) => !below.some((q) => q.y < p.y - 0.03 && Math.hypot(q.x - p.x, q.z - p.z) < LANE_WIDTH));
+  return { geometry: g, roadGeo, wallL: wallGeo(wallL), wallR: wallGeo(wallR), pillars: clear };
+}
+
+function Pillars({ points }: { points: THREE.Vector3[] }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const m = new THREE.Matrix4();
+    points.forEach((p, i) => {
+      m.compose(new THREE.Vector3(p.x, p.y / 2, p.z), new THREE.Quaternion(), new THREE.Vector3(1, p.y, 1));
+      mesh.setMatrixAt(i, m);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  }, [points]);
+  if (!points.length) return null;
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, points.length]}>
+      <cylinderGeometry args={[0.008, 0.01, 1, 10]} />
+      <meshStandardMaterial color="#59606c" metalness={0.7} roughness={0.35} />
+    </instancedMesh>
+  );
 }
 
 const PIT_MODES = new Set<SimState["mode"]>(["break-charge", "pit-charge", "stopped-empty"]);
@@ -120,6 +186,16 @@ function Machine({ url, getState, geometry, follow, glass }: { url: string; getS
     const k = THREE.MathUtils.smoothstep(pitBlend.current, 0, 1);
     let heading = pose.heading;
     let pitch = pose.pitch;
+    // jump: a short flight over the landing ramp
+    const sec = st && st.mode === "run" ? sectionAt(geometry.sections, st.s) : undefined;
+    if (sec?.launch) {
+      const u = (st!.s - sec.start) / (sec.end - sec.start);
+      if (u < 0.7) {
+        const w = u / 0.7;
+        tmp.pos.y += 4 * w * (1 - w) * Math.min(0.06, (st!.v * st!.v) / 400);
+        pitch *= 0.4;
+      }
+    }
     if (k > 0) {
       tmp.pos.lerp(pit.pos, k);
       tmp.pos.y += Math.sin(Math.PI * k) * 0.12; // lifted by the pit crew
@@ -128,7 +204,7 @@ function Machine({ url, getState, geometry, follow, glass }: { url: string; getS
       pitch *= 1 - k;
     }
     // course-out: the machine jumps the wall and rolls until the marshal puts it back
-    let roll = 0;
+    let roll = -pose.roll * (1 - k);
     if (st?.mode === "course-out") {
       wobble.current += dt;
       tmp.pos.y += 0.04 + Math.abs(Math.sin(wobble.current * 6)) * 0.02;
@@ -206,7 +282,7 @@ function OverviewCamera({ geometry, active }: { geometry: ReturnType<typeof cour
     const c = box.getCenter(new THREE.Vector3());
     const size = box.getSize(new THREE.Vector3());
     // portrait screens need more distance so the whole loop fits horizontally
-    const d = Math.max(size.x, size.z) * (aspect < 1 ? Math.min(2.2, 1 / aspect) : 1);
+    const d = Math.max(size.x, size.z) * (aspect < 1 ? Math.min(2.8, 1.35 / aspect) : 1.1);
     return { c, pos: new THREE.Vector3(c.x + d * 0.15, c.y + d * 1.05, c.z + d * 0.75) };
   }, [geometry, aspect]);
   useFrame((_, dt) => {
@@ -267,8 +343,9 @@ export default function RaceView({ course, getState, modelUrl, follow, graphics,
       <hemisphereLight args={["#bcd3ff", "#101216", 0.6]} />
       <directionalLight position={[3, 5, 2]} intensity={1.4} />
       <mesh geometry={track.roadGeo}>
-        <meshStandardMaterial color="#c9ced6" roughness={0.6} side={THREE.DoubleSide} />
+        <meshStandardMaterial vertexColors roughness={0.6} side={THREE.DoubleSide} />
       </mesh>
+      <Pillars points={track.pillars} />
       <mesh geometry={track.wallL}>
         <meshStandardMaterial color="#e8ecf2" roughness={0.45} side={THREE.DoubleSide} />
       </mesh>

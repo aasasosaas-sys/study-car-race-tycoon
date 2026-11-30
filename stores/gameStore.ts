@@ -12,6 +12,7 @@ import { buyFacility, buyMachine, buyPart, equipPart, openInventoryBox, selectMa
 import type { BoxId } from "@/game/economy/boxes";
 import { migrateProfile, newProfile, type Profile, type SessionRecord } from "@/game/player/profile";
 import { confirmSession } from "@/game/session/confirm";
+import { selectCourse } from "@/game/circuits/unlock";
 import { DEFAULT_POMODORO, type PomodoroConfig, type StudySessionLog, type TimerMode } from "@/game/study/timer";
 
 const idbStorage: StateStorage = {
@@ -44,6 +45,7 @@ interface GameState {
   buyFacility: (id: string) => string | null;
   buyMachine: (id: string) => string | null;
   selectMachine: (id: string) => string | null;
+  selectCourse: (id: string) => string | null;
   openBox: (box: BoxId) => { label?: string; error?: string };
 }
 
@@ -108,6 +110,13 @@ export const useGame = create<GameState>()(
       buyFacility: (id) => applyShop(buyFacility(getState().profile, id)),
       buyMachine: (id) => applyShop(buyMachine(getState().profile, id)),
       selectMachine: (id) => (getState().active ? "走行中はマシンを変更できません" : applyShop(selectMachine(getState().profile, id))),
+      selectCourse: (id) => {
+        if (getState().active) return "走行中はコースを変更できません";
+        const r = selectCourse(getState().profile, id);
+        if (!r.ok) return r.error;
+        setState({ profile: r.profile });
+        return null;
+      },
       openBox: (box) => {
         const r = openInventoryBox(getState().profile, box);
         if (!r.ok) return { error: r.error };
