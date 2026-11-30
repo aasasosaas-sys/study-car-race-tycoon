@@ -1,0 +1,31 @@
+{
+  "id": "machine-022-body",
+  "category": "machine-reference",
+  "purpose": "4章: 画像→3D 用のボディだけの画像（参照: hero.png）",
+  "request": "assets/requests/new-bodies/machine-022-body.json",
+  "license": "Generated with OpenAI image generation (Codex CLI $imagegen) under the user's ChatGPT subscription; usage subject to OpenAI terms",
+  "revisions": [
+    {
+      "version": 1,
+      "status": "ok",
+      "created_at": "2026-12-01T01:14:44+09:00",
+      "finished_at": "2026-12-01T01:15:50+09:00",
+      "tool": "Codex CLI (codex-cli 0.172.0) $imagegen built-in image_gen",
+      "request_hash": "0c2184ce221006d7",
+      "prompt": "Use the attached reference image(s) as the exact design to follow. Iron Titan: heavy armored truck racer: boxy armored cab with rivets and grille guard, gunmetal grey with hazard stripes, chunky black wheels, red rollers. IMPORTANT: show ONLY the plastic body shell of exactly this car (same shape, colours, stickers as the attached image), removed from the chassis: no wheels, no tyres, no chassis, no rollers, no bumpers, no motor. Open wheel arch cut-outs visible. Front three-quarter view from slightly above, the whole body visible with margin, centered, plain pure white background, soft even studio lighting with minimal reflections, no shadow, no text other than the stickers on the body.\n\nStyle: product photo of an original 1/32 Mini 4WD style racing toy, front three-quarter view from slightly above, light gray studio background, exposed chassis, large exposed tires, guide rollers on front and rear bumpers. No real brands.\n\nVisual direction for every asset of this game: near-future, industrial, precise, premium. Dark garage atmosphere, blue and white accent lighting, carbon fiber, machined metal, metallic paint. Original designs only: no real brands, logos, trademarks or text unless explicitly requested. No watermark.",
+      "revise_note": null,
+      "raw": "assets/source/generated/machine-022-body/v1.png",
+      "size": [
+        1536,
+        1024
+      ],
+      "exit_code": 0
+    }
+  ],
+  "final": {
+    "path": "assets/source/concepts/machine-022/body-shell.png",
+    "from_version": 1,
+    "approved_at": "2026-12-01T01:15:51+09:00",
+    "bytes": 2022477
+  }
+}
