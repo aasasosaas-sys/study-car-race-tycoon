@@ -9,17 +9,18 @@ import type { Course } from "../circuits/course";
 
 /** Reward multiplier per course id (difficulty). Unknown courses pay no prize. */
 export const COURSE_PRIZE: Record<string, number> = {
+  // same rule as the course judge: 1 + 1.5 × difficulty (reference machines, body physics, 2026-11-30)
   "training-circuit": 1.0,
-  "wave-oval": 1.1,
-  "cross-eight": 1.15,
-  "blue-line-2015": 1.2,
-  "dragon-speedway": 1.25,
-  "station-champ-mock": 1.3,
-  "grand-prix": 1.35,
-  "hurricane-spiral": 1.5,
-  "eiger-climb": 1.7,
-  "grand-finale": 2.0,
-  "athletic-tower": 2.5,
+  "blue-line-2015": 1.1,
+  "station-champ-mock": 1.15,
+  "wave-oval": 1.2,
+  "cross-eight": 1.25,
+  "dragon-speedway": 1.3,
+  "grand-prix": 1.4,
+  "hurricane-spiral": 1.55,
+  "grand-finale": 1.75,
+  "eiger-climb": 1.8,
+  "athletic-tower": 2.15,
 };
 
 export function prizeMultiplier(course: Pick<Course, "id"> & { prizeMultiplier?: number }): number {
@@ -28,7 +29,7 @@ export function prizeMultiplier(course: Pick<Course, "id"> & { prizeMultiplier?:
 
 /** Difficulty stars (1–5) shown on the course screen. */
 export function difficultyStars(course: Pick<Course, "id"> & { prizeMultiplier?: number }): number {
-  return Math.max(1, Math.min(5, Math.round((prizeMultiplier(course) - 1) / 0.35) + 1));
+  return Math.max(1, Math.min(5, Math.round((prizeMultiplier(course) - 1) / 0.28) + 1));
 }
 
 /** Share of laps finished without a course-out (0..1). No laps → 0. */

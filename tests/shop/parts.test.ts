@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildMachine, benchMachine } from "@/game/parts/build";
 import { MACHINE_001 } from "@/game/machines/catalog";
-import { TRAINING_CIRCUIT } from "@/game/circuits/catalog";
+import { CROSS_EIGHT, TRAINING_CIRCUIT } from "@/game/circuits/catalog";
 import { STARTER_PARTS } from "@/game/parts/catalog";
 import { migrateProfile, newProfile } from "@/game/player/profile";
 import { buyFacility, buyPart, equipPart, openInventoryBox } from "@/game/shop/actions";
@@ -26,8 +26,9 @@ describe("buildMachine", () => {
     expect(bigBattery.batteryMinutes).toBeGreaterThan(starter.batteryMinutes);
   });
 
-  it("the hyper motor needs corner upgrades (risk > 1 on starter rollers)", () => {
-    const hyper = benchMachine(buildMachine(MACHINE_001, { ...STARTER_PARTS, motor: "motor-hyper", gear: "gear-3.5" }), TRAINING_CIRCUIT);
+  it("a fast low-tyre hyper build flies off the lane-change bridge crest into the cross-eight corner", () => {
+    const hyper = benchMachine(buildMachine(MACHINE_001, { ...STARTER_PARTS, motor: "motor-hyper", tire: "tire-low", plate: "plate-frp", roller: "roller-wide", bearing: "bearing-620", brake: "brake-mid", damper: "damper-heavy" }), CROSS_EIGHT);
+    expect(hyper.courseOuts).toBeGreaterThan(0);
     expect(hyper.cornerRisk).toBeGreaterThan(1);
   });
 });

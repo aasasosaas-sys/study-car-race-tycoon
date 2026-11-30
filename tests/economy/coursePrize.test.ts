@@ -11,8 +11,8 @@ describe("course prize", () => {
   });
 
   it("pays study × (multiplier − 1) × clean-lap ratio", () => {
-    expect(coursePrize(600, { id: "athletic-tower" }, { laps: 100, courseOuts: 0 }).coins).toBe(900);
-    expect(coursePrize(600, { id: "athletic-tower" }, { laps: 100, courseOuts: 50 }).coins).toBe(450);
+    expect(coursePrize(600, { id: "athletic-tower" }, { laps: 100, courseOuts: 0 }).coins).toBe(690);
+    expect(coursePrize(600, { id: "athletic-tower" }, { laps: 100, courseOuts: 50 }).coins).toBe(345);
     expect(coursePrize(600, { id: "training-circuit" }, { laps: 100, courseOuts: 0 }).coins).toBe(0);
   });
 

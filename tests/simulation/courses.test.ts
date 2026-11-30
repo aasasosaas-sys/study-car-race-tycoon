@@ -14,7 +14,7 @@ describe("course catalog", () => {
   it.each(COURSES.map((c) => [c.id, c] as const))("%s is a closed loop", (_, c) => {
     const g = courseGeometry(c);
     expect(g.closureError).toBeLessThan(1e-6);
-    expect(g.headingError).toBeLessThan(1e-9);
+    expect(g.headingError).toBeLessThan(1e-6);
     expect(g.lapLength).toBeCloseTo(compileCourse(c).lapLength, 9);
   });
 

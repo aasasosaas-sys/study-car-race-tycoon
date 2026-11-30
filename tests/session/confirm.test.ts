@@ -26,8 +26,8 @@ describe("confirmSession", () => {
     expect(easy.record!.prizeCoins).toBe(0);
     expect(hard.record!.studyCoins).toBe(600);
     expect(hard.record!.courseOuts).toBe(0);
-    expect(hard.record!.prizeCoins).toBe(90); // 600 × 0.15 × 100 %
-    expect(hard.profile.wallet.coins).toBe(3000 + 690);
+    expect(hard.record!.prizeCoins).toBe(150); // 600 × 0.25 × 100 %
+    expect(hard.profile.wallet.coins).toBe(3000 + 750);
   });
 
   it("rewards study time, runs the race and records history", () => {
