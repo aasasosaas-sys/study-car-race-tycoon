@@ -1,5 +1,6 @@
 // Machine model catalog for the 3D garage. Paths are served from /public.
 import { LINEUP, machineModelUrl, machineThumbnail } from "@/game/machines/lineup";
+import { asset } from "@/lib/assetPath";
 
 export type LodLevel = 0 | 1 | 2;
 
@@ -18,11 +19,11 @@ export interface MachineModelEntry {
 export const MACHINE_MODELS: MachineModelEntry[] = LINEUP.map((m) => ({
   id: m.id,
   name: m.name,
-  lods: { 0: machineModelUrl(m.id, 0), 1: machineModelUrl(m.id, 1), 2: machineModelUrl(m.id, 2) },
-  metadata: `/models/machines/${m.id}/metadata.json`,
-  thumbnail: machineThumbnail(m.id),
+  lods: { 0: asset(machineModelUrl(m.id, 0)), 1: asset(machineModelUrl(m.id, 1)), 2: asset(machineModelUrl(m.id, 2)) },
+  metadata: asset(`/models/machines/${m.id}/metadata.json`),
+  thumbnail: asset(machineThumbnail(m.id)),
   paintMaterial: "paint_main",
-  legacy: m.id === "machine-001" ? "/models/machines/machine_001_sport/machine.glb" : undefined,
+  legacy: m.id === "machine-001" ? asset("/models/machines/machine_001_sport/machine.glb") : undefined,
 }));
 
 export const LOD_LABELS: Record<LodLevel, string> = {

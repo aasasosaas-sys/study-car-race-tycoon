@@ -41,6 +41,7 @@ export function machineSpecFor(id: string): MachineSpec {
   return { ...MACHINE_001, id: e.id, name: e.name, baseMassKg: e.baseMassKg, cgHeight: e.cgHeight, dragArea: e.dragArea };
 }
 
+/** Path under /public (prefix with the deployment base path via lib/assetPath when used as a URL). */
 export function machineModelUrl(id: string, lod: 0 | 1 | 2): string {
   return `/models/machines/${id}/machine-lod${lod}.glb`;
 }

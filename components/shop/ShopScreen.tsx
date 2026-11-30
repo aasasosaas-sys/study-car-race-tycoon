@@ -8,6 +8,7 @@ import { benchMachine, buildMachine, type BenchResult } from "@/game/parts/build
 import { CATEGORY_LABEL, FACILITIES, PARTS, type Part, type PartCategory } from "@/game/parts/catalog";
 import { BOX_LABEL, type BoxId } from "@/game/economy/boxes";
 import { LINEUP, machineSpecFor, machineThumbnail } from "@/game/machines/lineup";
+import { asset } from "@/lib/assetPath";
 
 const CATEGORIES = Object.keys(CATEGORY_LABEL) as PartCategory[];
 const RARITY_STYLE: Record<Part["rarity"], string> = {
@@ -115,7 +116,7 @@ export default function ShopScreen() {
               return (
                 <div key={m.id} className={`overflow-hidden rounded-2xl border bg-white/[0.03] ${selected ? "border-emerald-400/60" : "border-white/10"}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={machineThumbnail(m.id)} alt={m.name} className="h-32 w-full object-cover" loading="lazy" />
+                  <img src={asset(machineThumbnail(m.id))} alt={m.name} className="h-32 w-full object-cover" loading="lazy" />
                   <div className="p-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
