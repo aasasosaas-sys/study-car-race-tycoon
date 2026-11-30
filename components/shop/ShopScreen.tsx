@@ -78,6 +78,23 @@ export default function ShopScreen() {
             <Metric label="電池の持ち" value={`約 ${Math.round(current.batteryMinutes)} 分`} />
             <Metric label="飛び出し" value={current.cornerRisk > 1 ? "飛び出す！" : current.cornerRisk > 0.95 ? "ギリギリ" : "安定"} warn={current.cornerRisk > 0.95} />
           </div>
+          <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+            {CATEGORIES.map((c) => {
+              const part = PARTS.find((x) => x.id === fitted[c]);
+              return (
+                <button key={c} onClick={() => setCat(c)} className={`flex flex-col items-center gap-1 rounded-xl p-1.5 text-center ${cat === c ? "bg-sky-500/25" : "bg-white/5"}`}>
+                  {part && PART_IMAGES.has(part.id) ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={asset(`/images/parts/${part.id}.webp`)} alt="" className="h-14 w-14 rounded-lg object-cover" loading="lazy" />
+                  ) : (
+                    <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-white/5 text-[10px] text-zinc-500">{part?.price === 0 && /none/.test(part.id) ? "なし" : "画像準備中"}</div>
+                  )}
+                  <div className="text-[10px] text-sky-300">{CATEGORY_LABEL[c]}</div>
+                  <div className="line-clamp-2 text-[10px] leading-tight text-zinc-300">{part?.name ?? "-"}</div>
+                </button>
+              );
+            })}
+          </div>
           <div className="mt-2 text-[11px] text-zinc-500">
             {entry.name}（{CHASSIS_LABEL[entry.chassis]}・タイヤ {entry.maxTireMm}mm まで）／数値は「{course.name}」で3分間試走した結果（シミュレーション）
           </div>
@@ -181,7 +198,7 @@ export default function ShopScreen() {
                 <div className="flex items-start justify-between gap-2">
                   {PART_IMAGES.has(p.id) && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={asset(`/images/parts/${p.id}.webp`)} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" loading="lazy" />
+                    <img src={asset(`/images/parts/${p.id}.webp`)} alt="" className="h-20 w-20 shrink-0 rounded-xl object-cover" loading="lazy" />
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="font-semibold">
