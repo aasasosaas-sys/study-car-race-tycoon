@@ -180,6 +180,13 @@ docs/         ドキュメント
     - 旧方式の `gen_lineup.py`（高さを変えるだけ）は使わない（001 の色替え版を作る程度）
   - 一覧画像: `assets/reviews/lineup/{concepts-sheet,lineup-front-quarter}.jpg`
 - テストは計50件、すべて合格（2026-11-30）
+- 2026-11-30 **画質設定・FPS上限・ロード画面・アプリアイコン**
+  - `/settings`（`stores/settingsStore.ts`、localStorage）。プリセット 自動/高/中/低＋個別上書き。`fpsLimit` は `components/three/FrameLimiter.tsx`（frameloop "never"＋自前 rAF で advance。最初のフレームで clock を補正しないと delta が巨大になり 0fps 表示になる）
+  - ロード画面 `components/ui/LoadingScreen.tsx`（dynamic の loading、`app/loading.tsx`、セーブ読込、`ModelProgress` で GLB の進捗）。prerender で動くので Math.random は useEffect 内で使う
+  - アイコン: 原本 `assets/source/icons/app-icon-master.png`（Codex）→ `public/icons/*`、`app/icon.png`、`app/apple-icon.png`、`app/favicon.ico`（RGBA 必須）
+  - マニフェストは `public/manifest.webmanifest`（相対 URL）。`app/manifest.ts` は使わない（export には force-static が必要だが、dev の cacheComponents と衝突する）
+  - **変更後は dev と `STATIC_EXPORT=1` ビルドの両方で確認すること**（片方だけだと Pages のビルドが落ちる）
+  - Service Worker（オフライン対応）は未実装
 
 ### 次にやること
 - [ ] タイマー・報酬のテスト作成と型チェック
