@@ -24,12 +24,14 @@ export interface GraphicsDetail {
   glassTransmission: boolean;
   /** Let the app lower quality automatically when the frame rate drops */
   adaptive: boolean;
+  /** Frame rate cap for 3D views (0 = unlimited) */
+  fpsLimit: 0 | 30 | 60 | 120;
 }
 
 export const PRESETS: Record<Exclude<QualityPreset, "auto">, GraphicsDetail> = {
-  high: { maxDpr: 2, shadows: true, reflections: 256, antialias: true, raceLod: 1, garageLod: 0, glassTransmission: true, adaptive: false },
-  medium: { maxDpr: 1.5, shadows: true, reflections: 128, antialias: true, raceLod: 1, garageLod: 1, glassTransmission: false, adaptive: true },
-  low: { maxDpr: 1, shadows: false, reflections: 64, antialias: false, raceLod: 2, garageLod: 2, glassTransmission: false, adaptive: true },
+  high: { maxDpr: 2, shadows: true, reflections: 256, antialias: true, raceLod: 1, garageLod: 0, glassTransmission: true, adaptive: false, fpsLimit: 0 },
+  medium: { maxDpr: 1.5, shadows: true, reflections: 128, antialias: true, raceLod: 1, garageLod: 1, glassTransmission: false, adaptive: true, fpsLimit: 60 },
+  low: { maxDpr: 1, shadows: false, reflections: 64, antialias: false, raceLod: 2, garageLod: 2, glassTransmission: false, adaptive: true, fpsLimit: 30 },
 };
 
 export const PRESET_LABEL: Record<QualityPreset, string> = {

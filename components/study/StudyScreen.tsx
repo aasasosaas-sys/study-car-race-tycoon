@@ -1,5 +1,6 @@
 "use client";
 
+import LoadingScreen from "@/components/ui/LoadingScreen";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -8,6 +9,7 @@ import { getCourse } from "@/game/catalog";
 import { machineModelUrl } from "@/game/machines/lineup";
 import { asset } from "@/lib/assetPath";
 import { useGraphics } from "@/stores/settingsStore";
+import ModelProgress from "@/components/ui/ModelProgress";
 import { useLiveRace } from "@/components/race/useLiveRace";
 import { DEFAULT_POMODORO, formatDuration, snapshot, type TimerMode } from "@/game/study/timer";
 import type { SimState } from "@/game/simulation/run";
@@ -46,7 +48,7 @@ export default function StudyScreen() {
   const modelUrl = asset(machineModelUrl(profile.machineId, g.raceLod));
 
   if (!hydrated) {
-    return <div className="flex h-[100dvh] items-center justify-center bg-[#0a0c11] text-sm text-zinc-400">データを読み込み中…</div>;
+    return <LoadingScreen label="セーブデータを読み込み中" />;
   }
 
   const lastEvent = active?.events[active.events.length - 1]?.type;
@@ -58,6 +60,7 @@ export default function StudyScreen() {
     <div className="relative flex h-[100dvh] flex-col overflow-hidden bg-[#0a0c11] text-zinc-100">
       <div className="relative min-h-0 flex-1">
         <RaceView course={course} getState={() => tick(Date.now())} modelUrl={modelUrl} follow={follow} graphics={g} onFps={g.showFps ? setFps : undefined} />
+        <ModelProgress />
         {g.showFps && <div className="pointer-events-none absolute left-3 top-12 rounded bg-black/60 px-2 py-0.5 font-mono text-[11px]">{fps} fps</div>}
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-3">
           <Link href="/" className="pointer-events-auto rounded-lg bg-black/55 px-3 py-1.5 text-sm backdrop-blur">

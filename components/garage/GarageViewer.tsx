@@ -21,6 +21,8 @@ import {
   type PartMeta,
 } from "@/three/machines/catalog";
 import { useGraphics } from "@/stores/settingsStore";
+import FrameLimiter from "@/components/three/FrameLimiter";
+import LoadingScreen from "@/components/ui/LoadingScreen";
 
 const ROOT_NAME = "Machine_001";
 const HIDEABLE = ["Body", "Aero_Parts", "Rear_Wing", "Fasteners"] as const;
@@ -152,13 +154,7 @@ function MachineModel({ url, paint, paintMaterial, spin, hidden, selected, onSel
 function LoadingOverlay() {
   const { active, progress } = useProgress();
   if (!active) return null;
-  return (
-    <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-      <div className="rounded-lg bg-black/70 px-4 py-2 text-sm text-white whitespace-nowrap">
-        マシンを読み込み中… {progress.toFixed(0)}%
-      </div>
-    </div>
-  );
+  return <LoadingScreen overlay progress={progress} label="マシンを読み込み中" />;
 }
 
 class ModelErrorBoundary extends Component<{ children: ReactNode; onError: (msg: string) => void; resetKey: string }, { failed: boolean }> {
@@ -277,6 +273,7 @@ export default function GarageViewer() {
         gl={{ antialias: g.antialias, toneMapping: THREE.AgXToneMapping, toneMappingExposure: 1.05 }}
         onPointerMissed={() => setSelected(null)}
       >
+        <FrameLimiter fps={g.fpsLimit} />
         {g.adaptive && <PerformanceMonitor
           onDecline={() => {
             setDpr(1);

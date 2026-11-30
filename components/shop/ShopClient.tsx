@@ -1,10 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import LoadingScreen from "@/components/ui/LoadingScreen";
 
 const ShopScreen = dynamic(() => import("./ShopScreen"), {
   ssr: false,
-  loading: () => <div className="flex h-[100dvh] items-center justify-center bg-[#0a0c11] text-sm text-zinc-400">準備中…</div>,
+  loading: () => <LoadingScreen label="ショップを準備中" />,
 });
 
 export default function ShopClient() {

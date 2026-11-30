@@ -67,6 +67,9 @@ export default function SettingsScreen() {
           <Row label="解像度" note="高いほどくっきり・重い">
             <Segmented value={g.maxDpr} options={[[1, "標準"], [1.5, "高"], [2, "最高"]]} onChange={(v) => set("maxDpr", v)} />
           </Row>
+          <Row label="フレームレート上限" note="下げると電池と発熱を抑えられる">
+            <Segmented value={g.fpsLimit} options={[[30, "30"], [60, "60"], [120, "120"], [0, "無制限"]]} onChange={(v) => set("fpsLimit", v)} />
+          </Row>
           <Row label="レースのモデル" note="走行画面のマシンの細かさ">
             <Segmented value={g.raceLod} options={[[0, LOD_LABEL[0]], [1, LOD_LABEL[1]], [2, LOD_LABEL[2]]]} onChange={(v) => set("raceLod", v)} />
           </Row>
@@ -112,7 +115,7 @@ export default function SettingsScreen() {
                 <tr key={p}>
                   <td className="pr-2 font-semibold text-zinc-200">{PRESET_LABEL[p]}</td>
                   <td>
-                    解像度×{PRESETS[p].maxDpr} / 影{PRESETS[p].shadows ? "あり" : "なし"} / 反射{PRESETS[p].reflections} / レース{LOD_LABEL[PRESETS[p].raceLod]} / ガレージ{LOD_LABEL[PRESETS[p].garageLod]}
+                    {PRESETS[p].fpsLimit ? `${PRESETS[p].fpsLimit}fps` : "fps無制限"} / 解像度×{PRESETS[p].maxDpr} / 影{PRESETS[p].shadows ? "あり" : "なし"} / 反射{PRESETS[p].reflections} / レース{LOD_LABEL[PRESETS[p].raceLod]} / ガレージ{LOD_LABEL[PRESETS[p].garageLod]}
                   </td>
                 </tr>
               ))}

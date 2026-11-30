@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { courseGeometry, type Pose } from "@/game/circuits/geometry";
 import type { Course } from "@/game/circuits/course";
 import type { SimState } from "@/game/simulation/run";
+import FrameLimiter from "@/components/three/FrameLimiter";
 
 const LANE_WIDTH = 0.115;
 const WALL_HEIGHT = 0.045;
@@ -223,6 +224,7 @@ export interface RaceGraphics {
   antialias: boolean;
   glassTransmission: boolean;
   adaptive: boolean;
+  fpsLimit: number;
 }
 
 function FpsProbe({ onFps }: { onFps: (fps: number) => void }) {
@@ -252,6 +254,7 @@ export default function RaceView({ course, getState, modelUrl, follow, graphics,
   );
   return (
     <Canvas key={graphics.antialias ? "aa" : "noaa"} dpr={[1, dpr]} camera={{ position: [1.5, 2.5, 3], fov: 45, near: 0.01, far: 60 }} gl={{ antialias: graphics.antialias, toneMapping: THREE.AgXToneMapping }}>
+      <FrameLimiter fps={graphics.fpsLimit} />
       {graphics.adaptive && <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(1, d - 0.5))} />}
       {onFps && <FpsProbe onFps={onFps} />}
       <color attach="background" args={["#0a0c11"]} />

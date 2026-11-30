@@ -1,5 +1,6 @@
 "use client";
 
+import LoadingScreen from "@/components/ui/LoadingScreen";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useGame } from "@/stores/gameStore";
@@ -40,7 +41,7 @@ export default function ShopScreen() {
     return out;
   }, [cat, base, profile.parts.equipped, course]);
 
-  if (!hydrated) return <div className="flex h-[100dvh] items-center justify-center bg-[#0a0c11] text-sm text-zinc-400">データを読み込み中…</div>;
+  if (!hydrated) return <LoadingScreen label="セーブデータを読み込み中" />;
 
   const say = (err: string | null, ok: string) => setMessage(err ?? ok);
   const boxes = (Object.keys(BOX_LABEL) as BoxId[]).filter((b) => (profile.inventory[b] ?? 0) > 0);

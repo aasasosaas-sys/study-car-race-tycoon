@@ -1,5 +1,6 @@
 "use client";
 
+import LoadingScreen from "@/components/ui/LoadingScreen";
 import Link from "next/link";
 import { useGame } from "@/stores/gameStore";
 import { formatDuration } from "@/game/study/timer";
@@ -16,7 +17,7 @@ const ITEM_LABELS: Record<string, string> = {
 export default function HomeScreen() {
   const { hydrated, profile, active } = useGame();
   if (!hydrated) {
-    return <div className="flex h-[100dvh] items-center justify-center bg-[#0a0c11] text-sm text-zinc-400">データを読み込み中…</div>;
+    return <LoadingScreen label="セーブデータを読み込み中" />;
   }
   const todayMs = profile.day.key === dayKey(Date.now()) ? profile.day.studyMs : 0;
   const items = Object.entries(profile.inventory).filter(([, n]) => n > 0);
