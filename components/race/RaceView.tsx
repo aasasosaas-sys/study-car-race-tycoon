@@ -9,6 +9,7 @@ import type { Course } from "@/game/circuits/course";
 import type { SimState } from "@/game/simulation/run";
 import FrameLimiter from "@/components/three/FrameLimiter";
 import { applyPartVisuals } from "@/three/machines/partVisuals";
+import { spatial } from "@/audio/spatial";
 import type { Equipped } from "@/game/parts/build";
 
 const LANE_WIDTH = 0.115;
@@ -225,6 +226,13 @@ function Machine({ url, getState, geometry, follow, glass, equipped }: { url: st
     } else wobble.current = 0;
     g.position.copy(tmp.pos);
     g.rotation.set(roll, heading, pitch, "YZX");
+    // positions for 3D audio
+    spatial.machine = [tmp.pos.x, tmp.pos.y, tmp.pos.z];
+    const cf = camera.getWorldDirection(new THREE.Vector3());
+    spatial.camera = [camera.position.x, camera.position.y, camera.position.z];
+    spatial.forward = [cf.x, cf.y, cf.z];
+    spatial.up = [camera.up.x, camera.up.y, camera.up.z];
+    spatial.fresh = true;
     const v = st?.v ?? 0;
     spinners.forEach((o) => o.rotateZ((-v / 0.013) * dt));
     if (follow) {
