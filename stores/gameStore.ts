@@ -23,13 +23,15 @@ import type { Chassis } from "@/game/machines/lineup";
 import type { MOD_LIMITS } from "@/game/custom/types";
 import { DEFAULT_POMODORO, type PomodoroConfig, type StudySessionLog, type TimerMode } from "@/game/study/timer";
 
+// the store is also imported while pre-rendering on the server (the tab bar in the root layout): no IndexedDB there
+const hasIdb = () => typeof indexedDB !== "undefined";
 const idbStorage: StateStorage = {
-  getItem: async (name) => (await get<string>(name)) ?? null,
+  getItem: async (name) => (hasIdb() ? ((await get<string>(name)) ?? null) : null),
   setItem: async (name, value) => {
-    await set(name, value);
+    if (hasIdb()) await set(name, value);
   },
   removeItem: async (name) => {
-    await del(name);
+    if (hasIdb()) await del(name);
   },
 };
 

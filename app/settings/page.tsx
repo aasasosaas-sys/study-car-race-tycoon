@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import SettingsClient from "@/components/settings/SettingsClient";
 
 export const metadata: Metadata = {
-  title: "画質設定",
+  title: "設定",
   description: "3D 表示の画質を調整する",
 };
 

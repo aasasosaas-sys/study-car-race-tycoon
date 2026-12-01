@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import AccountPanel from "@/components/cloud/AccountPanel";
 import { useEffect, useState } from "react";
 import { useGame } from "@/stores/gameStore";
 import { machineFor } from "@/game/catalog";
@@ -49,9 +50,12 @@ export default function SettingsScreen() {
           <Link href="/" className="rounded-lg bg-white/10 px-3 py-1.5 text-sm">
             ← ホーム
           </Link>
-          <h1 className="text-lg font-semibold">画質設定</h1>
+          <h1 className="text-lg font-semibold">設定</h1>
           <span className="w-16" />
         </header>
+
+        <AccountPanel />
+        <div className="-mb-2 text-xs font-semibold tracking-widest text-zinc-400">画質</div>
 
         <section className="rounded-2xl bg-white/5 p-3">
           <div className="mb-2 text-xs text-zinc-400">プリセット{custom && "（カスタム調整中）"}</div>

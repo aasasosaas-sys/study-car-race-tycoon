@@ -206,6 +206,13 @@ docs/         ドキュメント
   - ブーリアンのタイヤアーチが細いボディで失敗すると、型がボディに残って幅オーバーになる（validation=width）。前のフェンダーを太らせて解決
   - 参照画像との差: ストライプが細い、ウイングの支柱が白鳥の首形ではない、モーターカバーの露出が少ない（改善の余地）
   - ラインナップは13台（12000コイン、両軸、タイヤ28mmまで）
+- 2026-12-01 **アカウントとクラウド保存（Supabase）**
+  - ユーザーの決定: Supabase、メール＋パスワード、別の端末で同じセーブ＋後のオンライン機能の土台。新しいプロジェクトは作らず、既存の **benkyo-quest**（`umbhnuthgduedqwummes`、東京）に同居。`race_` は benkyo-quest が使っているので、このゲームの表は **`circuit_`** で始める。auth.users はこのゲームだけが使う（他のアプリは独自アカウント）
+  - 表（`database/supabase/001_circuit_saves_and_players.sql`、適用済み）: `circuit_saves`（1アカウント1行、data=jsonb{profile, active, lastOutcome}、rev で楽観ロック、本人だけ読み書き）、`circuit_players`（表示名・マシン・累計勉強時間。ログインした人は読める・本人だけ書ける）。anon は両方読めない（401 を確認）
+  - クライアント: `lib/supabase.ts`（URL と publishable key は公開前提の値。環境変数で上書き可）、`cloud/sync.ts`（IndexedDB が作業用のまま。変更の4秒後と画面を離れたときにアップロード、戻ったとき・オンラインになったときに比較。片方だけ変わっていればそちらに合わせ、両方変わっていれば `components/cloud/CloudSync.tsx` の画面でどちらを使うか聞く。まだ何もしていない端末はクラウドを取る）、`components/cloud/AccountPanel.tsx`（設定画面の一番上：登録・ログイン・表示名・今すぐ同期・ログアウト）
+  - Supabase 側の設定: メール確認あり（mailer_autoconfirm=false）。確認メールのリンク先（Site URL / Redirect URLs）はダッシュボードでしか変えられない
+  - 未実装: サーバー側での報酬の再計算・検証（今はクライアントのセーブをそのまま保存している）、フレンド・対戦の画面
+  - ゲームのストアはサーバーの事前描画でも読み込まれる（レイアウトのタブバー）ので、IndexedDB はあるときだけ使う
 - 2026-12-01 **タブバー・箱の開封演出・ガレージでのパーツ交換**
   - 下のタブバー（ホーム/レース/マシン/研究所/設定）は全画面に出す: `components/ui/TabBar.tsx` を `app/layout.tsx` に置く。高さは CSS 変数 `--tabbar`、画面の高さは `h-screen-tab` / `min-h-screen-tab`（globals.css）。`h-[100dvh]` は使わない
   - ショップの一番上に「持ち物の箱」。開けると `components/shop/BoxOpening.tsx`（落ちてくる → 揺れて光が漏れる → 開いて白く光る → 光線の中に中身。色はレア度・コイン・研究ptで変わる。タップでスキップ、「もう1つ開ける」）。中身は開ける前に `openBox` で決まる（store は reward も返す）。画像は `public/images/boxes/`（`assets/requests/boxes/`、Codex で生成、4枚とも目で確認して採用）

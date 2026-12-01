@@ -29,7 +29,7 @@ const MENU_TOP: [string, string, string][] = [
 const MENU_BOTTOM: [string, string, string][] = [
   ["/garage", "garage", "ガレージ"],
   ["/research", "research", "研究所"],
-  ["/settings", "settings", "画質設定"],
+  ["/settings", "settings", "設定・アカウント"],
 ];
 
 /** Panel with cut corners and a glowing edge in the theme colour. */
