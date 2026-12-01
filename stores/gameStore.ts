@@ -9,6 +9,8 @@ import { createJSONStorage, persist, type StateStorage } from "zustand/middlewar
 import { del, get, set } from "idb-keyval";
 import { getCourse, machineFor } from "@/game/catalog";
 import { COURSES } from "@/game/circuits/catalog";
+import { addTimeAttack } from "@/game/timeattack/records";
+import type { TaResult } from "@/game/timeattack/run";
 import { buyCharger, buyFacility, buyMachine, selectCharger, setRelayMachine, buyPart, equipPart, openInventoryBox, selectMachine, type ShopResult } from "@/game/shop/actions";
 import type { BoxId, BoxReward } from "@/game/economy/boxes";
 import { migrateProfile, newProfile, type Profile, type SessionRecord } from "@/game/player/profile";
@@ -62,6 +64,8 @@ interface GameState {
   selectCourse: (id: string) => string | null;
   /** a lap battle's course: playable even before it is unlocked by study time */
   selectBattleCourse: (id: string) => string | null;
+  /** keep a time-attack run in the records (returns whether it is a new best) */
+  recordTimeAttack: (courseId: string, r: TaResult, machineId: string) => boolean;
   openBox: (box: BoxId) => { label?: string; error?: string; reward?: BoxReward };
   saveCourse: (args: { id?: string; name: string; layout: Segment[]; autoClose: boolean }) => string | null;
   deleteCourse: (id: string) => string | null;
@@ -155,6 +159,11 @@ export const useGame = create<GameState>()(
         if (!r.ok) return r.error;
         setState({ profile: r.profile });
         return null;
+      },
+      recordTimeAttack: (courseId, r, machineId) => {
+        const out = addTimeAttack(getState().profile, courseId, r, machineId, Date.now());
+        setState({ profile: out.profile });
+        return out.newBest;
       },
       selectBattleCourse: (id) => {
         if (getState().active) return "走行中はコースを変更できません";

@@ -66,6 +66,8 @@ export interface Profile {
   pit: PitState;
   /** v8: completed research (game/research/tree.ts) */
   research: string[];
+  /** time-attack records per course (independent of studying; game/timeattack/records.ts) */
+  timeAttack?: Record<string, import("../timeattack/records").TaRecord>;
 }
 
 export function newProfile(): Profile {

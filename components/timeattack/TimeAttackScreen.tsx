@@ -27,6 +27,7 @@ import { asset } from "@/lib/assetPath";
 import { useRaceAudio } from "@/audio/useRaceAudio";
 import { useSoundSettings } from "@/audio/useSoundSettings";
 import { courseGeometry } from "@/game/circuits/geometry";
+import TaRecords from "@/components/timeattack/TaRecords";
 
 const RaceView = dynamic(() => import("@/components/race/RaceView"), { ssr: false });
 
@@ -64,7 +65,8 @@ const toOpponent = (key: string, label: string, gh: Pick<Ghost, "totalMs" | "lap
 const notReady = (e: unknown) => (/Could not find|PGRST202|does not exist/i.test((e as Error).message) ? "オンラインの記録はまだ準備中です（SQL が未実行）" : (e as Error).message);
 
 export default function TimeAttackScreen() {
-  const { hydrated, profile } = useGame();
+  const { hydrated, profile, recordTimeAttack } = useGame();
+  const [view, setView] = useState<"run" | "records">("run");
   const userId = useCloud((s) => s.userId);
   const g = useGraphics();
   const soundOn = useSoundSettings();
@@ -138,6 +140,9 @@ export default function TimeAttackScreen() {
     setSubmitNote(null);
     setWasBest(false);
     play();
+    // every run goes into the records (best, laps, runs) in the save data
+    const best = recordTimeAttack(courseId, r, profile.machineId);
+    setWasBest(best);
     if (r.totalMs == null) return;
     // the whole look of the machine, so it shows as itself when others race this ghost
     const mods = profile.machineMods?.[profile.machineId];
@@ -153,7 +158,6 @@ export default function TimeAttackScreen() {
       const best: LocalBest = { totalMs: r.totalMs, lapMs: r.lapMs, machine: profile.machineId, look, trace: r.trace, simVersion: r.simVersion, at: Date.now() };
       localStorage.setItem(localKey(courseId), JSON.stringify(best));
       setLocal(best);
-      setWasBest(true);
     }
     if (userId)
       submitGhost({ course: courseId, totalMs: r.totalMs, lapMs: r.lapMs, machine: profile.machineId, look, trace: r.trace, simVersion: r.simVersion })
@@ -189,16 +193,40 @@ export default function TimeAttackScreen() {
 
   if (phase === "pick") {
     const friendRows = board?.filter((r) => r.friend || r.me) ?? [];
+    const tabs = (
+      <nav className="flex gap-1">
+        {(
+          [
+            ["run", "走る"],
+            ["records", "記録"],
+          ] as const
+        ).map(([k, label]) => (
+          <button key={k} onClick={() => setView(k)} className={`rounded-full px-4 py-1.5 text-sm ${view === k ? "bg-sky-500 text-black" : "bg-white/10"}`}>
+            {label}
+          </button>
+        ))}
+      </nav>
+    );
+    if (view === "records")
+      return (
+        <div className="min-h-screen-tab bg-[#0a0c11] pb-8 text-zinc-100">
+          <div className="mx-auto flex max-w-xl flex-col gap-3 p-4">
+            <h1 className="text-lg font-semibold">タイムアタック（{TA_LAPS}周）</h1>
+            {tabs}
+            <TaRecords
+              onRun={(id) => {
+                setCourseId(id);
+                setView("run");
+              }}
+            />
+          </div>
+        </div>
+      );
     return (
       <div className="min-h-screen-tab bg-[#0a0c11] pb-8 text-zinc-100">
         <div className="mx-auto flex max-w-xl flex-col gap-3 p-4">
-          <header className="flex items-center justify-between">
-            <Link href="/" className="rounded-lg bg-white/10 px-3 py-1.5 text-sm">
-              ← ホーム
-            </Link>
-            <h1 className="text-lg font-semibold">タイムアタック（{TA_LAPS}周）</h1>
-            <span className="w-16" />
-          </header>
+          <h1 className="text-lg font-semibold">タイムアタック（{TA_LAPS}周）</h1>
+          {tabs}
           <p className="text-xs text-zinc-400">
             満充電・スタートラインから{TA_LAPS}周のタイムを競います。走りは毎回同じなので、タイムを縮めるにはマシンやパーツのセッティングを変えよう。ゴーストは最大{MAX_GHOSTS}台まで一緒に走れます（それぞれの改造したマシンのまま、半透明で走ります）。
           </p>
@@ -223,7 +251,8 @@ export default function TimeAttackScreen() {
               </Link>
             </div>
             <div className="mt-1 text-xs text-zinc-400">
-              自己ベスト（この端末）: <b className="font-mono text-zinc-100">{local ? `${fmtMs(local.totalMs)} 秒` : "まだなし"}</b>
+              自己ベスト: <b className="font-mono text-zinc-100">{profile.timeAttack?.[courseId]?.best ? `${fmtMs(profile.timeAttack[courseId].best!.totalMs)} 秒` : "まだなし"}</b>
+              {profile.timeAttack?.[courseId] && <span className="ml-2">（挑戦 {profile.timeAttack[courseId].attempts}回）</span>}
             </div>
           </div>
 

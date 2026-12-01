@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The bottom tab bar (ホーム/レース/マシン/研究所/フレンド/設定), on every screen (it lives in the root layout). Coloured like the home screen after the
+ * The bottom tab bar (ホーム/レース/タイムアタック/マシン/研究所/フレンド/設定), on every screen (it lives in the root layout). Coloured like the home screen after the
  * current machine (--ac). Its height is the CSS variable --tabbar; screens size themselves with the
  * `h-screen-tab` / `min-h-screen-tab` classes so nothing ends up under it. An in-flow spacer keeps the end of
  * scrolling pages above it.
@@ -14,14 +14,15 @@ import { machineColor } from "@/game/machines/lineup";
 
 const TABS: { key: string; icon: string; label: string; match: string[] }[] = [
   { key: "home", icon: "🏠", label: "ホーム", match: ["/"] },
-  { key: "race", icon: "🏁", label: "レース", match: ["/race", "/study", "/courses", "/builder", "/timeattack"] },
+  { key: "race", icon: "🏁", label: "レース", match: ["/race", "/study", "/courses", "/builder"] },
+  { key: "timeattack", icon: "⏱", label: "タイム\nアタック", match: ["/timeattack"] },
   { key: "machine", icon: "🏎", label: "マシン", match: ["/garage", "/shop", "/workshop", "/machining"] },
   { key: "research", icon: "⚗", label: "研究所", match: ["/research"] },
   { key: "friends", icon: "👥", label: "フレンド", match: ["/friends"] },
   { key: "settings", icon: "⚙", label: "設定", match: ["/settings"] },
 ];
 
-const HREF: Record<string, string> = { home: "/", machine: "/garage", research: "/research", friends: "/friends", settings: "/settings" };
+const HREF: Record<string, string> = { timeattack: "/timeattack", home: "/", machine: "/garage", research: "/research", friends: "/friends", settings: "/settings" };
 
 export default function TabBar() {
   const path = usePathname() ?? "/";
@@ -47,7 +48,7 @@ export default function TabBar() {
               className={`flex flex-col items-center justify-center gap-0.5 ${current === t.key ? "text-[var(--ac)] [filter:brightness(1.3)]" : "text-zinc-400"}`}
             >
               <span className="text-xl leading-none">{t.icon}</span>
-              {t.label}
+              <span className="whitespace-pre-line text-[10px] leading-[1.1]">{t.label}</span>
             </Link>
           ))}
         </div>
