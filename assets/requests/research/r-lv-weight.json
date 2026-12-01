@@ -1,0 +1,13 @@
+{
+  "id": "research-r-lv-weight",
+  "category": "ui-icon",
+  "purpose": "research lab image for r-lv-weight",
+  "style": "ui-icon",
+  "prompt": "Subject: a precision digital scale with a tiny screw on it and a downward arrow of weight, orange accent glow. No text, no letters.",
+  "final": {
+    "path": "public/images/research/r-lv-weight.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

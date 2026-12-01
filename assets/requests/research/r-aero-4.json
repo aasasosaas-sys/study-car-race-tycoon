@@ -1,0 +1,13 @@
+{
+  "id": "research-r-aero-4",
+  "category": "ui-icon",
+  "purpose": "research lab image for r-aero-4",
+  "style": "ui-icon",
+  "prompt": "Subject: a small race car wing in a wind tunnel with airflow streamlines pressing down. No text, no letters.",
+  "final": {
+    "path": "public/images/research/r-aero-4.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

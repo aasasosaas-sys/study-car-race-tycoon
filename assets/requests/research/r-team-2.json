@@ -1,0 +1,13 @@
+{
+  "id": "research-r-team-2",
+  "category": "ui-icon",
+  "purpose": "research lab image for r-team-2",
+  "style": "ui-icon",
+  "prompt": "Subject: a pit crew workbench with a battery charger, stopwatch and tools neatly laid out. No text, no letters.",
+  "final": {
+    "path": "public/images/research/r-team-2.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

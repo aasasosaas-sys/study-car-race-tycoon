@@ -1,0 +1,13 @@
+{
+  "id": "research-r-lv-battery",
+  "category": "ui-icon",
+  "purpose": "research lab image for r-lv-battery",
+  "style": "ui-icon",
+  "prompt": "Subject: two AA batteries with a stepped capacity bar climbing upward, orange accent glow. No text, no letters.",
+  "final": {
+    "path": "public/images/research/r-lv-battery.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

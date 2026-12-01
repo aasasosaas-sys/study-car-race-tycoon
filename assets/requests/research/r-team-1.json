@@ -1,0 +1,13 @@
+{
+  "id": "research-r-team-1",
+  "category": "ui-icon",
+  "purpose": "research lab image for r-team-1",
+  "style": "ui-icon",
+  "prompt": "Subject: a handshake over a small trophy and a sponsor badge shield, blank badge, gold accents. No text, no letters.",
+  "final": {
+    "path": "public/images/research/r-team-1.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

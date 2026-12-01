@@ -1,0 +1,13 @@
+{
+  "id": "research-r-batt-5",
+  "category": "ui-icon",
+  "purpose": "research lab image for r-batt-5",
+  "style": "ui-icon",
+  "prompt": "Subject: a row of AA battery cells sorted on a matching tester tray, two highlighted as a matched pair. No text, no letters.",
+  "final": {
+    "path": "public/images/research/r-batt-5.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

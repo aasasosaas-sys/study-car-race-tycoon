@@ -1,0 +1,13 @@
+{
+  "id": "research-r-lv-prize",
+  "category": "ui-icon",
+  "purpose": "research lab image for r-lv-prize",
+  "style": "ui-icon",
+  "prompt": "Subject: a stack of gold coins growing step by step like stairs, orange accent glow. No text, no letters.",
+  "final": {
+    "path": "public/images/research/r-lv-prize.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

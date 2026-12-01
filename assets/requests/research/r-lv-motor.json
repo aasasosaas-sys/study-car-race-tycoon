@@ -1,0 +1,13 @@
+{
+  "id": "research-r-lv-motor",
+  "category": "ui-icon",
+  "purpose": "research lab image for r-lv-motor",
+  "style": "ui-icon",
+  "prompt": "Subject: a motor on a tuning bench with a dial gauge and a rising level meter, orange accent glow. No text, no letters.",
+  "final": {
+    "path": "public/images/research/r-lv-motor.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

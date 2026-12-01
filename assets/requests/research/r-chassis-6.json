@@ -1,0 +1,13 @@
+{
+  "id": "research-r-chassis-6",
+  "category": "ui-icon",
+  "purpose": "research lab image for r-chassis-6",
+  "style": "ui-icon",
+  "prompt": "Subject: a miniature 4WD chassis on a gyroscope-like stand, level indicator and balance rings, stable posture. No text, no letters.",
+  "final": {
+    "path": "public/images/research/r-chassis-6.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

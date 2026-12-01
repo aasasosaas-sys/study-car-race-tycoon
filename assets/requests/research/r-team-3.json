@@ -1,0 +1,13 @@
+{
+  "id": "research-r-team-3",
+  "category": "ui-icon",
+  "purpose": "research lab image for r-team-3",
+  "style": "ui-icon",
+  "prompt": "Subject: an open notebook with study notes, a pencil and a small glowing lightbulb above it. No text, no letters.",
+  "final": {
+    "path": "public/images/research/r-team-3.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

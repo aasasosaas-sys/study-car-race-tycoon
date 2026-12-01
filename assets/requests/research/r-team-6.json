@@ -1,0 +1,13 @@
+{
+  "id": "research-r-team-6",
+  "category": "ui-icon",
+  "purpose": "research lab image for r-team-6",
+  "style": "ui-icon",
+  "prompt": "Subject: a large golden championship trophy with laurel wreath and spotlight beams. No text, no letters.",
+  "final": {
+    "path": "public/images/research/r-team-6.webp",
+    "size": 256,
+    "format": "webp",
+    "square": true
+  }
+}

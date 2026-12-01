@@ -1,0 +1,31 @@
+{
+  "id": "research-r-team-5",
+  "category": "ui-icon",
+  "purpose": "research lab image for r-team-5",
+  "request": "assets/requests/research/r-team-5.json",
+  "license": "Generated with OpenAI image generation (Codex CLI $imagegen) under the user's ChatGPT subscription; usage subject to OpenAI terms",
+  "revisions": [
+    {
+      "version": 1,
+      "status": "ok",
+      "created_at": "2026-12-01T19:46:31+09:00",
+      "finished_at": "2026-12-01T19:47:16+09:00",
+      "tool": "Codex CLI (codex-cli 0.172.0) $imagegen built-in image_gen",
+      "request_hash": "0a664b1b781c953a",
+      "prompt": "Subject: a team of small robot pit crew helpers around a charging station, synchronized work. No text, no letters.\n\nStyle: single game menu icon, glossy 3D-rendered object centered on a plain dark navy (#0a0c11) background, blue rim light, simple bold silhouette readable at 64 px, no text, no frame, square 1:1.\n\nVisual direction for every asset of this game: near-future, industrial, precise, premium. Dark garage atmosphere, blue and white accent lighting, carbon fiber, machined metal, metallic paint. Original designs only: no real brands, logos, trademarks or text unless explicitly requested. No watermark.",
+      "revise_note": null,
+      "raw": "assets/source/generated/research-r-team-5/v1.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "exit_code": 0
+    }
+  ],
+  "final": {
+    "path": "public/images/research/r-team-5.webp",
+    "from_version": 1,
+    "approved_at": "2026-12-01T19:47:16+09:00",
+    "bytes": 18700
+  }
+}
