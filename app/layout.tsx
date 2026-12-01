@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import TabBar from "@/components/ui/TabBar";
 import CloudSync from "@/components/cloud/CloudSync";
+import AccountGate from "@/components/cloud/AccountGate";
 import FastLoad from "@/components/app/FastLoad";
 
 const geistSans = Geist({
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <TabBar />
         <CloudSync />
+        <AccountGate />
         <FastLoad />
       </body>
     </html>

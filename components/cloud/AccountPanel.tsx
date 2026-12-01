@@ -15,9 +15,9 @@ const STATUS: Record<CloudStatus, string> = {
   error: "同期できませんでした",
 };
 
-export default function AccountPanel() {
+export default function AccountPanel({ initialMode = "login" }: { initialMode?: "login" | "signup" }) {
   const c = useCloud();
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [mode, setMode] = useState<"login" | "signup">(initialMode);
   const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -87,7 +87,7 @@ export default function AccountPanel() {
               ログアウト
             </button>
           </div>
-          <p className="text-[11px] text-zinc-500">ログアウトしても、この端末のデータはそのまま残ります。</p>
+          <p className="text-[11px] text-zinc-500">ログアウトすると、もう一度ログインするまで遊べません（この端末のデータは残ります）。</p>
         </div>
       ) : (
         c.status !== "off" && (
@@ -132,7 +132,7 @@ export default function AccountPanel() {
               {busy ? "送信中…" : mode === "signup" ? "登録する" : "ログイン"}
             </button>
             <p className="text-[11px] text-zinc-500">
-              {mode === "signup" ? "登録すると、この端末の今のセーブがアカウントに保存されます。メールは使わないので、パスワードを忘れると戻せません。" : "ログインすると、アカウントのセーブとこの端末のセーブをそろえます（食い違うときはどちらを使うか聞きます）。"}
+              {mode === "signup" ? "登録すると、この端末の今のセーブがアカウントに保存されます。メールは使わないので、パスワードを忘れると戻せません。" : "ログインすると、アカウント（クラウド）のセーブで遊べます。この端末でもアカウントなしで遊んでいたときだけ、初回にどちらを使うか聞きます。"}
             </p>
           </form>
         )
