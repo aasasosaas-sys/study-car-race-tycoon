@@ -30,8 +30,10 @@ export interface SampleManifest {
   roller: Record<string, LoopSet>;
   washboard: LoopSet;
   brake: LoopSet;
-  oneShots: Record<"land" | "bump" | "crash" | "lap" | "pitBeep" | "whoosh" | "buzzer", string[]>;
+  oneShots: Record<"land" | "bump" | "crash" | "lap" | "pitBeep" | "whoosh" | "buzzer", string[]> & { damperClack?: string[] };
   ambience?: string;
+  /** generated loop of the rollers scraping along the wall (audio/cornerSounds.ts); synthesised if missing */
+  wallScrape?: string;
 }
 
 const cache = new Map<string, Promise<AudioBuffer>>();
@@ -153,6 +155,8 @@ export class SampleMachineAudio {
   private wasAir = false;
   private last = { lap: -1, mode: "" as SimState["mode"] | "", hump: -1, sectionStart: -1, landed: true, beepAt: 0, motorRps: 0, dHits: 0, clankAt: 0 };
   private corner: CornerVoice;
+  /** generated damper clacks (one hit each); the synthesised clack is used until they are loaded */
+  private clacks: AudioBuffer[] = [];
   readonly ready: Promise<void>;
 
   constructor(ctx: AudioContext, out: AudioNode, manifest: SampleManifest, profile: SoundProfile, geo: MachineGeometry) {
@@ -199,6 +203,17 @@ export class SampleMachineAudio {
     if (wash) wash.out.connect(this.bus);
     if (brake) brake.out.connect(this.bus);
     Object.assign(this.layers, { gear, wash, brake });
+    if (this.m.wallScrape) {
+      const b = await load(this.ctx, this.m.wallScrape).catch(() => null);
+      if (this.disposed) return;
+      if (b) this.corner.setScrape(b);
+    }
+    const clacks = this.m.oneShots.damperClack;
+    if (clacks?.length) {
+      const list = await Promise.all(clacks.map((f) => load(this.ctx, f).catch(() => null)));
+      if (this.disposed) return;
+      this.clacks = list.filter((b): b is AudioBuffer => !!b);
+    }
     if (this.m.ambience) {
       const b = await load(this.ctx, this.m.ambience);
       if (this.disposed) return;
@@ -311,7 +326,7 @@ export class SampleMachineAudio {
     // mass dampers: each new hit of a weight on its stop (from the physics) is a metallic clack
     const hits = state.damperHits ?? 0;
     if (running && this.profile.damper && hits > L2.dHits && t >= L2.clankAt) {
-      playClank(this.ctx, this.bus, this.profile.damper, state.damperHitV ?? 0.1, 1.3);
+      playClank(this.ctx, this.bus, this.profile.damper, state.damperHitV ?? 0.1, 1.3, this.clacks);
       L2.clankAt = t + 0.035;
     }
     L2.dHits = hits;

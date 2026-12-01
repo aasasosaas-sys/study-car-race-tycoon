@@ -1,0 +1,14 @@
+{
+  "name": "damper-clack-10",
+  "tool": "Stable Audio Open Small (local, stable-audio-tools)",
+  "license": "Stability AI Community License",
+  "created_at": "2026-12-02T06:49:30+09:00",
+  "kind": "oneshot (one hit cut from a generated rattle)",
+  "source": "candidates/damper-rattle-cand4.m4a",
+  "picked_by": "user, by ear (candidates 2 and 5)",
+  "prompt": "plastic toy car shaken in hand, loose weights clicking against hard plastic, dry short plastic clicks, high quality close-up studio recording, clean, no music, no voices",
+  "seed": 6004,
+  "decay_ms": 6,
+  "centroid": 5818,
+  "tail": 0.03
+}

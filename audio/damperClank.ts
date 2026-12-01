@@ -117,17 +117,22 @@ function buffers(ctx: AudioContext, v: DamperVoice): AudioBuffer[] {
   return list;
 }
 
-/** Plays one clack. `hitSpeed` is the weight's speed into the stop [m/s]. */
-export function playClank(ctx: AudioContext, dest: AudioNode, v: DamperVoice, hitSpeed: number, gain = 1) {
+/**
+ * Plays one clack. `hitSpeed` is the weight's speed into the stop [m/s]. `samples`: generated clacks
+ * (public/audio/damper-clack-*.m4a, picked by the user by ear); they are played lower for heavier weights.
+ * Without them the synthesised clack is used.
+ */
+export function playClank(ctx: AudioContext, dest: AudioNode, v: DamperVoice, hitSpeed: number, gain = 1, samples: AudioBuffer[] = []) {
   const level = Math.min(1, Math.max(0, (hitSpeed - 0.03) / 0.35)) ** 0.8 * gain;
   if (level < 0.03) return;
-  const list = buffers(ctx, v);
+  const list = samples.length ? samples : buffers(ctx, v);
   const s = ctx.createBufferSource();
   s.buffer = list[Math.floor(Math.random() * list.length)];
-  // a harder hit is a touch brighter
-  s.playbackRate.value = 0.96 + Math.random() * 0.06 + Math.min(0.05, hitSpeed * 0.05);
+  // heavier weight → lower (relative to the light set); a harder hit is a touch brighter
+  const weight = samples.length ? v.pitch / 2550 : 1;
+  s.playbackRate.value = weight * (0.96 + Math.random() * 0.06 + Math.min(0.05, hitSpeed * 0.05));
   const g = ctx.createGain();
-  g.gain.value = level;
+  g.gain.value = level * (samples.length ? 0.55 : 1);
   s.connect(g).connect(dest);
   s.start();
 }

@@ -136,6 +136,7 @@ export class CornerVoice {
   private dest: AudioNode;
   private scrapeGain: GainNode;
   private scrapeSrc: AudioBufferSourceNode;
+  private tone: BiquadFilterNode;
   private wasCorner = false;
   private lastPanel = -1;
   private hitAt = 0;
@@ -148,15 +149,36 @@ export class CornerVoice {
     this.scrapeSrc = ctx.createBufferSource();
     this.scrapeSrc.buffer = b.scrape;
     this.scrapeSrc.loop = true;
-    const tone = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 7000 - rollerSoft * 4000, Q: 0.5 });
+    const tone = (this.tone = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 7000 - rollerSoft * 4000, Q: 0.5 }));
     this.scrapeGain = ctx.createGain();
     this.scrapeGain.gain.value = 0;
     this.scrapeSrc.connect(tone).connect(this.scrapeGain).connect(dest);
     this.scrapeSrc.start();
   }
 
+  /** Use a generated scrape loop (public/audio/wall-scrape.m4a) instead of the synthesised one. */
+  setScrape(buffer: AudioBuffer) {
+    const old = this.scrapeSrc;
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    src.loopStart = 0;
+    src.playbackRate.value = old.playbackRate.value;
+    // start somewhere random so two machines do not scrape in unison
+    src.connect(this.tone);
+    src.start(0, Math.random() * buffer.duration);
+    try {
+      old.stop();
+    } catch {
+      /* not started */
+    }
+    old.disconnect();
+    this.scrapeSrc = src;
+  }
+
   setRollerSoft(soft: number) {
     this.rollerSoft = soft;
+    this.tone.frequency.value = 7000 - soft * 4000;
   }
 
   private play(buf: AudioBuffer, level: number) {

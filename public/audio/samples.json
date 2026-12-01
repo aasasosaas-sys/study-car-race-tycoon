@@ -322,6 +322,18 @@
     "buzzer": [
       "sfx-buzzer-1.m4a",
       "sfx-buzzer-2.m4a"
+    ],
+    "damperClack": [
+      "damper-clack-1.m4a",
+      "damper-clack-2.m4a",
+      "damper-clack-3.m4a",
+      "damper-clack-4.m4a",
+      "damper-clack-5.m4a",
+      "damper-clack-6.m4a",
+      "damper-clack-7.m4a",
+      "damper-clack-8.m4a",
+      "damper-clack-9.m4a",
+      "damper-clack-10.m4a"
     ]
   },
   "gear": {
@@ -348,5 +360,6 @@
       }
     ]
   },
-  "ambience": "ambience.m4a"
+  "ambience": "ambience.m4a",
+  "wallScrape": "wall-scrape.m4a"
 }

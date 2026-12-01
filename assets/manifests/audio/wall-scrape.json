@@ -1,0 +1,21 @@
+{
+  "name": "wall-scrape",
+  "tool": "Stable Audio Open Small (local, stable-audio-tools)",
+  "license": "Stability AI Community License",
+  "created_at": "2026-12-02T06:49:29+09:00",
+  "kind": "loop",
+  "source": [
+    "candidates/wall-scrape-cand1.m4a",
+    "candidates/wall-scrape-cand2.m4a"
+  ],
+  "picked_by": "user, by ear (candidates 2 and 3)",
+  "prompts": [
+    "toy car pressed against a plastic guide wall, rollers grinding along the wall, steady scraping and rattling noise, high quality close-up studio recording, clean, no music, no voices",
+    "close-up of plastic wheels rubbing along a plastic rail at high speed, continuous dry scraping roar, high quality close-up studio recording, clean, no music, no voices"
+  ],
+  "seeds": [
+    5001,
+    5002
+  ],
+  "seconds": 5.3
+}
