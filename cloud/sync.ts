@@ -224,6 +224,11 @@ async function sendCard(uid: string) {
     sessionId: s.active?.id ?? null,
   };
   await rpc("circuit_card", { p_id: uid, p_token: token(), p_card: card });
+  // just started studying: tell the lap battle opponents (push, SQL 007; once per session)
+  if (card.status === "study" && card.sessionId) {
+    const sid = card.sessionId;
+    void import("@/cloud/push").then((m) => m.notifyStudyStart(sid)).catch(() => undefined);
+  }
 }
 
 /** Compare local and cloud, then take / upload / ask. */

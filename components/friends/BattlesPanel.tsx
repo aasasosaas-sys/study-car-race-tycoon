@@ -12,6 +12,7 @@ import { COURSES } from "@/game/circuits/catalog";
 import { getCourse } from "@/game/catalog";
 import { isCourseUnlocked } from "@/game/circuits/unlock";
 import { formatDuration } from "@/game/study/timer";
+import BattlePushToggle from "./BattlePushToggle";
 
 function remaining(ms: number): string {
   if (ms <= 0) return "終了";
@@ -74,6 +75,7 @@ export default function BattlesPanel({ onError }: { onError: (e: unknown) => voi
       <p className="text-xs text-zinc-400">
         フレンドと同じコースで2日間（48時間）、勉強で走った周回数を競います。そのコースで勉強した分だけが数えられます（勉強を終えたときに送られ、走行中の分も1分ごとに表示されます）。
       </p>
+      <BattlePushToggle />
       {note && (
         <div className="rounded-xl bg-amber-500/15 px-3 py-2 text-sm text-amber-100" onClick={() => setNote(null)}>
           {note}

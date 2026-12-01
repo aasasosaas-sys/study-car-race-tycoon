@@ -5,6 +5,7 @@
  *  - models, images, textures, audio, icons: from the cache at once, refreshed in the background
  *  - pages (navigation): network first (new versions show up), the cached page when offline
  * Cross-origin requests (Supabase etc.) are not touched.
+ * Push: lap battle notices ("your opponent started studying", cloud/push.ts); a tap opens the battles tab.
  */
 const VERSION = "v1";
 const STATIC = `circuit-static-${VERSION}`;
@@ -79,4 +80,41 @@ self.addEventListener("fetch", (event) => {
   }
   // RSC payloads (.txt) and the rest: network, cache as a fallback
   event.respondWith(networkFirst(req));
+});
+
+self.addEventListener("push", (event) => {
+  let d = {};
+  try {
+    d = event.data ? event.data.json() : {};
+  } catch {
+    d = { body: event.data ? event.data.text() : "" };
+  }
+  const scope = self.registration.scope;
+  event.waitUntil(
+    self.registration.showNotification(d.title || "勉強サーキット", {
+      body: d.body || "",
+      tag: d.tag,
+      icon: `${scope}icons/icon-192.png`,
+      badge: `${scope}icons/icon-192.png`,
+      data: { url: new URL(d.url || "", scope).href },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || self.registration.scope;
+  event.waitUntil(
+    (async () => {
+      const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+      for (const w of wins) {
+        if (w.url.startsWith(self.registration.scope) && "focus" in w) {
+          await w.focus();
+          if ("navigate" in w) await w.navigate(url).catch(() => undefined);
+          return;
+        }
+      }
+      await self.clients.openWindow(url);
+    })(),
+  );
 });

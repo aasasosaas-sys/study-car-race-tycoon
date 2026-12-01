@@ -38,7 +38,10 @@ function MachineThumb({ id }: { id: string | null }) {
 
 export default function FriendsScreen() {
   const { userId, status } = useCloud();
-  const [tab, setTab] = useState<"friends" | "battles" | "ranking">("friends");
+  // a battle notification opens ?tab=battles
+  const [tab, setTab] = useState<"friends" | "battles" | "ranking">(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "battles" ? "battles" : "friends",
+  );
   const [friends, setFriends] = useState<Friend[] | null>(null);
   const [rank, setRank] = useState<{ rows: RankRow[]; me?: number | null } | null>(null);
   const [scope, setScope] = useState<"friends" | "all">("friends");
