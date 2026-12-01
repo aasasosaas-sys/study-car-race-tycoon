@@ -19,15 +19,18 @@ const log = (id: string, events: [string, number][]): StudySessionLog => ({
 describe("confirmSession", () => {
   const args = { machine: MACHINE_001, course: TRAINING_CIRCUIT, tzOffsetMinutes: -540 };
 
-  it("a harder course pays prize money on top of the study reward, scaled by clean laps", () => {
+  it("every lap run pays coins on top of the study reward", () => {
     const l = log("p", [["start", 0], ["end", 60]]);
     const easy = confirmSession({ ...args, profile: newProfile(), log: l, now: T0 + 60 * MIN });
     const hard = confirmSession({ ...args, course: CROSS_EIGHT, profile: newProfile(), log: l, now: T0 + 60 * MIN });
-    expect(easy.record!.prizeCoins).toBe(0);
-    expect(hard.record!.studyCoins).toBe(600);
-    expect(hard.record!.courseOuts).toBe(0);
-    expect(hard.record!.prizeCoins).toBe(150); // 600 × 0.25 × 100 %
-    expect(hard.profile.wallet.coins).toBe(3000 + 750);
+    for (const o of [easy, hard]) {
+      const r = o.record!;
+      expect(r.studyCoins).toBe(600);
+      expect(r.prizeLaps).toBe(r.laps);
+      expect(r.prizeCoins).toBe(Math.floor(r.laps * r.coinsPerLap! + 1e-9));
+      expect(r.prizeCoins).toBeGreaterThan(0);
+      expect(o.profile.wallet.coins).toBe(4500 + 600 + r.prizeCoins!);
+    }
   });
 
   it("rewards study time, runs the race and records history", () => {
@@ -35,7 +38,7 @@ describe("confirmSession", () => {
     expect(out.alreadyConfirmed).toBe(false);
     expect(out.record?.studyMs).toBe(60 * MIN);
     expect(out.record?.breakMs).toBe(5 * MIN);
-    expect(out.profile.wallet.coins).toBe(3000 + 600);
+    expect(out.profile.wallet.coins).toBe(4500 + 600 + out.record!.prizeCoins!);
     expect(out.profile.wallet.researchTenths).toBe(60);
     expect(out.profile.wallet.medals).toBe(1); // daily-60
     expect(out.profile.inventory["material-box"]).toBe(1);

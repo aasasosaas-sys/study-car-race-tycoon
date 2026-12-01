@@ -40,7 +40,7 @@ describe("shop actions", () => {
     expect(r1.ok).toBe(true);
     if (!r1.ok) return;
     p = r1.profile;
-    expect(p.wallet.coins).toBe(3000 - 1800);
+    expect(p.wallet.coins).toBe(4500 - 1800 * 1.5);
     expect(buyPart(p, "motor-speed")).toEqual({ ok: false, error: "すでに持っています" });
     expect(buyPart(p, "motor-hyper")).toEqual({ ok: false, error: "コインが足りません" });
     const r2 = equipPart(p, "motor-speed");

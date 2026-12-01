@@ -38,7 +38,7 @@ describe("medal exchange", () => {
   it("trades medals for items and machines", () => {
     const p = { ...newProfile(), wallet: { coins: 0, researchTenths: 0, medals: 3 } };
     const a = exchangeMedals(p, "medal-coins");
-    expect(a.ok && a.profile.wallet.coins === 2000 && a.profile.wallet.medals === 2).toBe(true);
+    expect(a.ok && a.profile.wallet.coins === 3000 && a.profile.wallet.medals === 2).toBe(true);
     expect(exchangeMedals(p, "medal-special-box").ok).toBe(true);
     expect(machineMedalPrice("machine-002")).toBe(2);
     const m = exchangeMachine(p, "machine-002");

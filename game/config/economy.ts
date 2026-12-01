@@ -2,7 +2,18 @@
  * 経済バランス設定（暫定値）。報酬レートはここだけで管理する。
  * 値を変更した場合は SIM_VERSION とは独立に ECONOMY_VERSION を上げること。
  */
-export const ECONOMY_VERSION = 2; // 2: course prize money
+export const ECONOMY_VERSION = 3; // 2: course prize money, 3: prize per lap run + prices ×1.5
+
+/**
+ * Shop prices (parts, machines, chargers, custom machine) are the catalogue values × this.
+ * Raised to 1.5 when every lap started to pay coins (income went up about 1.5×).
+ */
+export const PRICE_SCALE = 1.5;
+
+/** A catalogue price in today's coins (rounded to 50; free stays free). */
+export function scalePrice(base: number): number {
+  return base <= 0 ? 0 : Math.round((base * PRICE_SCALE) / 50) * 50;
+}
 
 export const STUDY_REWARD = {
   /** 勉強1分あたりのコイン */
@@ -29,7 +40,7 @@ export const LIFETIME_MILESTONES = [
 ] as const;
 
 export const STARTING_BALANCE = {
-  coins: 3000,
+  coins: 4500,
   research: 0,
   medals: 0,
 } as const;

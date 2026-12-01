@@ -7,6 +7,7 @@ import { MACHINE_COLORS } from "./colors";
 import { customMachine, machineMods, machineWork } from "../custom/registry";
 import { workEffect } from "../custom/machining";
 import type { MachineSpec } from "./types";
+import { scalePrice } from "../config/economy";
 
 export interface LineupEntry {
   id: string;
@@ -31,7 +32,7 @@ export interface LineupEntry {
 export type Chassis = "single" | "double";
 export const CHASSIS_LABEL: Record<Chassis, string> = { single: "片軸シャーシ", double: "両軸シャーシ" };
 
-export const LINEUP: LineupEntry[] = [
+const BASE_LINEUP: LineupEntry[] = [
   { id: "machine-001", name: "Machine 001", tagline: "バランス型の初号機", price: 0, baseMassKg: 0.065, cgHeight: 0.0175, dragArea: 0.0018, chassis: "single", maxTireMm: 28 },
   { id: "machine-002", name: "Crimson Arrow", tagline: "空気抵抗が小さく最高速寄り", price: 4000, baseMassKg: 0.063, cgHeight: 0.0172, dragArea: 0.0014, chassis: "single", maxTireMm: 26 },
   { id: "machine-003", name: "Iron Bison", tagline: "重いが低重心。コーナーに強い", price: 4500, baseMassKg: 0.076, cgHeight: 0.016, dragArea: 0.0024, chassis: "double", maxTireMm: 31 },
@@ -65,6 +66,9 @@ export const LINEUP: LineupEntry[] = [
   { id: "machine-031", name: "Rally Comet", tagline: "ラリーカー風。オールラウンダー", price: 8500, baseMassKg: 0.066, cgHeight: 0.0175, dragArea: 0.0019, chassis: "single", maxTireMm: 28 },
   { id: "machine-032", name: "Obsidian King", tagline: "最上級のフラッグシップ。全方位に強い", price: 18000, baseMassKg: 0.058, cgHeight: 0.0158, dragArea: 0.0012, chassis: "double", maxTireMm: 28 },
 ];
+
+/** Prices are the catalogue values above × PRICE_SCALE. */
+export const LINEUP: LineupEntry[] = BASE_LINEUP.map((m) => ({ ...m, price: scalePrice(m.price) }));
 
 /** Lineup machine, or a player-made machine built on one of the lineup body shapes. */
 export function lineupEntry(id: string): LineupEntry {

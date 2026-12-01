@@ -27,10 +27,14 @@ export interface SessionRecord {
   coins: number;
   /** guaranteed study reward part */
   studyCoins?: number;
-  /** course prize part (harder course × clean laps) */
+  /** lap prize part (laps run × coins per lap of the course) */
   prizeCoins?: number;
   prizeMultiplier?: number;
+  /** old sessions (before the per-lap prize): share of clean laps */
   cleanRatio?: number;
+  /** laps paid by the lap prize, and coins per lap */
+  prizeLaps?: number;
+  coinsPerLap?: number;
   courseId?: string;
   researchTenths: number;
   unlocked: string[];

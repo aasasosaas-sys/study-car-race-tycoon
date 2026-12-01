@@ -35,13 +35,13 @@ describe("machine lineup", () => {
 
 describe("buy / select machines", () => {
   it("buys with coins and switches", () => {
-    let p = { ...newProfile(), wallet: { coins: 5000, researchTenths: 0, medals: 0 } };
+    let p = { ...newProfile(), wallet: { coins: 7500, researchTenths: 0, medals: 0 } };
     expect(selectMachine(p, "machine-002").ok).toBe(false);
     const r = buyMachine(p, "machine-002");
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     p = r.profile;
-    expect(p.wallet.coins).toBe(1000);
+    expect(p.wallet.coins).toBe(1500);
     expect(buyMachine(p, "machine-002").ok).toBe(false);
     expect(buyMachine(p, "machine-012")).toEqual({ ok: false, error: "コインが足りません" });
     const s = selectMachine(p, "machine-002");

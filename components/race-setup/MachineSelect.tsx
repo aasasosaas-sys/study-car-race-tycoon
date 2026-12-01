@@ -155,10 +155,9 @@ export default function MachineSelect({ onBack, onRace }: { onBack: () => void; 
         <div className="mt-2 border-t border-white/10 pt-2 text-[11px] text-zinc-400">
           {bench ? (
             <div className="flex flex-wrap gap-x-3">
-              <span>予想ラップ {bench.bestLapS ? `${bench.bestLapS.toFixed(2)}秒` : "完走できず"}</span>
+              {bench.bestLapS && <span>試走ラップ {bench.bestLapS.toFixed(2)}秒</span>}
               <span>最高 {(bench.topSpeed * 3.6).toFixed(1)}km/h</span>
               <span>電池 {Math.round(bench.batteryMinutes)}分</span>
-              <span className={bench.cornerRisk > 0.95 ? "text-rose-300" : ""}>{bench.cornerRisk > 1 ? "飛び出す！" : bench.cornerRisk > 0.95 ? "ギリギリ" : "安定"}</span>
             </div>
           ) : (
             "このコースでの試走を計算中…"

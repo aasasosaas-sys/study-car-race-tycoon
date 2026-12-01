@@ -104,9 +104,9 @@ export default function ShopScreen() {
           <div className="text-xs tracking-widest text-sky-300">CURRENT SETUP</div>
           <div className="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
             <Metric label="最高速度" value={current ? `${(current.topSpeed * 3.6).toFixed(1)} km/h` : "計算中…"} />
-            <Metric label="ベストラップ" value={!current ? "計算中…" : current.bestLapS ? `${current.bestLapS.toFixed(2)} 秒` : "完走できず"} />
+            <Metric label="ベストラップ" value={!current ? "計算中…" : current.bestLapS ? `${current.bestLapS.toFixed(2)} 秒` : "—"} />
             <Metric label="電池の持ち" value={current ? `約 ${Math.round(current.batteryMinutes)} 分` : "計算中…"} />
-            <Metric label="飛び出し" value={!current ? "計算中…" : current.cornerRisk > 1 ? "飛び出す！" : current.cornerRisk > 0.95 ? "ギリギリ" : "安定"} warn={!!current && current.cornerRisk > 0.95} />
+            <Metric label="重さ" value={current ? `${Math.round(current.massG)} g` : "計算中…"} />
           </div>
           <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
             {CATEGORIES.map((c) => {
@@ -184,10 +184,9 @@ export default function ShopScreen() {
                     {b && (
                       <div className="mt-2 flex flex-wrap gap-x-3 text-[11px] text-zinc-400">
                         <span>最高速 {(b.topSpeed * 3.6).toFixed(1)}km/h</span>
-                        <span>ラップ {b.bestLapS ? `${b.bestLapS.toFixed(2)}秒` : "完走できず"}</span>
+                        {b.bestLapS && <span>ラップ {b.bestLapS.toFixed(2)}秒</span>}
                         <span>電池 {Math.round(b.batteryMinutes)}分</span>
                         <span>{Math.round(b.massG)}g</span>
-                        {b.cornerRisk > 1 && <span className="text-rose-300">飛び出す</span>}
                       </div>
                     )}
                   </div>
@@ -255,9 +254,8 @@ export default function ShopScreen() {
                 {b && current && !equipped && (
                   <div className="mt-2 flex flex-wrap gap-x-3 text-[11px] text-zinc-400">
                     <span>最高速 {fmtDelta((b.topSpeed - current.topSpeed) * 3.6, 1, "km/h") ?? "±0"}</span>
-                    <span>ラップ {b.bestLapS && current.bestLapS ? fmtDelta(b.bestLapS - current.bestLapS, 2, "秒", false) ?? "±0" : b.bestLapS ? "完走可" : <span className="text-rose-300">完走できず</span>}</span>
+                    {b.bestLapS && current.bestLapS && <span>ラップ {fmtDelta(b.bestLapS - current.bestLapS, 2, "秒", false) ?? "±0"}</span>}
                     <span>電池 {fmtDelta(b.batteryMinutes - current.batteryMinutes, 0, "分") ?? "±0"}</span>
-                    {b.cornerRisk > 1 && <span className="text-rose-300">飛び出す</span>}
                   </div>
                 )}
               </div>

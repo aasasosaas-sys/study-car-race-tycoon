@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cleanRatio, COURSE_PRIZE, coursePrize, difficultyStars, prizeMultiplier } from "../../game/economy/coursePrize";
+import { cleanRatio, coinsPerLap, COURSE_PRIZE, difficultyStars, lapPrize, LAP_COIN_PER_M, prizeMultiplier } from "../../game/economy/coursePrize";
+import { courseGeometry } from "../../game/circuits/geometry";
 import { COURSES } from "../../game/circuits/catalog";
 
 describe("course prize", () => {
@@ -10,10 +11,16 @@ describe("course prize", () => {
     expect(prizeMultiplier(byUnlock[byUnlock.length - 1])).toBe(Math.max(...Object.values(COURSE_PRIZE)));
   });
 
-  it("pays study × (multiplier − 1) × clean-lap ratio", () => {
-    expect(coursePrize(600, { id: "athletic-tower" }, { laps: 100, courseOuts: 0 }).coins).toBe(690);
-    expect(coursePrize(600, { id: "athletic-tower" }, { laps: 100, courseOuts: 50 }).coins).toBe(345);
-    expect(coursePrize(600, { id: "training-circuit" }, { laps: 100, courseOuts: 0 }).coins).toBe(0);
+  it("pays per lap run: laps × lap length × rate × multiplier", () => {
+    const training = COURSES.find((c) => c.id === "training-circuit")!;
+    const tower = COURSES.find((c) => c.id === "athletic-tower")!;
+    expect(coinsPerLap(training)).toBeCloseTo(courseGeometry(training).lapLength * LAP_COIN_PER_M, 9);
+    expect(coinsPerLap(tower)).toBeCloseTo(courseGeometry(tower).lapLength * LAP_COIN_PER_M * prizeMultiplier(tower), 9);
+    const p = lapPrize(training, 100);
+    expect(p.laps).toBe(100);
+    expect(p.coins).toBe(Math.floor(100 * coinsPerLap(training) + 1e-9));
+    expect(lapPrize(training, 200).coins).toBeGreaterThan(p.coins); // more laps, more coins
+    expect(lapPrize(training, 0).coins).toBe(0);
   });
 
   it("flying off more often than finishing laps earns no prize", () => {

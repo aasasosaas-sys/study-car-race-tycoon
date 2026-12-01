@@ -1,6 +1,7 @@
 /** Player-made content: custom courses, custom machines and per-machine body mods (pure data). */
 import type { Course, Segment } from "../circuits/course";
 import type { Chassis } from "../machines/lineup";
+import { scalePrice } from "../config/economy";
 
 export interface JudgeRun {
   build: string;
@@ -64,4 +65,4 @@ export interface CustomMachine {
   createdAt: number;
 }
 
-export const CUSTOM_MACHINE_PRICE = 6000;
+export const CUSTOM_MACHINE_PRICE = scalePrice(6000);

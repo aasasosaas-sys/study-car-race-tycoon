@@ -9,6 +9,7 @@ import { BATTERY_NIMH_2AA, MOTOR_SPEED, MOTOR_STANDARD } from "../machines/catal
 import type { Chassis } from "../machines/lineup";
 import type { BatterySpec, MotorSpec } from "../machines/types";
 import { TAMIYA_PARTS } from "./catalogTamiya";
+import { scalePrice } from "../config/economy";
 
 export type PartCategory = "body" | "motor" | "gear" | "tire" | "roller" | "brake" | "damper" | "bearing" | "plate" | "battery" | "electric";
 
@@ -93,7 +94,7 @@ const BATTERY_LIGHT: BatterySpec = { ...BATTERY_NIMH_2AA, id: "battery-nimh-ligh
 const M = (id: string, m: MotorSpec, shaft: Chassis, description: string, price: number, rarity: Part["rarity"] = "common"): Part => ({ id, category: "motor", name: m.name, description, price, rarity, motor: m, shaft });
 const G = (id: string, name: string, gearRatio: number, efficiency: number, shaft: Chassis, description: string, price: number, rarity: Part["rarity"] = "common"): Part => ({ id, category: "gear", name, gearRatio, efficiency, shaft, description, price, rarity });
 
-export const PARTS: Part[] = [
+const BASE_PARTS: Part[] = [
   // ---- body shell material (same shape; the shell itself is swapped)
   { id: "body-abs", category: "body", name: "標準ボディ（ABS）", description: "丈夫な標準ボディ。", price: 0, rarity: "common", massKg: 0, cgDelta: 0, strength: 1, look: "solid" },
   { id: "body-clear", category: "body", name: "クリヤーボディ（ポリカ）", description: "薄いポリカーボネート製。軽くて中が透けて見える。軽い分ジャンプで飛ばされやすい。", price: 2400, rarity: "rare", massKg: -0.006, cgDelta: -0.0004, strength: 0.9, look: "clear" },
@@ -187,6 +188,9 @@ export const PARTS: Part[] = [
   // ---- modelled on the Tamiya grade-up parts line-up (see catalogTamiya.ts)
   ...TAMIYA_PARTS,
 ];
+
+/** Prices are the catalogue values above × PRICE_SCALE. */
+export const PARTS: Part[] = BASE_PARTS.map((p) => ({ ...p, price: scalePrice(p.price) }));
 
 /** Starter parts of the single-shaft layout (the double-shaft layout swaps motor and gear). */
 export const STARTER_PARTS: Record<PartCategory, string> = {

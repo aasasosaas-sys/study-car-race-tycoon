@@ -9,9 +9,7 @@ import { customCourseList } from "@/game/custom/registry";
 import type { Course } from "@/game/circuits/course";
 import { courseGeometry } from "@/game/circuits/geometry";
 import { isCourseUnlocked, msUntilUnlock } from "@/game/circuits/unlock";
-import { machineFor } from "@/game/catalog";
-import { useBenches } from "@/components/ui/useBenches";
-import { cleanRatio, difficultyStars, prizeMultiplier } from "@/game/economy/coursePrize";
+import { coinsPerLap, difficultyStars, prizeMultiplier } from "@/game/economy/coursePrize";
 
 const FEATURE_LABEL: Record<string, string> = {
   bank: "20°バンク",
@@ -102,26 +100,21 @@ function CourseMap({ course }: { course: Course }) {
 export default function CoursesScreen({ pick = false, onPicked }: { pick?: boolean; onPicked?: () => void } = {}) {
   const { hydrated, profile, active, selectCourse } = useGame();
   const [message, setMessage] = useState<string | null>(null);
-  const machine = useMemo(() => machineFor(profile), [profile]);
   // built-in courses + the player's own (index follows the profile)
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const allCourses = useMemo(() => [...COURSES, ...customCourseList()], [profile.customCourses]);
-  // test runs are computed a few at a time after the list is shown (only for unlocked courses)
-  const jobs = useMemo(() => allCourses.filter((c) => isCourseUnlocked(c, profile)).map((c) => ({ id: c.id, machine, course: c })), [allCourses, machine, profile]);
-  const { results: benches } = useBenches(jobs);
-  // test run per course → clean-lap ratio → expected coins per hour of study
-  const earnings = useMemo(
-    () =>
-      Object.fromEntries(
-        allCourses.flatMap((c) => {
-          const r = benches[c.id];
-          if (!r) return [];
-          const ratio = cleanRatio(r.laps, r.courseOuts);
-          return [[c.id, { ratio, perHour: Math.floor(600 + 600 * (prizeMultiplier(c) - 1) * ratio) }]];
-        }),
-      ),
-    [benches, allCourses],
-  );
+  // what actually happened on each course (my finished study sessions), never a prediction
+  const mine = useMemo(() => {
+    const out: Record<string, { runs: number; laps: number; bestLapS: number | null }> = {};
+    for (const h of profile.history) {
+      if (!h.courseId) continue;
+      const o = (out[h.courseId] ??= { runs: 0, laps: 0, bestLapS: null });
+      o.runs += 1;
+      o.laps += h.laps;
+      if (h.bestLapS != null && (o.bestLapS == null || h.bestLapS < o.bestLapS)) o.bestLapS = h.bestLapS;
+    }
+    return out;
+  }, [profile.history]);
 
   if (!hydrated) return <LoadingScreen label="セーブデータを読み込み中" />;
 
@@ -143,7 +136,8 @@ export default function CoursesScreen({ pick = false, onPicked }: { pick?: boole
         {[...allCourses].sort((a, b) => (a.unlockHours ?? 0) - (b.unlockHours ?? 0)).map((c) => {
           const unlocked = isCourseUnlocked(c, profile);
           const selected = profile.courseId === c.id;
-          const b = benches[c.id];
+          const r = mine[c.id];
+          const perLap = coinsPerLap(c);
           const lap = courseGeometry(c).lapLength;
           const left = msUntilUnlock(c, profile);
           return (
@@ -167,34 +161,20 @@ export default function CoursesScreen({ pick = false, onPicked }: { pick?: boole
                   </span>
                 ))}
               </div>
-              {unlocked && !b ? (
+              {unlocked ? (
                 <div className="mt-3 flex items-end justify-between gap-2">
-                  <div className="text-xs text-zinc-500">試走を計算中…</div>
-                  {pick && (
-                    <button onClick={() => { const err = selectCourse(c.id); if (err) setMessage(err); else onPicked?.(); }} className="rounded-xl bg-emerald-400 px-4 py-2 text-sm font-semibold text-black">
-                      このコースで走る ›
-                    </button>
-                  )}
-                </div>
-              ) : unlocked ? (
-                <div className="mt-3 flex items-end justify-between gap-2">
-                  <div className="grid grid-cols-4 gap-3 text-xs">
+                  <div className="grid grid-cols-3 gap-3 text-xs">
                     <div>
-                      <div className="text-zinc-500">予想ラップ</div>
-                      <div className="font-mono">{b.bestLapS ? `${b.bestLapS.toFixed(2)} 秒` : "完走できず"}</div>
+                      <div className="text-zinc-500">1周の賞金</div>
+                      <div className="font-mono text-amber-300">🪙{perLap.toFixed(2)}</div>
                     </div>
                     <div>
-                      <div className="text-zinc-500">最高速度</div>
-                      <div className="font-mono">{(b.topSpeed * 3.6).toFixed(1)} km/h</div>
+                      <div className="text-zinc-500">自分のベスト</div>
+                      <div className="font-mono">{r?.bestLapS ? `${r.bestLapS.toFixed(2)} 秒` : "—"}</div>
                     </div>
                     <div>
-                      <div className="text-zinc-500">1時間で</div>
-                      <div className="font-mono text-amber-300">🪙{earnings[c.id].perHour}</div>
-                      <div className="text-[10px] text-zinc-500">完走率 {Math.round(earnings[c.id].ratio * 100)}%</div>
-                    </div>
-                    <div>
-                      <div className="text-zinc-500">飛び出し</div>
-                      <div className={`font-mono ${b.cornerRisk > 0.95 ? "text-rose-300" : ""}`}>{b.cornerRisk > 1 ? "飛び出す！" : b.cornerRisk > 0.95 ? "ギリギリ" : "安定"}</div>
+                      <div className="text-zinc-500">走った周回</div>
+                      <div className="font-mono">{r ? `${r.laps.toLocaleString()} 周` : "まだ"}</div>
                     </div>
                   </div>
                   {pick ? (
@@ -221,7 +201,7 @@ export default function CoursesScreen({ pick = false, onPicked }: { pick?: boole
             </section>
           );
         })}
-        <p className="text-[11px] text-zinc-500">予想ラップなどは、いまのマシンとパーツで試走したシミュレーションの結果です。コインは勉強報酬（1分10枚）に、難しいコースほど高い賞金が上乗せされます。賞金は飛び出さずに走れた周の割合で決まります。飛び出すときは、重いマシン・低い重心・幅の広いローラーなどで安定させよう。</p>
+        <p className="text-[11px] text-zinc-500">コインは勉強報酬（1分10枚）に、走った周回の分の賞金が上乗せされます（周回 × 1周の賞金）。長いコース・難しいコースほど1周の賞金が高く、速く走り続けるマシンほどたくさん稼げます。ベストと周回は、実際に勉強して走った記録です。</p>
       </div>
     </div>
   );

@@ -5,7 +5,7 @@
  */
 import { DAILY_MILESTONES } from "../config/economy";
 import { computeSessionReward, dayKey } from "../economy/rewards";
-import { coursePrize } from "../economy/coursePrize";
+import { lapPrize } from "../economy/coursePrize";
 import type { Course } from "../circuits/course";
 import type { MachineSpec } from "../machines/types";
 import type { Profile, SessionRecord } from "../player/profile";
@@ -69,8 +69,8 @@ export function confirmSession(params: {
     recordSamples: false,
   });
 
-  // harder courses pay prize money on top, scaled by how cleanly the machine ran
-  const prize = coursePrize(reward.coins, course, sim);
+  // every lap actually run while studying pays coins on top (more per lap on longer / harder courses)
+  const prize = lapPrize(course, sim.laps);
   const wallet = { ...profile.wallet, coins: profile.wallet.coins + reward.coins + prize.coins, researchTenths: profile.wallet.researchTenths + reward.researchTenths };
   const inventory = { ...profile.inventory };
   const unlockedLabels: string[] = [];
@@ -98,7 +98,8 @@ export function confirmSession(params: {
     studyCoins: reward.coins,
     prizeCoins: prize.coins,
     prizeMultiplier: prize.multiplier,
-    cleanRatio: prize.cleanRatio,
+    prizeLaps: prize.laps,
+    coinsPerLap: prize.perLap,
     courseId: course.id,
     researchTenths: reward.researchTenths,
     unlocked: [...reward.dailyUnlocked, ...reward.lifetimeUnlocked],

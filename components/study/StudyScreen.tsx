@@ -211,7 +211,9 @@ export default function StudyScreen() {
                   </div>
                   <div className="flex justify-between">
                     <span>
-                      コース賞金（×{(lastOutcome.record.prizeMultiplier ?? 1).toFixed(2)}・完走率 {Math.round((lastOutcome.record.cleanRatio ?? 0) * 100)}%）
+                      {lastOutcome.record.prizeLaps !== undefined
+                        ? `周回賞金（${lastOutcome.record.prizeLaps}周 × ${(lastOutcome.record.coinsPerLap ?? 0).toFixed(2)}）`
+                        : `コース賞金（×${(lastOutcome.record.prizeMultiplier ?? 1).toFixed(2)}・完走率 ${Math.round((lastOutcome.record.cleanRatio ?? 0) * 100)}%）`}
                     </span>
                     <span className="font-mono">+{lastOutcome.record.prizeCoins ?? 0}</span>
                   </div>

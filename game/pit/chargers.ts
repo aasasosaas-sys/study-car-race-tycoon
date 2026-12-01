@@ -10,6 +10,7 @@
  *            without it the machine waits for the next break
  *  - twin:   two machines take turns: when the running one goes flat, the charged one goes out
  */
+import { scalePrice } from "../config/economy";
 import type { BatteryState } from "../machines/types";
 
 export type ChargerId = "charger-basic" | "charger-auto" | "charger-rapid" | "charger-dual" | "charger-dual-rapid" | "station-twin";
@@ -26,7 +27,7 @@ export interface ChargerSpec {
   twin: boolean;
 }
 
-export const CHARGERS: ChargerSpec[] = [
+const BASE_CHARGERS: ChargerSpec[] = [
   { id: "charger-basic", name: "基本充電器", description: "休憩中だけ 1.0A でゆっくり充電する。勉強中に電池が切れたら、次の休憩まで止まる。", price: 0, amps: 1.0, slots: 1, spares: 0, auto: false, twin: false },
   { id: "charger-auto", name: "自動ピット充電器", description: "勉強中に電池が切れても、ピットで 3.8A で充電して走りに戻る（80%まで）。", price: 2500, amps: 3.8, slots: 1, spares: 0, auto: true, twin: false },
   { id: "charger-rapid", name: "急速充電器", description: "6.5A の急速充電でピットの時間が短い。そのかわり充電のたびに電池が少し劣化する。", price: 6000, amps: 6.5, slots: 1, spares: 0, auto: true, twin: false },
@@ -34,6 +35,9 @@ export const CHARGERS: ChargerSpec[] = [
   { id: "charger-dual-rapid", name: "2本同時・急速充電器", description: "予備の電池1本を 3.8A で充電。積み替えも充電も速い上位モデル。", price: 11000, amps: 3.8, slots: 2, spares: 1, auto: true, twin: false },
   { id: "station-twin", name: "2台交代ステーション", description: "2台のマシンを 3.8A で同時に充電。走っているマシンの電池が切れたら、充電済みのもう1台が約20秒で交代して走る。マシンを2台持っている必要がある。", price: 15000, amps: 3.8, slots: 2, spares: 0, auto: true, twin: true },
 ];
+
+/** Prices are the catalogue values above × PRICE_SCALE. */
+export const CHARGERS: ChargerSpec[] = BASE_CHARGERS.map((c) => ({ ...c, price: scalePrice(c.price) }));
 
 export const DEFAULT_CHARGER: ChargerId = "charger-basic";
 /** Time to take the flat pack out and put a charged spare in [s] */

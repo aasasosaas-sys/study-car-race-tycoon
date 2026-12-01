@@ -3,6 +3,7 @@
  * reproduce exactly what a box gave (no client-side reroll by reloading).
  */
 import { PARTS, type Part } from "../parts/catalog";
+import { PRICE_SCALE } from "../config/economy";
 
 export type BoxId = "material-box" | "parts-box" | "special-parts-box";
 
@@ -41,10 +42,10 @@ export function openBox(box: BoxId, seed: number, owned: Record<string, number>)
   const r = rng(seed);
   const buyable = PARTS.filter((p) => p.price > 0);
   if (box === "material-box") {
-    return r() < 0.6 ? { kind: "coins", amount: 100 + Math.floor(r() * 201) } : { kind: "research", tenths: 10 + Math.floor(r() * 21) };
+    return r() < 0.6 ? { kind: "coins", amount: Math.round((100 + Math.floor(r() * 201)) * PRICE_SCALE) } : { kind: "research", tenths: 10 + Math.floor(r() * 21) };
   }
   const pool = box === "special-parts-box" ? buyable.filter((p) => p.rarity !== "common") : buyable;
-  if (box === "parts-box" && r() < 0.35) return { kind: "coins", amount: 200 + Math.floor(r() * 301) };
+  if (box === "parts-box" && r() < 0.35) return { kind: "coins", amount: Math.round((200 + Math.floor(r() * 301)) * PRICE_SCALE) };
   const part = pickPart(r, pool);
   if ((owned[part.id] ?? 0) > 0) return { kind: "duplicate", partId: part.id, coins: Math.round(part.price * 0.5) };
   return { kind: "part", partId: part.id };

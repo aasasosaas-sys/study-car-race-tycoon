@@ -1,11 +1,12 @@
 /**
- * Course prize money (pure): on top of the guaranteed study reward, harder courses pay a bonus,
- * scaled by how cleanly the machine actually ran (laps without flying off). Study stays the core
- * income; tuning a machine to finish a hard course is how you earn more.
+ * Course prize money (pure): on top of the guaranteed study reward, every lap the machine actually
+ * finished while studying pays coins. A lap pays by its length × the course multiplier (harder courses
+ * pay more per lap), so a faster, well-tuned machine that keeps running earns more.
  *
- *   prize = studyCoins × (course multiplier − 1) × clean-lap ratio
+ *   prize = laps × lapLength × LAP_COIN_PER_M × course multiplier
  */
 import type { Course } from "../circuits/course";
+import { courseGeometry } from "../circuits/geometry";
 
 /** Reward multiplier per course id (difficulty). Unknown courses pay no prize. */
 export const COURSE_PRIZE: Record<string, number> = {
@@ -32,21 +33,30 @@ export function difficultyStars(course: Pick<Course, "id"> & { prizeMultiplier?:
   return Math.max(1, Math.min(5, Math.round((prizeMultiplier(course) - 1) / 0.28) + 1));
 }
 
-/** Share of laps finished without a course-out (0..1). No laps → 0. */
+/** Share of laps finished without a course-out (0..1). No laps → 0. (Used by the course judge.) */
 export function cleanRatio(laps: number, courseOuts: number): number {
   if (laps <= 0) return 0;
   return Math.max(0, Math.min(1, (laps - courseOuts) / laps));
 }
 
+/** Lap prize: coins per metre of a finished lap, before the course multiplier. */
+export const LAP_COIN_PER_M = 0.03;
+
+/** Coins one finished lap pays on this course (longer and harder courses pay more per lap). */
+export function coinsPerLap(course: Course & { prizeMultiplier?: number }): number {
+  return courseGeometry(course).lapLength * LAP_COIN_PER_M * prizeMultiplier(course);
+}
+
 export interface CoursePrize {
   coins: number;
   multiplier: number;
-  cleanRatio: number;
+  laps: number;
+  perLap: number;
 }
 
-export function coursePrize(studyCoins: number, course: Pick<Course, "id"> & { prizeMultiplier?: number }, sim: { laps: number; courseOuts: number }): CoursePrize {
-  const multiplier = prizeMultiplier(course);
-  const ratio = cleanRatio(sim.laps, sim.courseOuts);
-  // tiny epsilon: 600 × 0.15 must give 90, not 89.999… → 89
-  return { coins: Math.floor(studyCoins * (multiplier - 1) * ratio + 1e-9), multiplier, cleanRatio: ratio };
+/** Prize for the laps actually run in the session: laps × coins per lap (rounded down at the end). */
+export function lapPrize(course: Course & { prizeMultiplier?: number }, laps: number): CoursePrize {
+  const perLap = coinsPerLap(course);
+  const n = Math.max(0, Math.floor(laps));
+  return { coins: Math.floor(n * perLap + 1e-9), multiplier: prizeMultiplier(course), laps: n, perLap };
 }

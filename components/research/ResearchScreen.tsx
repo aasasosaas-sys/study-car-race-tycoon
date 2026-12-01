@@ -162,7 +162,7 @@ export default function ResearchScreen() {
                 </div>
               ))}
             </div>
-            <div className="mt-2 text-xs text-zinc-400">マシンと交換（コインの代わりにメダルで。2,000コインごとにメダル1枚）</div>
+            <div className="mt-2 text-xs text-zinc-400">マシンと交換（コインの代わりにメダルで。3,000コインごとにメダル1枚）</div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {LINEUP.filter((m) => machineMedalPrice(m.id) !== null && !profile.machinesOwned.includes(m.id)).map((m) => {
                 const price = machineMedalPrice(m.id)!;
