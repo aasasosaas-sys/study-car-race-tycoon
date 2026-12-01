@@ -824,7 +824,7 @@ export default function TimeAttackScreen() {
       </div>
       {counting && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="animate-[fadein_0.3s_ease-out_both] text-6xl font-black italic text-white drop-shadow-[0_0_20px_rgba(56,189,248,0.8)]">
+          <div className="animate-[popin_0.3s_ease-out_both] text-6xl font-black italic text-white drop-shadow-[0_0_20px_rgba(56,189,248,0.8)]">
             {clockMs < 750 ? "READY" : "GO!"}
           </div>
         </div>
@@ -832,7 +832,7 @@ export default function TimeAttackScreen() {
 
       {phase === "done" && run && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-sm animate-[fadein_0.3s_ease-out_both] rounded-2xl border border-sky-400/30 bg-[#0d1220] p-4 text-center">
+          <div className="w-full max-w-sm animate-[popin_0.3s_ease-out_both] rounded-2xl border border-sky-400/30 bg-[#0d1220] p-4 text-center">
             <div className="text-xs tracking-widest text-sky-300">
               {course.name} ・ {TA_LAPS}周
             </div>

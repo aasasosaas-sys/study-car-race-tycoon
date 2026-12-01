@@ -139,7 +139,7 @@ export default function BoxOpening({
 
         <div className="min-h-[5.5rem]">
           {phase === "reveal" ? (
-            <div className="flex animate-[fadein_0.4s_ease-out_both] flex-col items-center gap-1">
+            <div className="flex animate-[popin_0.4s_ease-out_both] flex-col items-center gap-1">
               <div className="text-sm font-bold tracking-widest" style={{ color: glow.color }}>
                 {glow.title}
               </div>

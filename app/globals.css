@@ -37,6 +37,12 @@ body {
   to { opacity: 1; transform: translate(-50%, 0); }
 }
 
+/* the same fade-in for elements that are not centred with left-1/2 (fadein shifts them left by half) */
+@keyframes popin {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
 /* bottom tab bar (components/ui/TabBar.tsx): its height, and screen heights that leave room for it */
 :root {
   --tabbar: calc(3.5rem + env(safe-area-inset-bottom));
