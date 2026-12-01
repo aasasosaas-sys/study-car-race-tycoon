@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import StudyTimeEditor from "./StudyTimeEditor";
+import PartsSwapPanel from "@/components/garage/PartsSwapPanel";
 import { useGame } from "@/stores/gameStore";
 import { getCourse, machineFor, relayMachineFor, sessionProfile } from "@/game/catalog";
 import { activeCharger } from "@/game/pit/chargers";
@@ -55,6 +56,7 @@ export default function StudyScreen() {
   const [mode, setMode] = useState<TimerMode>("free");
   // ending: ask whether the time is right (a timer left running can be shortened before the result)
   const [ending, setEnding] = useState<null | "ask" | "edit">(null);
+  const [partsOpen, setPartsOpen] = useState(false);
   const [camMode, setCamMode] = useState<CameraMode>("chase");
   const follow = camMode !== "overview";
   const now = useNow(250);
@@ -166,6 +168,10 @@ export default function StudyScreen() {
               </button>
             </div>
           ) : (
+            <div className="flex flex-col gap-2">
+            <button onClick={() => setPartsOpen(true)} className="rounded-xl bg-white/10 py-2 text-sm">
+              🔧 パーツ交換（交換したときから新しいパーツで走ります）
+            </button>
             <div className="flex gap-2">
               {manualPaused || inAutoBreak ? (
                 <button onClick={resume} className="flex-1 rounded-xl bg-emerald-400 py-3 font-semibold text-black">
@@ -180,9 +186,16 @@ export default function StudyScreen() {
                 終了して結果へ
               </button>
             </div>
+            </div>
           )}
         </div>
       </div>
+
+      {partsOpen && active && (
+        <div className="absolute inset-x-0 bottom-0 z-20 max-h-[75%] overflow-y-auto rounded-t-2xl bg-[#11151d]/95 p-3 shadow-xl backdrop-blur" role="dialog" aria-label="パーツ交換">
+          <PartsSwapPanel onClose={() => setPartsOpen(false)} />
+        </div>
+      )}
 
       {ending && active && (
         <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-label="勉強を終了">

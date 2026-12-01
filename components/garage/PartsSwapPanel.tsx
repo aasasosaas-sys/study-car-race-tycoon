@@ -55,7 +55,7 @@ export default function PartsSwapPanel({ onClose }: { onClose: () => void }) {
           閉じる
         </button>
       </div>
-      {active && <div className="rounded-lg bg-amber-500/15 px-3 py-1.5 text-xs text-amber-100">走行中は交換できません（勉強を終えると交換できます）</div>}
+      {active && <div className="rounded-lg bg-sky-500/10 px-3 py-1.5 text-xs text-sky-100">走行中も交換できます。交換したときから新しいパーツで走ります</div>}
       {message && (
         <div className="rounded-lg bg-sky-500/15 px-3 py-1.5 text-xs text-sky-100" onClick={() => setMessage(null)}>
           {message}
@@ -75,7 +75,7 @@ export default function PartsSwapPanel({ onClose }: { onClose: () => void }) {
           return (
             <button
               key={p.id}
-              disabled={on || !fit.ok || !!active}
+              disabled={on || !fit.ok}
               onClick={() => {
                 const err = equip(p.id);
                 setMessage(err ?? `${p.name} を装着しました`);

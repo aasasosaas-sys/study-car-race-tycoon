@@ -135,7 +135,7 @@ export default function ShopScreen() {
             {message}
           </div>
         )}
-        {active && <div className="rounded-xl bg-amber-500/15 px-3 py-2 text-sm text-amber-100">走行中のため、購入はできますが交換は勉強の終了後になります。</div>}
+        {active && <div className="rounded-xl bg-sky-500/10 px-3 py-2 text-sm text-sky-100">走行中もパーツを交換できます。交換したときから新しいパーツで走ります。</div>}
 
         <nav className="flex gap-1 overflow-x-auto">
           <button onClick={() => setCat("machine")} className={`shrink-0 rounded-full px-4 py-1.5 text-sm ${cat === "machine" ? "bg-sky-500 text-black" : "bg-white/10"}`}>

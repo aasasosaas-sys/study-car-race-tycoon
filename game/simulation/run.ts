@@ -61,6 +61,8 @@ export interface SimSetup {
   motorTempC?: number;
   /** Record 1 Hz telemetry samples (batch results); live views can turn this off */
   recordSamples?: boolean;
+  /** parts swapped during the session: from `at` [epoch ms] the main machine is `machine` */
+  changes?: { at: number; machine: MachineSpec }[];
 }
 
 export interface SimInput extends SimSetup {
@@ -232,6 +234,8 @@ export interface Simulator {
   result(): SimResult;
   /** End of the last fed time [ms] (null before the first call) */
   fedUntil(): number | null;
+  /** replace the list of part swaps (live view: the list grows while the session runs) */
+  setChanges(changes: { at: number; machine: MachineSpec }[]): void;
 }
 
 export function createSimulator(setup: SimSetup): Simulator {
@@ -266,6 +270,20 @@ export function createSimulator(setup: SimSetup): Simulator {
   const prof: TrackProfile = buildProfile(setup.course);
   let bp = bodyParams(m);
   let body: BodyState = restBody(prof, bp, 0, 0);
+  // part swaps while running (sorted by time); `applied` of them are in effect
+  let changes = [...(setup.changes ?? [])].sort((a, b) => a.at - b.at);
+  let applied = 0;
+  /** the main machine gets new parts: it keeps its battery, position and speed */
+  const swapParts = (spec: MachineSpec) => {
+    if (car === 0) {
+      m = spec;
+      mass = totalMass(m);
+      G = m.gearRatio;
+      r = m.tireRadius;
+      bp = bodyParams(m);
+      body = restBody(prof, bp, body.X, 0);
+    } else cars[0] = { ...cars[0], m: spec };
+  };
   const outReasons: Partial<Record<OutReason, number>> = {};
   let lastOut: OutReason | null = null;
   let distance = 0;
@@ -515,8 +533,7 @@ export function createSimulator(setup: SimSetup): Simulator {
   /** batteries by machine (0 = main, 1 = relay), with the running one's live state */
   const batteryOf = (i: number) => (i === car ? battery : cars[i]?.battery ?? null);
 
-  return {
-    advance(kind, startMs, endMs) {
+  const advanceRaw = (kind: Interval["kind"], startMs: number, endMs: number) => {
       if (endMs <= startMs) return;
       if (t0 === null) t0 = startMs;
       const ivStart = (startMs - t0) / 1000;
@@ -535,6 +552,24 @@ export function createSimulator(setup: SimSetup): Simulator {
       clock = (endMs - t0) / 1000;
       sample();
       fed = endMs;
+  };
+
+  return {
+    advance(kind, startMs, endMs) {
+      // split at part swaps: run up to each one, swap, go on
+      let from = startMs;
+      while (applied < changes.length && changes[applied].at < endMs) {
+        const at = Math.max(from, changes[applied].at);
+        advanceRaw(kind, from, at);
+        swapParts(changes[applied].machine);
+        applied++;
+        from = at;
+      }
+      advanceRaw(kind, from, endMs);
+    },
+    setChanges(list) {
+      changes = [...list].sort((a, b) => a.at - b.at);
+      applied = Math.min(applied, changes.length);
     },
     state: () => ({
       clock,

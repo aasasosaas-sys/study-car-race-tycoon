@@ -29,6 +29,10 @@ export interface StudySessionLog {
   events: StudyEvent[];
   /** research done when the session started: the run uses these, research bought meanwhile counts from the next session */
   research?: string[];
+  /** parts equipped when the session started (category → part id) */
+  equipped?: Record<string, string>;
+  /** parts swapped while running: from `at` on the machine runs with `equipped` (game/catalog.ts sessionMachines) */
+  partChanges?: { at: number; equipped: Record<string, string> }[];
 }
 
 /** 勉強中か休憩中かの区間 */

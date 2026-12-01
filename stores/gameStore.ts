@@ -7,7 +7,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import { del, get, set } from "idb-keyval";
-import { getCourse, machineFor, sessionProfile } from "@/game/catalog";
+import { getCourse, sessionMachines } from "@/game/catalog";
 import { COURSES } from "@/game/circuits/catalog";
 import { addTimeAttack } from "@/game/timeattack/records";
 import type { TaResult } from "@/game/timeattack/run";
@@ -110,7 +110,11 @@ export const useGame = create<GameState>()(
       lastOutcome: null,
       start: (mode, pomodoro = DEFAULT_POMODORO) => {
         if (getState().active) return;
-        setState({ active: { id: newId(), mode, pomodoro: mode === "pomodoro" ? pomodoro : undefined, events: [{ type: "start", at: Date.now() }], research: [...(getState().profile.research ?? [])] }, lastOutcome: null });
+        const p = getState().profile;
+        setState({
+          active: { id: newId(), mode, pomodoro: mode === "pomodoro" ? pomodoro : undefined, events: [{ type: "start", at: Date.now() }], research: [...(p.research ?? [])], equipped: { ...p.parts.equipped } },
+          lastOutcome: null,
+        });
       },
       pause: () => {
         const a = getState().active;
@@ -132,7 +136,8 @@ export const useGame = create<GameState>()(
         if (!running) return;
         const now = Date.now();
         const active = studyMs !== undefined ? trimLog(running, studyMs, now) : running;
-        const out = confirmSession({ profile, log: active, now, machine: machineFor(sessionProfile(profile, active)), course: getCourse(profile.courseId) });
+        const { machine, changes } = sessionMachines(profile, active);
+        const out = confirmSession({ profile, log: active, now, machine, changes, course: getCourse(profile.courseId) });
         setState({
           profile: out.profile,
           active: null,
@@ -152,8 +157,18 @@ export const useGame = create<GameState>()(
       },
       dismissOutcome: () => setState({ lastOutcome: null }),
       buy: (partId) => applyShop(buyPart(getState().profile, partId)),
-      // parts are locked while a session is running (the live race and the final result must use the same machine)
-      equip: (partId) => (getState().active ? "走行中はパーツを交換できません。勉強を終了してから交換してください" : applyShop(equipPart(getState().profile, partId))),
+      // parts can be swapped while a session runs: the swap is logged with its time, so the live race and the
+      // final result both switch to the new parts from that moment (game/catalog.ts sessionMachines)
+      equip: (partId) => {
+        const before = getState().profile.parts.equipped;
+        const msg = applyShop(equipPart(getState().profile, partId));
+        const a = getState().active;
+        const after = getState().profile.parts.equipped;
+        if (a && JSON.stringify(before) !== JSON.stringify(after)) {
+          setState({ active: { ...a, equipped: a.equipped ?? { ...before }, partChanges: [...(a.partChanges ?? []), { at: Date.now(), equipped: { ...after } }] } });
+        }
+        return msg;
+      },
       buyFacility: (id) => applyShop(buyFacility(getState().profile, id)),
       // the pit setup is fixed for a running session (live view and final result must match)
       buyCharger: (id) => (getState().active ? "走行中は充電台を変更できません" : applyShop(buyCharger(getState().profile, id))),

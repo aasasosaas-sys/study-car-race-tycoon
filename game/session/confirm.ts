@@ -9,7 +9,7 @@ import { lapPrize } from "../economy/coursePrize";
 import type { Course } from "../circuits/course";
 import type { MachineSpec } from "../machines/types";
 import type { Profile, SessionRecord } from "../player/profile";
-import { pitSetup, sessionProfile } from "../catalog";
+import { pitSetup, sessionProfile, sessionStartProfile } from "../catalog";
 import { teamBonus } from "../research/tree";
 import { simulate, type SimResult } from "../simulation/run";
 import { buildIntervals, validateEvents, type StudySessionLog } from "../study/timer";
@@ -29,7 +29,10 @@ export function confirmSession(params: {
   profile: Profile;
   log: StudySessionLog;
   now: number;
+  /** the machine at the start of the session */
   machine: MachineSpec;
+  /** parts swapped while it ran (game/catalog.ts sessionMachines) */
+  changes?: { at: number; machine: MachineSpec }[];
   course: Course;
   tzOffsetMinutes?: number;
 }): ConfirmOutcome {
@@ -64,9 +67,10 @@ export function confirmSession(params: {
 
   const sim = simulate({
     machine,
+    changes: params.changes,
     course,
     intervals,
-    ...pitSetup(sessionProfile(profile, log), machine, startedAt),
+    ...pitSetup(sessionStartProfile(profile, log), machine, startedAt),
     recordSamples: false,
   });
 

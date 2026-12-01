@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef } from "react";
-import { getCourse, machineFor, pitSetup, sessionProfile } from "@/game/catalog";
+import { getCourse, pitSetup, sessionMachines, sessionStartProfile } from "@/game/catalog";
 import type { Profile } from "@/game/player/profile";
 import { createSimulator, feedLive, type SimState, type Simulator } from "@/game/simulation/run";
 import { buildIntervals, type StudySessionLog } from "@/game/study/timer";
@@ -12,7 +12,7 @@ import { liveRun } from "@/cloud/live";
  * recomputed in confirmSession() when the session ends.
  */
 export function useLiveRace(active: StudySessionLog | null, profile: Profile) {
-  const simRef = useRef<{ id: string; sim: Simulator } | null>(null);
+  const simRef = useRef<{ id: string; sim: Simulator; changes: number } | null>(null);
   const activeRef = useRef(active);
   const profileRef = useRef(profile);
   activeRef.current = active;
@@ -25,17 +25,24 @@ export function useLiveRace(active: StudySessionLog | null, profile: Profile) {
       return null;
     }
     if (!simRef.current || simRef.current.id !== a.id) {
-      const p = sessionProfile(profileRef.current, a);
-      const machine = machineFor(p);
+      const p = sessionStartProfile(profileRef.current, a);
+      const { machine, changes } = sessionMachines(profileRef.current, a);
       simRef.current = {
         id: a.id,
         sim: createSimulator({
           machine,
+          changes,
           course: getCourse(p.courseId),
           ...pitSetup(p, machine, a.events[0].at),
           recordSamples: false,
         }),
+        changes: a.partChanges?.length ?? 0,
       };
+    }
+    // parts swapped while running: from that moment the machine runs with them
+    if ((a.partChanges?.length ?? 0) !== simRef.current.changes) {
+      simRef.current.sim.setChanges(sessionMachines(profileRef.current, a).changes);
+      simRef.current.changes = a.partChanges?.length ?? 0;
     }
     const sim = simRef.current.sim;
     // at most ~8 ms of simulation per call: catching up after a reload never freezes the screen

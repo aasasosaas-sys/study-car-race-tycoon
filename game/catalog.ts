@@ -1,4 +1,5 @@
 /** Lookup of machines and courses by id (pure). */
+import type { Equipped } from "./parts/build";
 import { COURSES, TRAINING_CIRCUIT } from "./circuits/catalog";
 import { customCourse } from "./custom/registry";
 import type { Course } from "./circuits/course";
@@ -23,6 +24,24 @@ export function machineFor(p: Profile): MachineSpec {
 /** The profile as a running session sees it (the research of its start; later research counts next time). */
 export function sessionProfile<P extends Profile>(p: P, log: { research?: string[] } | null | undefined): P {
   return log?.research ? { ...p, research: log.research } : p;
+}
+
+/** The profile as it was when the session started: its research and its parts (parts may be swapped while running). */
+export function sessionStartProfile<P extends Profile>(p: P, log: { research?: string[]; equipped?: Record<string, string> } | null | undefined): P {
+  const q = sessionProfile(p, log);
+  return log?.equipped ? { ...q, parts: { ...q.parts, equipped: log.equipped as Equipped } } : q;
+}
+
+/**
+ * The machine a session starts with and the swaps made while it ran (each from its time on). Used by both the
+ * live race and the confirmation, so they match.
+ */
+export function sessionMachines(p: Profile, log: { research?: string[]; equipped?: Record<string, string>; partChanges?: { at: number; equipped: Record<string, string> }[] }): { machine: MachineSpec; changes: { at: number; machine: MachineSpec }[] } {
+  const start = sessionStartProfile(p, log);
+  return {
+    machine: machineFor(start),
+    changes: (log.partChanges ?? []).map((c) => ({ at: c.at, machine: machineFor({ ...start, parts: { ...start.parts, equipped: c.equipped as Equipped } }) })),
+  };
 }
 
 export function getCourse(id: string): Course {
