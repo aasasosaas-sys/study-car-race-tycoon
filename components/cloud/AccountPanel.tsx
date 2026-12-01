@@ -1,6 +1,6 @@
 "use client";
 
-/** Account (Supabase email + password) and cloud save status, shown at the top of the settings screen. */
+/** Account (ID + password, no email) and cloud save status, shown at the top of the settings screen. */
 import { useState } from "react";
 import { pushNow, reconcile, setDisplayName, signIn, signOut, signUp, useCloud, type CloudStatus } from "@/cloud/sync";
 
@@ -18,7 +18,7 @@ const STATUS: Record<CloudStatus, string> = {
 export default function AccountPanel() {
   const c = useCloud();
   const [mode, setMode] = useState<"login" | "signup">("login");
-  const [email, setEmail] = useState("");
+  const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -47,7 +47,7 @@ export default function AccountPanel() {
       {c.userId ? (
         <div className="mt-2 flex flex-col gap-2 text-xs">
           <div className="text-zinc-300">
-            {c.email} でログイン中。どの端末でもこのアカウントでログインすれば、同じセーブの続きから遊べます。
+            ID「{c.userId}」でログイン中。どの端末でもこの ID とパスワードでログインすれば、同じセーブの続きから遊べます。
           </div>
           <div className="flex items-center gap-2">
             <span className="text-zinc-400">表示名</span>
@@ -95,7 +95,7 @@ export default function AccountPanel() {
             className="mt-2 flex flex-col gap-2 text-sm"
             onSubmit={(e) => {
               e.preventDefault();
-              void run(() => (mode === "signup" ? signUp(email.trim(), password, name.trim() || "レーサー") : signIn(email.trim(), password)));
+              void run(() => (mode === "signup" ? signUp(loginId, password, name.trim()) : signIn(loginId, password)));
             }}
           >
             <div className="flex gap-1 text-xs">
@@ -106,7 +106,17 @@ export default function AccountPanel() {
                 新しく登録
               </button>
             </div>
-            <input type="email" required autoComplete="email" placeholder="メールアドレス" value={email} onChange={(e) => setEmail(e.target.value)} className="rounded-lg bg-black/40 px-3 py-2" />
+            <input
+              required
+              autoComplete="username"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              placeholder="ID（半角英数字と _ で3〜20文字）"
+              value={loginId}
+              onChange={(e) => setLoginId(e.target.value)}
+              className="rounded-lg bg-black/40 px-3 py-2"
+            />
             <input
               type="password"
               required
@@ -117,12 +127,12 @@ export default function AccountPanel() {
               onChange={(e) => setPassword(e.target.value)}
               className="rounded-lg bg-black/40 px-3 py-2"
             />
-            {mode === "signup" && <input placeholder="表示名（フレンドに見える名前・20文字まで）" maxLength={20} value={name} onChange={(e) => setName(e.target.value)} className="rounded-lg bg-black/40 px-3 py-2" />}
+            {mode === "signup" && <input placeholder="表示名（フレンドに見える名前・20文字まで、空ならID）" maxLength={20} value={name} onChange={(e) => setName(e.target.value)} className="rounded-lg bg-black/40 px-3 py-2" />}
             <button disabled={busy} className="rounded-lg bg-sky-500 px-3 py-2 font-semibold text-black disabled:opacity-50">
               {busy ? "送信中…" : mode === "signup" ? "登録する" : "ログイン"}
             </button>
             <p className="text-[11px] text-zinc-500">
-              {mode === "signup" ? "登録すると、この端末の今のセーブがアカウントに保存されます。" : "ログインすると、アカウントのセーブとこの端末のセーブをそろえます（食い違うときはどちらを使うか聞きます）。"}
+              {mode === "signup" ? "登録すると、この端末の今のセーブがアカウントに保存されます。メールは使わないので、パスワードを忘れると戻せません。" : "ログインすると、アカウントのセーブとこの端末のセーブをそろえます（食い違うときはどちらを使うか聞きます）。"}
             </p>
           </form>
         )

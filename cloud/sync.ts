@@ -1,6 +1,8 @@
 /**
  * Cloud save: the game state (profile, the running study session, last result) is kept in Supabase per
- * account (table circuit_saves), so the same save continues on every device you sign in on.
+ * account, so the same save continues on every device you sign in on. Accounts are an ID + password (no
+ * email); everything goes through the circuit_* SQL functions (database/supabase/002_*.sql) with the session
+ * token kept in localStorage.
  *
  * - The local IndexedDB save stays the working copy (the game still runs offline / signed out).
  * - Each upload carries a revision; an upload only succeeds against the revision this device last saw
@@ -12,7 +14,6 @@
  *   for friends / online features later.
  */
 import { create } from "zustand";
-import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 import { useGame } from "@/stores/gameStore";
 import { migrateProfile, type Profile } from "@/game/player/profile";
@@ -36,7 +37,7 @@ export type CloudStatus = "off" | "loading" | "signed-out" | "syncing" | "synced
 
 interface CloudState {
   status: CloudStatus;
-  email: string | null;
+  /** account ID while signed in */
   userId: string | null;
   displayName: string;
   lastSyncAt: number | null;
@@ -46,7 +47,6 @@ interface CloudState {
 
 export const useCloud = create<CloudState>(() => ({
   status: "off",
-  email: null,
   userId: null,
   displayName: "",
   lastSyncAt: null,
@@ -106,15 +106,39 @@ function device(): string {
   return /iPad/.test(ua) ? "iPad" : /iPhone/.test(ua) ? "iPhone" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac/.test(ua) ? "Mac" : "browser";
 }
 
-// ---- remote ----
+// ---- remote (SQL functions) ----
+
+const ACCOUNT_KEY = "study-circuit-account";
+type Account = { id: string; token: string; name: string };
+const readAccount = (): Account | null => {
+  try {
+    return JSON.parse(localStorage.getItem(ACCOUNT_KEY) ?? "null");
+  } catch {
+    return null;
+  }
+};
+const token = () => readAccount()?.token ?? "";
 
 type Row = { data: Saved; save_version: number; rev: number; updated_at: string };
 
-async function fetchRemote(uid: string): Promise<Row | null> {
-  const sb = supabase()!;
-  const { data, error } = await sb.from("circuit_saves").select("data, save_version, rev, updated_at").eq("user_id", uid).maybeSingle();
+async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase()!.rpc(fn, args);
   if (error) throw error;
-  return (data as Row | null) ?? null;
+  const r = data as T & { error?: string };
+  if (r && typeof r === "object" && r.error === "auth") {
+    // the session was ended (logged out elsewhere or expired)
+    localStorage.removeItem(ACCOUNT_KEY);
+    set({ status: "signed-out", userId: null, displayName: "", conflict: null, message: "ログインが切れました。もう一度ログインしてください" });
+    throw new Error("auth");
+  }
+  if (r && typeof r === "object" && r.error) throw new Error(r.error);
+  return r;
+}
+
+async function fetchRemote(uid: string): Promise<Row | null> {
+  const r = await rpc<Row & { empty?: boolean; name?: string }>("circuit_pull", { p_id: uid, p_token: token() });
+  if (r.name) set({ displayName: r.name });
+  return r.empty ? null : r;
 }
 
 function applyRemote(uid: string, row: Row) {
@@ -126,38 +150,22 @@ function applyRemote(uid: string, row: Row) {
 let pendingRemote: Row | null = null;
 
 async function upload(uid: string, meta: Meta | null): Promise<"ok" | "conflict"> {
-  const sb = supabase()!;
   const save = localSave();
   const hash = fingerprint(save);
   if (meta && meta.hash === hash) return "ok";
-  const now = new Date().toISOString();
-  if (!meta) {
-    const { error } = await sb.from("circuit_saves").insert({ user_id: uid, data: save, save_version: SAVE_VERSION, rev: 1, device: device(), updated_at: now });
-    if (error) {
-      if (error.code === "23505") return "conflict"; // someone (another device) created it first
-      throw error;
-    }
-    writeMeta(uid, { rev: 1, hash });
-  } else {
-    const { data, error } = await sb
-      .from("circuit_saves")
-      .update({ data: save, save_version: SAVE_VERSION, rev: meta.rev + 1, device: device(), updated_at: now })
-      .eq("user_id", uid)
-      .eq("rev", meta.rev)
-      .select("rev");
-    if (error) throw error;
-    if (!data?.length) return "conflict";
-    writeMeta(uid, { rev: meta.rev + 1, hash });
-  }
-  await updatePlayerCard(uid, save.profile);
+  const r = await rpc<{ rev?: number; conflict?: boolean }>("circuit_push", {
+    p_id: uid,
+    p_token: token(),
+    p_data: save,
+    p_save_version: SAVE_VERSION,
+    p_rev: meta?.rev ?? 0,
+    p_device: device(),
+    p_machine: save.profile.machineId,
+    p_study_ms: Math.round(save.profile.lifetimeStudyMs),
+  });
+  if (r.conflict || !r.rev) return "conflict";
+  writeMeta(uid, { rev: r.rev, hash });
   return "ok";
-}
-
-async function updatePlayerCard(uid: string, p: Profile) {
-  const name = useCloud.getState().displayName.trim() || "レーサー";
-  await supabase()!
-    .from("circuit_players")
-    .upsert({ user_id: uid, display_name: name.slice(0, 20), machine_id: p.machineId, total_study_ms: Math.round(p.lifetimeStudyMs), updated_at: new Date().toISOString() });
 }
 
 /** Compare local and cloud, then take / upload / ask. */
@@ -223,47 +231,53 @@ export async function resolveConflict(keep: "local" | "remote") {
 
 // ---- account ----
 
-export async function signUp(email: string, password: string, displayName: string): Promise<string | null> {
-  const sb = supabase();
-  if (!sb) return "クラウド保存は使えません";
-  const redirect = `${location.origin}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/settings`;
-  const { data, error } = await sb.auth.signUp({ email, password, options: { data: { display_name: displayName }, emailRedirectTo: redirect } });
-  if (error) return authError(error.message);
-  if (!data.session) return "確認メールを送りました。メールのリンクを開いてから、ここでログインしてください";
-  return null;
+const ID_RULE = /^[a-z0-9_]{3,20}$/;
+
+async function enter(fn: "circuit_signup" | "circuit_login", args: Record<string, unknown>): Promise<string | null> {
+  if (!supabase()) return "クラウド保存は使えません";
+  try {
+    const r = await rpc<Account>(fn, args);
+    localStorage.setItem(ACCOUNT_KEY, JSON.stringify({ id: r.id, token: r.token, name: r.name }));
+    set({ userId: r.id, displayName: r.name, message: null });
+    void reconcile();
+    return null;
+  } catch (e) {
+    return (e as Error).message;
+  }
 }
 
-export async function signIn(email: string, password: string): Promise<string | null> {
-  const sb = supabase();
-  if (!sb) return "クラウド保存は使えません";
-  const { error } = await sb.auth.signInWithPassword({ email, password });
-  return error ? authError(error.message) : null;
+export function signUp(id: string, password: string, displayName: string): Promise<string | null> {
+  const uid = id.trim().toLowerCase();
+  if (!ID_RULE.test(uid)) return Promise.resolve("IDは半角英数字と_で3〜20文字にしてください");
+  if (password.length < 6) return Promise.resolve("パスワードは6文字以上にしてください");
+  return enter("circuit_signup", { p_id: uid, p_pass: password, p_name: displayName });
+}
+
+export function signIn(id: string, password: string): Promise<string | null> {
+  return enter("circuit_login", { p_id: id.trim().toLowerCase(), p_pass: password });
 }
 
 export async function signOut() {
-  await supabase()?.auth.signOut();
+  const acc = readAccount();
+  if (acc && supabase()) await supabase()!.rpc("circuit_logout", { p_id: acc.id, p_token: acc.token }).then(() => undefined, () => undefined);
+  localStorage.removeItem(ACCOUNT_KEY);
+  set({ status: "signed-out", userId: null, displayName: "", conflict: null, message: null });
 }
 
 export async function setDisplayName(name: string): Promise<string | null> {
-  const sb = supabase();
   const uid = useCloud.getState().userId;
-  if (!sb || !uid) return "ログインしていません";
+  if (!uid) return "ログインしていません";
   const n = name.trim().slice(0, 20);
   if (!n) return "名前を入力してください";
-  const { error } = await sb.auth.updateUser({ data: { display_name: n } });
-  if (error) return error.message;
-  set({ displayName: n });
-  await updatePlayerCard(uid, useGame.getState().profile);
-  return null;
-}
-
-function authError(m: string): string {
-  if (/Invalid login credentials/i.test(m)) return "メールアドレスかパスワードが違います";
-  if (/Email not confirmed/i.test(m)) return "メールの確認がまだです。届いたメールのリンクを開いてください";
-  if (/already registered/i.test(m)) return "このメールアドレスはもう登録されています。ログインしてください";
-  if (/Password should be at least/i.test(m)) return "パスワードは6文字以上にしてください";
-  if (/rate limit/i.test(m)) return "短い時間に何度も試したため、しばらく待ってからもう一度試してください";
-  return m;
+  try {
+    const r = await rpc<{ name: string }>("circuit_set_name", { p_id: uid, p_token: token(), p_name: n });
+    set({ displayName: r.name });
+    const acc = readAccount();
+    if (acc) localStorage.setItem(ACCOUNT_KEY, JSON.stringify({ ...acc, name: r.name }));
+    return null;
+  } catch (e) {
+    return (e as Error).message;
+  }
 }
 
 // ---- wiring (called once from components/cloud/CloudSync.tsx) ----
@@ -271,24 +285,13 @@ function authError(m: string): string {
 let started = false;
 let timer: number | undefined;
 
-function onSession(session: Session | null) {
-  if (!session) {
-    set({ status: "signed-out", email: null, userId: null, displayName: "", conflict: null });
-    return;
-  }
-  const u = session.user;
-  const changed = useCloud.getState().userId !== u.id;
-  set({ email: u.email ?? null, userId: u.id, displayName: String(u.user_metadata?.display_name ?? useCloud.getState().displayName ?? "") });
-  if (changed) void reconcile();
-}
-
 export function startCloudSync() {
   const sb = supabase();
   if (started || !sb) return;
   started = true;
-  set({ status: "loading" });
-  sb.auth.getSession().then(({ data }) => onSession(data.session));
-  sb.auth.onAuthStateChange((_event, session) => onSession(session));
+  const acc = readAccount();
+  if (acc) set({ status: "loading", userId: acc.id, displayName: acc.name });
+  else set({ status: "signed-out" });
 
   // wait for the local save to load, then compare
   if (!useGame.getState().hydrated) {
@@ -298,7 +301,7 @@ export function startCloudSync() {
         void reconcile();
       }
     });
-  }
+  } else void reconcile();
   // upload a few seconds after the save changes
   useGame.subscribe((s, prev) => {
     if (s.profile === prev.profile && s.active === prev.active && s.lastOutcome === prev.lastOutcome) return;

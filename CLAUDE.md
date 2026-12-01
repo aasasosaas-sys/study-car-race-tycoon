@@ -207,11 +207,11 @@ docs/         ドキュメント
   - 参照画像との差: ストライプが細い、ウイングの支柱が白鳥の首形ではない、モーターカバーの露出が少ない（改善の余地）
   - ラインナップは13台（12000コイン、両軸、タイヤ28mmまで）
 - 2026-12-01 **アカウントとクラウド保存（Supabase）**
-  - ユーザーの決定: Supabase、メール＋パスワード、別の端末で同じセーブ＋後のオンライン機能の土台。新しいプロジェクトは作らず、既存の **benkyo-quest**（`umbhnuthgduedqwummes`、東京）に同居。`race_` は benkyo-quest が使っているので、このゲームの表は **`circuit_`** で始める。auth.users はこのゲームだけが使う（他のアプリは独自アカウント）
-  - 表（`database/supabase/001_circuit_saves_and_players.sql`、適用済み）: `circuit_saves`（1アカウント1行、data=jsonb{profile, active, lastOutcome}、rev で楽観ロック、本人だけ読み書き）、`circuit_players`（表示名・マシン・累計勉強時間。ログインした人は読める・本人だけ書ける）。anon は両方読めない（401 を確認）
-  - クライアント: `lib/supabase.ts`（URL と publishable key は公開前提の値。環境変数で上書き可）、`cloud/sync.ts`（IndexedDB が作業用のまま。変更の4秒後と画面を離れたときにアップロード、戻ったとき・オンラインになったときに比較。片方だけ変わっていればそちらに合わせ、両方変わっていれば `components/cloud/CloudSync.tsx` の画面でどちらを使うか聞く。まだ何もしていない端末はクラウドを取る）、`components/cloud/AccountPanel.tsx`（設定画面の一番上：登録・ログイン・表示名・今すぐ同期・ログアウト）
-  - Supabase 側の設定: メール確認あり（mailer_autoconfirm=false）。確認メールのリンク先（Site URL / Redirect URLs）はダッシュボードでしか変えられない
-  - 未実装: サーバー側での報酬の再計算・検証（今はクライアントのセーブをそのまま保存している）、フレンド・対戦の画面
+  - ユーザーの決定: Supabase、**ID＋パスワード（メールは使わない）**、別の端末で同じセーブ＋後のオンライン機能の土台。新しいプロジェクトは作らず、既存の **benkyo-quest**（`umbhnuthgduedqwummes`、東京）に同居（政経ドリル seikei_ と同じ方式）。`race_` は benkyo-quest が使っているので、このゲームは **`circuit_`** で始める
+  - DB（`database/supabase/002_circuit_id_password_accounts.sql`。ユーザーがダッシュボードの SQL Editor で実行済み。001 のメール方式の表は消した）: `circuit_accounts`（bcrypt）/ `circuit_sessions`（トークンは SHA-256 だけ、180日）/ `circuit_saves`（1アカウント1行、rev で楽観ロック）/ `circuit_players`（表示名・マシン・累計勉強時間）。表は RLS で閉じ、関数（signup/login/logout/pull/push/set_name）経由だけ。動作は取り消し付きの DO ブロックで確認済み（空→保存 rev1→古い rev の保存は conflict→間違いトークン・パスワード・重複 ID を拒否）
+  - クライアント: `lib/supabase.ts`（URL と publishable key は公開前提の値）、`cloud/sync.ts`（ID とトークンは localStorage の `study-circuit-account`。IndexedDB が作業用のまま。変更の4秒後と画面を離れたときにアップロード、戻ったとき・オンラインになったときに比較。片方だけ変わっていればそちらに合わせ、両方変わっていれば `components/cloud/CloudSync.tsx` でどちらを使うか聞く。何もしていない端末はクラウドを取る）、`components/cloud/AccountPanel.tsx`（設定画面の一番上）
+  - **このセッションでは Supabase への書き込み（apply_migration）の確認ボタンがユーザーの画面に出なかった**。DB を変えるときは SQL をファイルにして、ユーザーにダッシュボードで実行してもらう
+  - 未実装: サーバー側での報酬の再計算・検証（今はクライアントのセーブをそのまま保存）、フレンド・対戦の画面
   - ゲームのストアはサーバーの事前描画でも読み込まれる（レイアウトのタブバー）ので、IndexedDB はあるときだけ使う
 - 2026-12-01 **タブバー・箱の開封演出・ガレージでのパーツ交換**
   - 下のタブバー（ホーム/レース/マシン/研究所/設定）は全画面に出す: `components/ui/TabBar.tsx` を `app/layout.tsx` に置く。高さは CSS 変数 `--tabbar`、画面の高さは `h-screen-tab` / `min-h-screen-tab`（globals.css）。`h-[100dvh]` は使わない
