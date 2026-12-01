@@ -212,7 +212,10 @@ docs/         ドキュメント
   - クライアント: `lib/supabase.ts`（URL と publishable key は公開前提の値）、`cloud/sync.ts`（ID とトークンは localStorage の `study-circuit-account`。IndexedDB が作業用のまま。変更の4秒後と画面を離れたときにアップロード、戻ったとき・オンラインになったときに比較。片方だけ変わっていればそちらに合わせ、両方変わっていれば `components/cloud/CloudSync.tsx` でどちらを使うか聞く。何もしていない端末はクラウドを取る）、`components/cloud/AccountPanel.tsx`（設定画面の一番上）
   - **このセッションでは Supabase への書き込み（apply_migration）の確認ボタンがユーザーの画面に出なかった**。DB を変えるときは SQL をファイルにして、ユーザーにダッシュボードで実行してもらう
   - フレンドとランキング（`database/supabase/003_circuit_friends_and_ranking.sql`、**ユーザーが SQL Editor で実行する**）: `circuit_friends`（ID で追加すると双方向）、`circuit_players.card`（勉強中/休憩中/なし・この回の勉強時間・今日の勉強時間。アップロードのたびに `circuit_card` で送る）、`circuit_friends_list` / `circuit_ranking`（累計勉強時間、フレンド内・全体の上位50＋自分の順位）。画面 `/friends`（`components/friends/FriendsScreen.tsx`、`cloud/social.ts`、30秒ごとに更新）。タブバーにフレンドを追加（6つ。列数は inline style。新しい Tailwind の grid-cols クラスが dev で効かなかった）
-  - 未実装: サーバー側での報酬の再計算・検証（今はクライアントのセーブをそのまま保存）、対戦（3日間耐久）
+  - **タイムアタック** `/timeattack`（`game/timeattack/run.ts`: 満充電・スタートラインから4周、10ms 刻みで計時、20Hz の整数の走行記録 `TaTrace`。計算は決まっているので同じマシンなら同じタイム。`traceState` で再生用の SimState を作る）。画面 `components/timeattack/TimeAttackScreen.tsx`（自己ベストは localStorage `circuit-ta:<コース>`、ログイン中はオンラインに登録。ゴーストは自己ベスト・フレンド・全体上位から選ぶ）。`RaceView` の `ghost`（半透明・カメラと音なし・影なし）。ホームのメニューのアイコンは仮に icon-study（icon-timeattack の生成は Codex が10分以上止まったので中止。依頼は `assets/requests/ui/icon-timeattack.json`）
+  - **周回勝負（2日間）**（フレンド画面の「周回勝負」タブ、`components/friends/BattlesPanel.tsx`）: フレンドを選んで48時間。勉強を終えるたびに `circuit_battle_report`（その勝負のコースのセッションだけ、勝負の時間内の割合で数える。セッションごとに1回）。走行中の周回は状態カード（`liveLaps`、勉強中は1分ごとに送る、`cloud/live.ts`）で「＋N」表示。「このコースで走る」は未解放のコースでも選べる（`selectBattleCourse`）→ `/race?step=machine`
+  - DB は `database/supabase/004_circuit_ghosts_and_battles.sql`（**ユーザーが SQL Editor で実行**）
+  - 未実装: サーバー側での報酬・周回・タイムの再計算と検証（今は端末の申告をそのまま保存）
   - ゲームのストアはサーバーの事前描画でも読み込まれる（レイアウトのタブバー）ので、IndexedDB はあるときだけ使う
 - 2026-12-01 **タブバー・箱の開封演出・ガレージでのパーツ交換**
   - 下のタブバー（ホーム/レース/マシン/研究所/設定）は全画面に出す: `components/ui/TabBar.tsx` を `app/layout.tsx` に置く。高さは CSS 変数 `--tabbar`、画面の高さは `h-screen-tab` / `min-h-screen-tab`（globals.css）。`h-[100dvh]` は使わない

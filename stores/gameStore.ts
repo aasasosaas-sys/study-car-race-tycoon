@@ -8,6 +8,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import { del, get, set } from "idb-keyval";
 import { getCourse, machineFor } from "@/game/catalog";
+import { COURSES } from "@/game/circuits/catalog";
 import { buyCharger, buyFacility, buyMachine, selectCharger, setRelayMachine, buyPart, equipPart, openInventoryBox, selectMachine, type ShopResult } from "@/game/shop/actions";
 import type { BoxId, BoxReward } from "@/game/economy/boxes";
 import { migrateProfile, newProfile, type Profile, type SessionRecord } from "@/game/player/profile";
@@ -59,6 +60,8 @@ interface GameState {
   buyMachine: (id: string) => string | null;
   selectMachine: (id: string) => string | null;
   selectCourse: (id: string) => string | null;
+  /** a lap battle's course: playable even before it is unlocked by study time */
+  selectBattleCourse: (id: string) => string | null;
   openBox: (box: BoxId) => { label?: string; error?: string; reward?: BoxReward };
   saveCourse: (args: { id?: string; name: string; layout: Segment[]; autoClose: boolean }) => string | null;
   deleteCourse: (id: string) => string | null;
@@ -151,6 +154,12 @@ export const useGame = create<GameState>()(
         const r = selectCourse(getState().profile, id);
         if (!r.ok) return r.error;
         setState({ profile: r.profile });
+        return null;
+      },
+      selectBattleCourse: (id) => {
+        if (getState().active) return "走行中はコースを変更できません";
+        if (!COURSES.some((c) => c.id === id)) return "そのコースはありません";
+        setState({ profile: { ...getState().profile, courseId: id } });
         return null;
       },
       // research changes the machine: locked while a session runs (live race and result must match)

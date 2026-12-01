@@ -20,6 +20,7 @@ import { migrateProfile, type Profile } from "@/game/player/profile";
 import { STARTING_BALANCE } from "@/game/config/economy";
 import { snapshot } from "@/game/study/timer";
 import { dayKey } from "@/game/economy/rewards";
+import { liveRun } from "@/cloud/live";
 
 /** zustand persist version of the game store (stores/gameStore.ts) */
 export const SAVE_VERSION = 8;
@@ -168,7 +169,41 @@ async function upload(uid: string, meta: Meta | null): Promise<"ok" | "conflict"
   if (r.conflict || !r.rev) return "conflict";
   writeMeta(uid, { rev: r.rev, hash });
   await sendCard(uid).catch(() => undefined);
+  await reportSessions(uid).catch(() => undefined);
   return "ok";
+}
+
+/**
+ * Finished study sessions → the 2-day lap battles (the server counts each session once, and only in battles
+ * on that course). Remembered per account so each session is sent once from this device.
+ */
+async function reportSessions(uid: string) {
+  const key = `circuit-reported:${uid}`;
+  let sent: string[] = [];
+  try {
+    sent = JSON.parse(localStorage.getItem(key) ?? "[]");
+  } catch {
+    sent = [];
+  }
+  const since = Date.now() - 3 * 86_400_000;
+  const todo = useGame
+    .getState()
+    .profile.history.filter((r) => r.endedAt > since && r.courseId && !sent.includes(r.id))
+    .slice(0, 20);
+  for (const r of todo) {
+    await rpc("circuit_battle_report", {
+      p_id: uid,
+      p_token: token(),
+      p_session: r.id,
+      p_course: r.courseId,
+      p_started: Math.round(r.startedAt),
+      p_ended: Math.round(r.endedAt),
+      p_laps: Math.max(0, Math.round(r.laps)),
+      p_study_ms: Math.round(r.studyMs),
+    });
+    sent = [r.id, ...sent].slice(0, 200);
+    localStorage.setItem(key, JSON.stringify(sent));
+  }
 }
 
 /** what friends see: studying / on a break / idle, how long this session, today's study (needs SQL 003) */
@@ -183,6 +218,9 @@ async function sendCard(uid: string) {
     todayMs: s.profile.day.key === dayKey(now) ? Math.round(s.profile.day.studyMs) : 0,
     dayKey: dayKey(now),
     courseId: s.profile.courseId,
+    // laps of the running session so far (from the race view), for battles
+    liveLaps: s.active && liveRun.sessionId === s.active.id ? liveRun.laps : 0,
+    sessionId: s.active?.id ?? null,
   };
   await rpc("circuit_card", { p_id: uid, p_token: token(), p_card: card });
 }
@@ -335,6 +373,11 @@ export function startCloudSync() {
     else void pushNow();
   };
   document.addEventListener("visibilitychange", recheck);
+  // while studying, tell friends the live lap count about once a minute
+  window.setInterval(() => {
+    const uid = useCloud.getState().userId;
+    if (uid && useGame.getState().active && document.visibilityState === "visible") void sendCard(uid).catch(() => undefined);
+  }, 60_000);
   window.addEventListener("online", () => void reconcile());
 }
 

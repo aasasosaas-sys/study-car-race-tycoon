@@ -5,6 +5,7 @@ import { getCourse, machineFor, pitSetup } from "@/game/catalog";
 import type { Profile } from "@/game/player/profile";
 import { createSimulator, feedLive, type SimState, type Simulator } from "@/game/simulation/run";
 import { buildIntervals, type StudySessionLog } from "@/game/study/timer";
+import { liveRun } from "@/cloud/live";
 
 /**
  * Live, display-only race state for the active session. The authoritative result is
@@ -39,7 +40,11 @@ export function useLiveRace(active: StudySessionLog | null, profile: Profile) {
     const sim = simRef.current.sim;
     // at most ~8 ms of simulation per call: catching up after a reload never freezes the screen
     feedLive(sim, buildIntervals(a, now), { maxMs: 8, now: () => performance.now() });
-    return sim.state();
+    const st = sim.state();
+    liveRun.sessionId = a.id;
+    liveRun.laps = st.lap;
+    liveRun.courseId = profileRef.current.courseId;
+    return st;
   }, []);
 
   return tick;

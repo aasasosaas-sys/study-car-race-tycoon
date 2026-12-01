@@ -28,8 +28,9 @@ const MENU_TOP: [string, string, string][] = [
 ];
 const MENU_BOTTOM: [string, string, string][] = [
   ["/garage", "garage", "ガレージ"],
+  ["/timeattack", "study", "タイムアタック"],
   ["/research", "research", "研究所"],
-  ["/settings", "settings", "設定・アカウント"],
+  ["/settings", "settings", "設定"],
 ];
 
 /** Panel with cut corners and a glowing edge in the theme colour. */
@@ -162,7 +163,7 @@ export default function HomeScreen() {
               <MenuCard key={href} href={href} icon={icon} label={label} />
             ))}
           </nav>
-          <nav className="grid grid-cols-3 gap-2">
+          <nav className="grid grid-cols-4 gap-2">
             {MENU_BOTTOM.map(([href, icon, label]) => (
               <MenuCard key={href} href={href} icon={icon} label={label} />
             ))}

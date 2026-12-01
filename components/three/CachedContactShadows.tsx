@@ -17,15 +17,15 @@ import { CopyShader, HorizontalBlurShader, VerticalBlurShader } from "three-stdl
 
 const dynamicCasters = new Set<THREE.Object3D>();
 
-export function useDynamicShadowCaster(ref: RefObject<THREE.Object3D | null>) {
+export function useDynamicShadowCaster(ref: RefObject<THREE.Object3D | null>, enabled = true) {
   useEffect(() => {
     const o = ref.current;
-    if (!o) return;
+    if (!o || !enabled) return;
     dynamicCasters.add(o);
     return () => {
       dynamicCasters.delete(o);
     };
-  }, [ref]);
+  }, [ref, enabled]);
 }
 
 /** visible meshes (and their geometry) outside the moving objects: changes when something static appears, hides, loads or is rebuilt */

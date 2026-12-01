@@ -17,7 +17,8 @@ const MachineSelect = dynamic(() => import("./MachineSelect"), {
 export default function RaceSetup() {
   const { hydrated, active } = useGame();
   const router = useRouter();
-  const [step, setStep] = useState<"course" | "machine">("course");
+  // ?step=machine: the course is already chosen (e.g. "run on this battle's course")
+  const [step, setStep] = useState<"course" | "machine">(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("step") === "machine" ? "machine" : "course"));
   // a race already running: go straight back to it
   useEffect(() => {
     if (hydrated && active) router.replace("/study");

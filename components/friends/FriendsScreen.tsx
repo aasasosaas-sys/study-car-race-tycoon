@@ -12,6 +12,7 @@ import { formatDuration } from "@/game/study/timer";
 import { dayKey } from "@/game/economy/rewards";
 import { LINEUP, machineThumbnail } from "@/game/machines/lineup";
 import { asset } from "@/lib/assetPath";
+import BattlesPanel from "@/components/friends/BattlesPanel";
 
 const STALE_MS = 12 * 3600_000;
 const hours = (ms: number) => `${(ms / 3600_000).toFixed(1)} 時間`;
@@ -37,7 +38,7 @@ function MachineThumb({ id }: { id: string | null }) {
 
 export default function FriendsScreen() {
   const { userId, status } = useCloud();
-  const [tab, setTab] = useState<"friends" | "ranking">("friends");
+  const [tab, setTab] = useState<"friends" | "battles" | "ranking">("friends");
   const [friends, setFriends] = useState<Friend[] | null>(null);
   const [rank, setRank] = useState<{ rows: RankRow[]; me?: number | null } | null>(null);
   const [scope, setScope] = useState<"friends" | "all">("friends");
@@ -48,8 +49,9 @@ export default function FriendsScreen() {
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
 
+  const showError = useCallback((e: unknown) => setError(friendlyError(e)), []);
   const refresh = useCallback(async () => {
-    if (!userId) return;
+    if (!userId || tab === "battles") return;
     try {
       if (tab === "friends") setFriends(await listFriends());
       else setRank(await ranking(scope));
@@ -110,10 +112,11 @@ export default function FriendsScreen() {
           {(
             [
               ["friends", "フレンド"],
+              ["battles", "周回勝負"],
               ["ranking", "ランキング"],
             ] as const
           ).map(([k, label]) => (
-            <button key={k} onClick={() => setTab(k)} className={`rounded-full px-4 py-1.5 text-sm ${tab === k ? "bg-sky-500 text-black" : "bg-white/10"}`}>
+            <button key={k} onClick={() => { setError(null); setTab(k); }} className={`rounded-full px-4 py-1.5 text-sm ${tab === k ? "bg-sky-500 text-black" : "bg-white/10"}`}>
               {label}
             </button>
           ))}
@@ -223,6 +226,8 @@ export default function FriendsScreen() {
             <p className="text-[11px] text-zinc-500">フレンドの様子は30秒ごとに更新されます。勉強中・休憩中は、その人のアプリが保存したときの状態です。</p>
           </>
         )}
+
+        {tab === "battles" && <BattlesPanel onError={showError} />}
 
         {tab === "ranking" && (
           <>

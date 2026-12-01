@@ -14,7 +14,7 @@ import { machineColor } from "@/game/machines/lineup";
 
 const TABS: { key: string; icon: string; label: string; match: string[] }[] = [
   { key: "home", icon: "🏠", label: "ホーム", match: ["/"] },
-  { key: "race", icon: "🏁", label: "レース", match: ["/race", "/study", "/courses", "/builder"] },
+  { key: "race", icon: "🏁", label: "レース", match: ["/race", "/study", "/courses", "/builder", "/timeattack"] },
   { key: "machine", icon: "🏎", label: "マシン", match: ["/garage", "/shop", "/workshop", "/machining"] },
   { key: "research", icon: "⚗", label: "研究所", match: ["/research"] },
   { key: "friends", icon: "👥", label: "フレンド", match: ["/friends"] },

@@ -1,0 +1,8 @@
+{
+  "id": "icon-timeattack",
+  "category": "ui-icon",
+  "purpose": "Home menu icon for the time attack mode (4 laps against a ghost).",
+  "style": "ui-icon",
+  "prompt": "Subject: a chrome stopwatch with a glowing cyan dial, a faint translucent blue ghost silhouette of a small racing car speeding behind it with motion streaks.",
+  "final": { "path": "public/images/ui/icon-timeattack.webp", "size": 256, "format": "webp", "square": true }
+}

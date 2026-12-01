@@ -1,4 +1,4 @@
-/** Friends and the study-time ranking (SQL functions from database/supabase/003_*.sql). */
+/** Friends, the study-time ranking (SQL 003), lap battles and time-attack ghosts (SQL 004). */
 import { rpc, token, useCloud } from "@/cloud/sync";
 
 export interface FriendCard {
@@ -57,4 +57,94 @@ export async function ranking(scope: "friends" | "all"): Promise<{ rows: RankRow
 export function liveSessionMs(c: FriendCard, now: number): number {
   const base = c.sessionStudyMs ?? 0;
   return c.status === "study" && c.at ? base + Math.max(0, now - c.at) : base;
+}
+
+// ---- 2-day lap battles (SQL 004) ----
+
+export interface BattleMember {
+  id: string;
+  name: string;
+  me: boolean;
+  laps: number;
+  studyMs: number;
+  machine: string | null;
+  card: FriendCard & { liveLaps?: number; sessionId?: string | null };
+}
+
+export interface Battle {
+  id: string;
+  course: string;
+  title: string;
+  createdBy: string;
+  startsAt: string;
+  endsAt: string;
+  members: BattleMember[];
+}
+
+export async function myBattles(): Promise<Battle[]> {
+  return (await rpc<{ battles: Battle[] }>("circuit_battles_mine", { p_id: uid(), p_token: token() })).battles ?? [];
+}
+
+export async function createBattle(course: string, title: string, members: string[]): Promise<string> {
+  return (await rpc<{ id: string }>("circuit_battle_create", { p_id: uid(), p_token: token(), p_course: course, p_title: title, p_members: members })).id;
+}
+
+/**
+ * Laps a member is running right now on the battle's course (not yet counted: the session is still going),
+ * from their status card (sent about once a minute while studying).
+ */
+export function liveBattleLaps(m: BattleMember, b: Battle, now: number): number {
+  const c = m.card ?? {};
+  if (!c.sessionId || (c.status !== "study" && c.status !== "break") || c.courseId !== b.course) return 0;
+  if (!c.at || now - c.at > 15 * 60_000 || c.at < Date.parse(b.startsAt) || c.at > Date.parse(b.endsAt)) return 0;
+  return c.liveLaps ?? 0;
+}
+
+// ---- time attack ghosts (SQL 004) ----
+
+export interface GhostRow {
+  id: string;
+  name: string;
+  totalMs: number;
+  lapMs: number[];
+  machine: string | null;
+  simVersion: number;
+  updatedAt: string;
+  me: boolean;
+  friend: boolean;
+  rank: number;
+}
+
+export interface Ghost {
+  id: string;
+  name: string;
+  totalMs: number;
+  lapMs: number[];
+  machine: string | null;
+  look: { equipped?: Record<string, string>; paint?: string };
+  trace: import("@/game/timeattack/run").TaTrace;
+  simVersion: number;
+}
+
+export async function ghostBoard(course: string): Promise<GhostRow[]> {
+  return (await rpc<{ rows: GhostRow[] }>("circuit_ghost_board", { p_id: uid(), p_token: token(), p_course: course })).rows ?? [];
+}
+
+export async function getGhost(course: string, account: string): Promise<Ghost> {
+  return rpc<Ghost>("circuit_ghost_get", { p_id: uid(), p_token: token(), p_course: course, p_account: account });
+}
+
+export async function submitGhost(args: { course: string; totalMs: number; lapMs: number[]; machine: string; look: Ghost["look"]; trace: Ghost["trace"]; simVersion: number }): Promise<{ best: boolean; totalMs: number }> {
+  const r = await rpc<{ best: boolean; total_ms: number }>("circuit_ghost_submit", {
+    p_id: uid(),
+    p_token: token(),
+    p_course: args.course,
+    p_total_ms: args.totalMs,
+    p_lap_ms: args.lapMs,
+    p_machine: args.machine,
+    p_look: args.look,
+    p_trace: args.trace,
+    p_sim_version: args.simVersion,
+  });
+  return { best: r.best, totalMs: r.total_ms };
 }

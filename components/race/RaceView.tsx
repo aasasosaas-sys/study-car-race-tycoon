@@ -362,7 +362,7 @@ function pitPose(geometry: TrackGeometry, along = 0) {
 /** parking spot of each machine when two take turns (relay station) */
 const SLOT_ALONG = 0.1;
 
-function Machine({ url, getState, geometry, camMode, glass, equipped, paint, work, index = 0, twin = false, drive }: { url: string; getState: () => SimState | null; geometry: TrackGeometry; camMode: CameraMode; glass: boolean; equipped?: Partial<Equipped>; paint?: string; work?: MachineWork; index?: 0 | 1; twin?: boolean; drive?: { gearRatio: number; tireRadius: number } }) {
+function Machine({ url, getState, geometry, camMode, glass, equipped, paint, work, index = 0, twin = false, drive, ghost = false }: { url: string; getState: () => SimState | null; geometry: TrackGeometry; camMode: CameraMode; glass: boolean; equipped?: Partial<Equipped>; paint?: string; work?: MachineWork; index?: 0 | 1; twin?: boolean; drive?: { gearRatio: number; tireRadius: number }; ghost?: boolean }) {
   const pit = useMemo(() => pitPose(geometry, twin ? (index === 0 ? -SLOT_ALONG : SLOT_ALONG) : 0), [geometry, twin, index]);
   const gltf = useGLTF(url);
   const scene = useMemo(() => {
@@ -378,8 +378,24 @@ function Machine({ url, getState, geometry, camMode, glass, equipped, paint, wor
       }
     });
     if (equipped) s.position.y += applyPartVisuals(s, equipped, paint).rideHeight;
+    // time-attack ghost: see-through, slightly blue
+    if (ghost)
+      s.traverse((o) => {
+        const mesh = o as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        const tint = (m: THREE.Material) => {
+          const c = m.clone() as THREE.MeshStandardMaterial;
+          c.transparent = true;
+          c.opacity = 0.38;
+          c.depthWrite = false;
+          if (c.emissive) c.emissive.set("#2a6cff").multiplyScalar(0.35);
+          return c;
+        };
+        mesh.material = Array.isArray(mesh.material) ? mesh.material.map(tint) : tint(mesh.material);
+        mesh.renderOrder = 2;
+      });
     return s;
-  }, [gltf, glass, equipped, paint]);
+  }, [gltf, glass, equipped, paint, ghost]);
   // drilled holes / sanding / paint from the machining bench
   const machining = useRef<MachiningVisual | null>(null);
   useEffect(() => {
@@ -391,7 +407,7 @@ function Machine({ url, getState, geometry, camMode, glass, equipped, paint, wor
     };
   }, [scene, work]);
   const group = useRef<THREE.Group>(null);
-  useDynamicShadowCaster(group);
+  useDynamicShadowCaster(group, !ghost);
   // wheels, gears, rollers and dampers move with the simulation
   const motion = useMemo(() => machineMotion(scene), [scene]);
   const { camera } = useThree();
@@ -407,7 +423,7 @@ function Machine({ url, getState, geometry, camMode, glass, equipped, paint, wor
     const g = group.current;
     if (!g) return;
     // relay station: the machine that is not on the track waits (and charges) in its pit slot
-    const mine = (raw?.car ?? 0) === index;
+    const mine = ghost || (raw?.car ?? 0) === index;
     const st: SimState | null = raw && !mine ? { ...raw, mode: "break-charge", v: 0 } : raw;
     const pose = geometry.poseAt(st?.s ?? 0);
     toThree(pose, tmp.pos);
@@ -475,6 +491,11 @@ function Machine({ url, getState, geometry, camMode, glass, equipped, paint, wor
     }
     g.position.copy(tmp.pos);
     g.rotation.set(roll, heading, pitch, "YZX");
+    if (ghost) {
+      g.visible = true;
+      motion.step(dt, { v: st?.v ?? 0, gearRatio: drive?.gearRatio ?? 4, tireRadius: drive?.tireRadius ?? 0.013, cornering: st?.mode === "run" ? turn : 0, airborne: !!st?.airborne, lift: st?.mode === "run" ? st.lift : 0 });
+      return;
+    }
     if (!mine) {
       g.visible = true;
       machining.current?.update();
@@ -702,6 +723,14 @@ function DevProbe() {
 
 export type CameraMode = "chase" | "onboard" | "overview";
 
+/** a recorded run shown see-through beside the player's machine (time attack) */
+export interface GhostView {
+  modelUrl: string;
+  getState: () => SimState | null;
+  equipped?: Partial<Equipped>;
+  paint?: string;
+}
+
 export interface RelayMachineView {
   modelUrl: string;
   drive?: { gearRatio: number; tireRadius: number };
@@ -710,7 +739,7 @@ export interface RelayMachineView {
   work?: MachineWork;
 }
 
-export default function RaceView({ course, getState, modelUrl, camMode, graphics, onFps, equipped, paint, work, charger, relay, drive }: { course: Course; getState: () => SimState | null; modelUrl: string; camMode: CameraMode; graphics: RaceGraphics; onFps?: (fps: number) => void; equipped?: Partial<Equipped>; paint?: string; work?: MachineWork; charger: ChargerSpec; relay?: RelayMachineView | null; drive?: { gearRatio: number; tireRadius: number } }) {
+export default function RaceView({ course, getState, modelUrl, camMode, graphics, onFps, equipped, paint, work, charger, relay, drive, ghost }: { course: Course; getState: () => SimState | null; modelUrl: string; camMode: CameraMode; graphics: RaceGraphics; onFps?: (fps: number) => void; equipped?: Partial<Equipped>; paint?: string; work?: MachineWork; charger: ChargerSpec; relay?: RelayMachineView | null; drive?: { gearRatio: number; tireRadius: number }; ghost?: GhostView | null }) {
   const [dpr, setDpr] = useState(graphics.maxDpr);
   useEffect(() => setDpr(graphics.maxDpr), [graphics.maxDpr]);
   const track = useMemo(() => buildTrack(course), [course]);
@@ -771,6 +800,9 @@ export default function RaceView({ course, getState, modelUrl, camMode, graphics
       {graphics.shadows && <CachedContactShadows position={[0, 0.0008, 0]} scale={12} blur={1.5} opacity={0.5} far={0.3} resolution={512} />}
       <Suspense fallback={null}>
         <Machine url={modelUrl} getState={getState} geometry={track.geometry} camMode={camMode} glass={graphics.glassTransmission} equipped={equipped} paint={paint} work={work} index={0} twin={!!relay} drive={drive} />
+      </Suspense>
+      <Suspense fallback={null}>
+        {ghost && <Machine key={ghost.modelUrl} url={ghost.modelUrl} getState={ghost.getState} geometry={track.geometry} camMode={camMode} glass={false} equipped={ghost.equipped} paint={ghost.paint} index={1} drive={drive} ghost />}
       </Suspense>
       <Suspense fallback={null}>
         {relay && <Staged delay={8}><Machine url={relay.modelUrl} getState={getState} geometry={track.geometry} camMode={camMode} glass={graphics.glassTransmission} equipped={relay.equipped} paint={relay.paint} work={relay.work} index={1} twin drive={relay.drive} /></Staged>}
