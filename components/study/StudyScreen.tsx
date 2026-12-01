@@ -51,7 +51,7 @@ function useNow(intervalMs: number) {
 
 export default function StudyScreen() {
   const { hydrated, profile, active, lastOutcome, start, pause, resume, end, dismissOutcome } = useGame();
-  const [mode, setMode] = useState<TimerMode>("pomodoro");
+  const [mode, setMode] = useState<TimerMode>("free");
   const [camMode, setCamMode] = useState<CameraMode>("chase");
   const follow = camMode !== "overview";
   const now = useNow(250);
@@ -152,7 +152,7 @@ export default function StudyScreen() {
           {!active ? (
             <div className="flex flex-col gap-2">
               <div className="flex gap-2 text-sm">
-                {(["pomodoro", "free"] as TimerMode[]).map((m) => (
+                {(["free", "pomodoro"] as TimerMode[]).map((m) => (
                   <button key={m} onClick={() => setMode(m)} className={`flex-1 rounded-lg px-3 py-2 ${mode === m ? "bg-sky-500 text-black" : "bg-white/10"}`}>
                     {m === "pomodoro" ? `ポモドーロ ${DEFAULT_POMODORO.studyMinutes}/${DEFAULT_POMODORO.breakMinutes}分` : "自由タイマー"}
                   </button>
