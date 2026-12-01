@@ -115,13 +115,22 @@ export interface GhostRow {
   rank: number;
 }
 
+/** how the ghost's machine looks: parts, paint, body work (machining bench) and the 3D model it is built on */
+export interface GhostLook {
+  equipped?: Record<string, string>;
+  paint?: string;
+  nickname?: string;
+  model?: string;
+  work?: import("@/game/custom/machining").MachineWork;
+}
+
 export interface Ghost {
   id: string;
   name: string;
   totalMs: number;
   lapMs: number[];
   machine: string | null;
-  look: { equipped?: Record<string, string>; paint?: string };
+  look: GhostLook;
   trace: import("@/game/timeattack/run").TaTrace;
   simVersion: number;
 }
@@ -147,4 +156,9 @@ export async function submitGhost(args: { course: string; totalMs: number; lapMs
     p_sim_version: args.simVersion,
   });
   return { best: r.best, totalMs: r.total_ms };
+}
+
+/** the national top n (different players) of a course, with their machines and runs (SQL 005) */
+export async function ghostTop(course: string, n = 5): Promise<(Ghost & { me: boolean; rank: number })[]> {
+  return (await rpc<{ ghosts: (Ghost & { me: boolean; rank: number })[] }>("circuit_ghost_top", { p_id: uid(), p_token: token(), p_course: course, p_n: n })).ghosts ?? [];
 }

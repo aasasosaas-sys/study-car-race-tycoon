@@ -725,7 +725,9 @@ export type CameraMode = "chase" | "onboard" | "overview";
 
 /** a recorded run shown see-through beside the player's machine (time attack) */
 export interface GhostView {
+  key: string;
   modelUrl: string;
+  work?: MachineWork;
   getState: () => SimState | null;
   equipped?: Partial<Equipped>;
   paint?: string;
@@ -739,7 +741,7 @@ export interface RelayMachineView {
   work?: MachineWork;
 }
 
-export default function RaceView({ course, getState, modelUrl, camMode, graphics, onFps, equipped, paint, work, charger, relay, drive, ghost }: { course: Course; getState: () => SimState | null; modelUrl: string; camMode: CameraMode; graphics: RaceGraphics; onFps?: (fps: number) => void; equipped?: Partial<Equipped>; paint?: string; work?: MachineWork; charger: ChargerSpec; relay?: RelayMachineView | null; drive?: { gearRatio: number; tireRadius: number }; ghost?: GhostView | null }) {
+export default function RaceView({ course, getState, modelUrl, camMode, graphics, onFps, equipped, paint, work, charger, relay, drive, ghosts }: { course: Course; getState: () => SimState | null; modelUrl: string; camMode: CameraMode; graphics: RaceGraphics; onFps?: (fps: number) => void; equipped?: Partial<Equipped>; paint?: string; work?: MachineWork; charger: ChargerSpec; relay?: RelayMachineView | null; drive?: { gearRatio: number; tireRadius: number }; ghosts?: GhostView[] }) {
   const [dpr, setDpr] = useState(graphics.maxDpr);
   useEffect(() => setDpr(graphics.maxDpr), [graphics.maxDpr]);
   const track = useMemo(() => buildTrack(course), [course]);
@@ -801,9 +803,13 @@ export default function RaceView({ course, getState, modelUrl, camMode, graphics
       <Suspense fallback={null}>
         <Machine url={modelUrl} getState={getState} geometry={track.geometry} camMode={camMode} glass={graphics.glassTransmission} equipped={equipped} paint={paint} work={work} index={0} twin={!!relay} drive={drive} />
       </Suspense>
-      <Suspense fallback={null}>
-        {ghost && <Machine key={ghost.modelUrl} url={ghost.modelUrl} getState={ghost.getState} geometry={track.geometry} camMode={camMode} glass={false} equipped={ghost.equipped} paint={ghost.paint} index={1} drive={drive} ghost />}
-      </Suspense>
+      {ghosts?.map((gh) => (
+        <AssetBoundary key={gh.key}>
+          <Suspense fallback={null}>
+            <Machine url={gh.modelUrl} getState={gh.getState} geometry={track.geometry} camMode={camMode} glass={false} equipped={gh.equipped} paint={gh.paint} work={gh.work} index={1} drive={drive} ghost />
+          </Suspense>
+        </AssetBoundary>
+      ))}
       <Suspense fallback={null}>
         {relay && <Staged delay={8}><Machine url={relay.modelUrl} getState={getState} geometry={track.geometry} camMode={camMode} glass={graphics.glassTransmission} equipped={relay.equipped} paint={relay.paint} work={relay.work} index={1} twin drive={relay.drive} /></Staged>}
       </Suspense>
