@@ -18,6 +18,8 @@ import { supabase } from "@/lib/supabase";
 import { useGame } from "@/stores/gameStore";
 import { migrateProfile, type Profile } from "@/game/player/profile";
 import { STARTING_BALANCE } from "@/game/config/economy";
+import { snapshot } from "@/game/study/timer";
+import { dayKey } from "@/game/economy/rewards";
 
 /** zustand persist version of the game store (stores/gameStore.ts) */
 export const SAVE_VERSION = 8;
@@ -117,11 +119,11 @@ const readAccount = (): Account | null => {
     return null;
   }
 };
-const token = () => readAccount()?.token ?? "";
+export const token = () => readAccount()?.token ?? "";
 
 type Row = { data: Saved; save_version: number; rev: number; updated_at: string };
 
-async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+export async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase()!.rpc(fn, args);
   if (error) throw error;
   const r = data as T & { error?: string };
@@ -165,7 +167,24 @@ async function upload(uid: string, meta: Meta | null): Promise<"ok" | "conflict"
   });
   if (r.conflict || !r.rev) return "conflict";
   writeMeta(uid, { rev: r.rev, hash });
+  await sendCard(uid).catch(() => undefined);
   return "ok";
+}
+
+/** what friends see: studying / on a break / idle, how long this session, today's study (needs SQL 003) */
+async function sendCard(uid: string) {
+  const s = useGame.getState();
+  const now = Date.now();
+  const snap = snapshot(s.active, now);
+  const card = {
+    status: snap.status === "study" || snap.status === "break" ? snap.status : "idle",
+    sessionStudyMs: Math.round(snap.studyMs),
+    at: now,
+    todayMs: s.profile.day.key === dayKey(now) ? Math.round(s.profile.day.studyMs) : 0,
+    dayKey: dayKey(now),
+    courseId: s.profile.courseId,
+  };
+  await rpc("circuit_card", { p_id: uid, p_token: token(), p_card: card });
 }
 
 /** Compare local and cloud, then take / upload / ask. */

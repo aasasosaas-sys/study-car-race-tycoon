@@ -211,7 +211,8 @@ docs/         ドキュメント
   - DB（`database/supabase/002_circuit_id_password_accounts.sql`。ユーザーがダッシュボードの SQL Editor で実行済み。001 のメール方式の表は消した）: `circuit_accounts`（bcrypt）/ `circuit_sessions`（トークンは SHA-256 だけ、180日）/ `circuit_saves`（1アカウント1行、rev で楽観ロック）/ `circuit_players`（表示名・マシン・累計勉強時間）。表は RLS で閉じ、関数（signup/login/logout/pull/push/set_name）経由だけ。動作は取り消し付きの DO ブロックで確認済み（空→保存 rev1→古い rev の保存は conflict→間違いトークン・パスワード・重複 ID を拒否）
   - クライアント: `lib/supabase.ts`（URL と publishable key は公開前提の値）、`cloud/sync.ts`（ID とトークンは localStorage の `study-circuit-account`。IndexedDB が作業用のまま。変更の4秒後と画面を離れたときにアップロード、戻ったとき・オンラインになったときに比較。片方だけ変わっていればそちらに合わせ、両方変わっていれば `components/cloud/CloudSync.tsx` でどちらを使うか聞く。何もしていない端末はクラウドを取る）、`components/cloud/AccountPanel.tsx`（設定画面の一番上）
   - **このセッションでは Supabase への書き込み（apply_migration）の確認ボタンがユーザーの画面に出なかった**。DB を変えるときは SQL をファイルにして、ユーザーにダッシュボードで実行してもらう
-  - 未実装: サーバー側での報酬の再計算・検証（今はクライアントのセーブをそのまま保存）、フレンド・対戦の画面
+  - フレンドとランキング（`database/supabase/003_circuit_friends_and_ranking.sql`、**ユーザーが SQL Editor で実行する**）: `circuit_friends`（ID で追加すると双方向）、`circuit_players.card`（勉強中/休憩中/なし・この回の勉強時間・今日の勉強時間。アップロードのたびに `circuit_card` で送る）、`circuit_friends_list` / `circuit_ranking`（累計勉強時間、フレンド内・全体の上位50＋自分の順位）。画面 `/friends`（`components/friends/FriendsScreen.tsx`、`cloud/social.ts`、30秒ごとに更新）。タブバーにフレンドを追加（6つ。列数は inline style。新しい Tailwind の grid-cols クラスが dev で効かなかった）
+  - 未実装: サーバー側での報酬の再計算・検証（今はクライアントのセーブをそのまま保存）、対戦（3日間耐久）
   - ゲームのストアはサーバーの事前描画でも読み込まれる（レイアウトのタブバー）ので、IndexedDB はあるときだけ使う
 - 2026-12-01 **タブバー・箱の開封演出・ガレージでのパーツ交換**
   - 下のタブバー（ホーム/レース/マシン/研究所/設定）は全画面に出す: `components/ui/TabBar.tsx` を `app/layout.tsx` に置く。高さは CSS 変数 `--tabbar`、画面の高さは `h-screen-tab` / `min-h-screen-tab`（globals.css）。`h-[100dvh]` は使わない
