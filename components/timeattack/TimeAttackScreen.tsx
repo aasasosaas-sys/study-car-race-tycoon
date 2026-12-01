@@ -18,6 +18,7 @@ import {
   getGhost,
   ghostBoard,
   ghostTop,
+  addFriend,
   sharedCourseId,
   sharedCourses,
   sharedGhosts,
@@ -147,6 +148,8 @@ export default function TimeAttackScreen() {
       : getCourse("training-circuit");
   }, [courseId, shared]);
   const [openSetup, setOpenSetup] = useState<string | null>(null);
+  /** friend requests sent from the TOP5 list: account id → result */
+  const [friendAsk, setFriendAsk] = useState<Record<string, string>>({});
   const [showPublish, setShowPublish] = useState(false);
   const [board, setBoard] = useState<GhostRow[] | null>(null);
   const [top, setTop] = useState<TopGhost[] | null>(null);
@@ -560,7 +563,26 @@ export default function TimeAttackScreen() {
                         ⚙<br />
                         設定
                       </button>
+                      {!x.me && !board?.some((r) => r.id === x.id && r.friend) && (
+                        <button
+                          disabled={!!friendAsk[x.id]}
+                          onClick={() => {
+                            setFriendAsk((m) => ({ ...m, [x.id]: "…" }));
+                            addFriend(x.id)
+                              .then((r) => setFriendAsk((m) => ({ ...m, [x.id]: r.friend ? "フレンドになりました" : "申し込みを送りました" })))
+                              .catch((e) => setFriendAsk((m) => ({ ...m, [x.id]: e instanceof Error ? e.message : String(e) })));
+                          }}
+                          className="shrink-0 rounded-lg bg-black/30 px-2 text-[11px] text-emerald-200 disabled:opacity-50"
+                          title="フレンド申し込みを送る"
+                        >
+                          ＋<br />
+                          申請
+                        </button>
+                      )}
                     </div>
+                    {friendAsk[x.id] && friendAsk[x.id] !== "…" && (
+                      <div className="px-2 pt-0.5 text-[11px] text-emerald-200">{friendAsk[x.id]}</div>
+                    )}
                     {openSetup === x.id && (
                       <GhostSetup look={x.look} machine={x.machine} />
                     )}

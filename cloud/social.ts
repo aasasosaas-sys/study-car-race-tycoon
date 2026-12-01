@@ -39,9 +39,41 @@ export async function listFriends(): Promise<Friend[]> {
   return (await rpc<{ friends: Friend[] }>("circuit_friends_list", { p_id: uid(), p_token: token() })).friends ?? [];
 }
 
-export async function addFriend(friendId: string): Promise<string> {
-  const r = await rpc<{ name: string }>("circuit_friend_add", { p_id: uid(), p_token: token(), p_friend: friendId.trim().toLowerCase() });
-  return r.name;
+/**
+ * Friend request (SQL 008): sending one does not make you friends; the other player must accept, or have
+ * sent you a request too (then you become friends at once: `friend: true`).
+ */
+export async function addFriend(friendId: string): Promise<{ name: string; friend: boolean }> {
+  const r = await rpc<{ name: string; friend?: boolean }>("circuit_friend_add", { p_id: uid(), p_token: token(), p_friend: friendId.trim().toLowerCase() });
+  return { name: r.name, friend: !!r.friend };
+}
+
+/** the message to show after `addFriend` */
+export const requestNote = (r: { name: string; friend: boolean }) =>
+  r.friend ? `${r.name} さんとフレンドになりました` : `${r.name} さんにフレンド申し込みを送りました（相手が承認するとフレンドになります）`;
+
+export interface FriendRequest {
+  id: string;
+  name: string;
+  at: string;
+}
+
+export async function friendRequests(): Promise<{ accept: boolean; incoming: FriendRequest[]; outgoing: FriendRequest[] }> {
+  const r = await rpc<{ accept?: boolean; incoming?: FriendRequest[]; outgoing?: FriendRequest[] }>("circuit_friend_requests_list", { p_id: uid(), p_token: token() });
+  return { accept: r.accept !== false, incoming: r.incoming ?? [], outgoing: r.outgoing ?? [] };
+}
+
+export async function answerRequest(from: string, accept: boolean): Promise<void> {
+  await rpc("circuit_friend_answer", { p_id: uid(), p_token: token(), p_from: from, p_accept: accept });
+}
+
+export async function cancelRequest(to: string): Promise<void> {
+  await rpc("circuit_friend_cancel", { p_id: uid(), p_token: token(), p_to: to });
+}
+
+/** settings: accept friend requests or not (off also clears the waiting requests) */
+export async function setAcceptRequests(accept: boolean): Promise<void> {
+  await rpc("circuit_friend_accepting", { p_id: uid(), p_token: token(), p_accept: accept });
 }
 
 export async function removeFriend(friendId: string): Promise<void> {

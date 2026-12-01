@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import AccountPanel from "@/components/cloud/AccountPanel";
+import FriendRequestSetting from "@/components/settings/FriendRequestSetting";
 import { useEffect, useState } from "react";
 import { useGame } from "@/stores/gameStore";
 import { machineFor } from "@/game/catalog";
@@ -55,6 +56,7 @@ export default function SettingsScreen() {
         </header>
 
         <AccountPanel />
+        <FriendRequestSetting />
         <div className="-mb-2 text-xs font-semibold tracking-widest text-zinc-400">画質</div>
 
         <section className="rounded-2xl bg-white/5 p-3">

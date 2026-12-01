@@ -7,7 +7,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useCloud } from "@/cloud/sync";
-import { addFriend, listFriends, liveSessionMs, ranking, removeFriend, type Friend, type RankRow } from "@/cloud/social";
+import { addFriend, listFriends, liveSessionMs, ranking, removeFriend, requestNote, type Friend, type RankRow } from "@/cloud/social";
+import FriendRequests from "@/components/friends/FriendRequests";
 import { formatDuration } from "@/game/study/timer";
 import { dayKey } from "@/game/economy/rewards";
 import { LINEUP, machineThumbnail } from "@/game/machines/lineup";
@@ -141,8 +142,8 @@ export default function FriendsScreen() {
                 if (!newId.trim()) return;
                 setBusy(true);
                 addFriend(newId)
-                  .then((name) => {
-                    setNote(`${name} さんとフレンドになりました`);
+                  .then((r) => {
+                    setNote(requestNote(r));
                     setNewId("");
                     return refresh();
                   })
@@ -153,19 +154,20 @@ export default function FriendsScreen() {
               <input
                 value={newId}
                 onChange={(e) => setNewId(e.target.value)}
-                placeholder="フレンドのIDを入力"
+                placeholder="相手のID（フレンドコード）"
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
                 className="min-w-0 flex-1 rounded-lg bg-white/5 px-3 py-2 text-sm"
               />
               <button disabled={busy} className="shrink-0 rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-black disabled:opacity-50">
-                追加
+                申し込む
               </button>
             </form>
+            <FriendRequests onChanged={() => void refresh()} onError={showError} />
 
             {!friends && !error && <div className="text-sm text-zinc-500">読み込み中…</div>}
-            {friends && friends.length <= 1 && <p className="text-xs text-zinc-400">まだフレンドがいません。友達にあなたのIDを教えて、追加してもらいましょう（どちらかが追加すればお互いにフレンドになります）。</p>}
+            {friends && friends.length <= 1 && <p className="text-xs text-zinc-400">まだフレンドがいません。友達のIDを入れて申し込むか、あなたのIDを教えて申し込んでもらいましょう（相手が承認するか、お互いに申し込むとフレンドになります）。</p>}
 
             <div className="flex flex-col gap-2">
               {friends?.map((f) => {
