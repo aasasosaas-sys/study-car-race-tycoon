@@ -12,7 +12,8 @@ import { asset } from "@/lib/assetPath";
 import type { courseGeometry } from "@/game/circuits/geometry";
 import PropModel from "@/three/props/PropModel";
 
-type Geo = ReturnType<typeof courseGeometry>;
+/** the drawn (raised) course; lift = how far it stands above the course height */
+type Geo = ReturnType<typeof courseGeometry> & { lift?: (s: number) => number };
 
 const LANE_HALF = 0.115 / 2;
 const MAT_MARGIN = 0.3;
@@ -268,6 +269,7 @@ function StartGate({ geometry }: { geometry: Geo }) {
 function StartGateModel({ geometry }: { geometry: Geo }) {
   const pose = geometry.poseAt(0);
   const c = toThree(pose);
+  c.y -= geometry.lift?.(0) ?? 0; // the gate's feet stand on the floor beside the raised track
   return (
     <group position={c} rotation-y={pose.heading}>
       {/* the model's width runs along its x, its front toward +z: turn it across the track, facing the oncoming machines */}

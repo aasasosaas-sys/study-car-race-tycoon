@@ -5,7 +5,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, PerformanceMonitor, useGLTF, useTexture } from "@react-three/drei";
 import { asset } from "@/lib/assetPath";
 import * as THREE from "three";
-import { courseGeometry, type Pose, type Section } from "@/game/circuits/geometry";
+import { courseGeometry, type CourseGeometry, type Pose, type Section } from "@/game/circuits/geometry";
 import type { Course } from "@/game/circuits/course";
 import type { SimState } from "@/game/simulation/run";
 import FrameLimiter from "@/components/three/FrameLimiter";
@@ -26,6 +26,30 @@ import type { Equipped } from "@/game/parts/build";
 const LANE_WIDTH = 0.115;
 const WALL_HEIGHT = 0.045;
 const WALL_THICK = 0.006;
+/** thickness of the track's base plate: the track stands on the floor instead of being sunk into it */
+export const TRACK_BASE = 0.008;
+const SLAB_HALF = LANE_WIDTH / 2 + WALL_THICK + 0.004;
+
+export type TrackGeometry = CourseGeometry & {
+  /** how far the drawn track is raised above the course height at s (base plate, plus the low edge of a bank) */
+  lift: (s: number) => number;
+};
+
+/**
+ * The course as drawn: raised by the base plate, and on banks by as much as the tilt drops the low edge,
+ * so no part of the track goes into the floor. Only for drawing; the simulation keeps the course heights.
+ */
+function raised(g: CourseGeometry): TrackGeometry {
+  const up = (roll: number) => TRACK_BASE + SLAB_HALF * Math.abs(Math.sin(roll));
+  return {
+    ...g,
+    lift: (s) => up(g.poseAt(s).roll),
+    poseAt: (s) => {
+      const p = g.poseAt(s);
+      return { ...p, z: p.z + up(p.roll) };
+    },
+  };
+}
 
 /** layout (x, y, z-up) → three (x, y-up, z) */
 function toThree(p: { x: number; y: number; z: number }, out = new THREE.Vector3()) {
@@ -80,7 +104,7 @@ const ROAD_PROFILE: [number, number][] = [
 ];
 
 export function buildTrack(course: Course) {
-  const g = courseGeometry(course);
+  const g = raised(courseGeometry(course));
   const n = Math.ceil(g.lapLength / 0.01);
   const frames: { c: THREE.Vector3; l: THREE.Vector3; tilt: number; s: number }[] = [];
   const col = new THREE.Color();
@@ -95,10 +119,11 @@ export function buildTrack(course: Course) {
     const l = leftNormal(pose);
     const tilt = Math.sin(pose.roll); // banked: left (inside) edge down, right edge up
     frames.push({ c, l, tilt, s });
-    // supports under raised track (bridges, jump ramps, hills, banks' high edge)
-    const high = c.y + half * Math.abs(tilt);
-    if (s >= nextPillar && high > 0.03) {
-      pillars.push(new THREE.Vector3(c.x, high, c.z));
+    // supports under raised track (bridges, jump ramps, hills, banks): the post's cradle meets the underside of the
+    // base plate at the lane centre (lower by the slope over the cradle's radius, so it never shows through)
+    const under = c.y - TRACK_BASE - 0.022 * Math.abs(Math.tan(pose.pitch));
+    if (s >= nextPillar && under > 0.025) {
+      pillars.push(new THREE.Vector3(c.x, under, c.z));
       nextPillar = s + 0.2;
     }
     skip.push(!!sectionAt(g.sections, s + 0.5 * (g.lapLength / n))?.air);
@@ -173,10 +198,10 @@ export function buildTrack(course: Course) {
     ]);
   // the track's own thickness: the base plate under the lane (no more paper-thin strip on bridges)
   const slab = sweep([
-    [half + T + 0.004, 0.0002, 0],
-    [half + T + 0.004, -0.007, 0.2],
-    [-(half + T + 0.004), -0.007, 0.8],
-    [-(half + T + 0.004), 0.0002, 1],
+    [SLAB_HALF, 0.0002, 0],
+    [SLAB_HALF, -TRACK_BASE, 0.2],
+    [-SLAB_HALF, -TRACK_BASE, 0.8],
+    [-SLAB_HALF, 0.0002, 1],
   ]);
   // no pillar may stand on a lower part of the track (the crossover under a lane-change bridge)
   const below: THREE.Vector3[] = [];
@@ -295,7 +320,7 @@ export function Pillars({ points }: { points: THREE.Vector3[] }) {
       post.current?.setMatrixAt(i, m);
       m.compose(new THREE.Vector3(p.x, 0.002, p.z), q, new THREE.Vector3(1, 1, 1));
       foot.current?.setMatrixAt(i, m);
-      m.compose(new THREE.Vector3(p.x, p.y - 0.012, p.z), q, new THREE.Vector3(1, 1, 1));
+      m.compose(new THREE.Vector3(p.x, p.y - 0.005, p.z), q, new THREE.Vector3(1, 1, 1));
       cradle.current?.setMatrixAt(i, m);
     });
     for (const r of [post, foot, cradle]) if (r.current) r.current.instanceMatrix.needsUpdate = true;
@@ -326,9 +351,10 @@ const PIT_S = 1.2;
 const PIT_OFFSET = 0.32;
 
 /** `along` shifts the parking spot along the pit box (two machines park one behind the other). */
-function pitPose(geometry: ReturnType<typeof courseGeometry>, along = 0) {
+function pitPose(geometry: TrackGeometry, along = 0) {
   const p = geometry.poseAt(PIT_S);
   const pos = toThree(p).addScaledVector(leftNormal(p), -PIT_OFFSET);
+  pos.y -= geometry.lift(PIT_S); // the pit box stands on the floor, not on the raised track
   pos.x += Math.cos(p.heading) * along;
   pos.z -= Math.sin(p.heading) * along;
   return { pos, heading: p.heading };
@@ -336,7 +362,7 @@ function pitPose(geometry: ReturnType<typeof courseGeometry>, along = 0) {
 /** parking spot of each machine when two take turns (relay station) */
 const SLOT_ALONG = 0.1;
 
-function Machine({ url, getState, geometry, camMode, glass, equipped, paint, work, index = 0, twin = false, drive }: { url: string; getState: () => SimState | null; geometry: ReturnType<typeof courseGeometry>; camMode: CameraMode; glass: boolean; equipped?: Partial<Equipped>; paint?: string; work?: MachineWork; index?: 0 | 1; twin?: boolean; drive?: { gearRatio: number; tireRadius: number } }) {
+function Machine({ url, getState, geometry, camMode, glass, equipped, paint, work, index = 0, twin = false, drive }: { url: string; getState: () => SimState | null; geometry: TrackGeometry; camMode: CameraMode; glass: boolean; equipped?: Partial<Equipped>; paint?: string; work?: MachineWork; index?: 0 | 1; twin?: boolean; drive?: { gearRatio: number; tireRadius: number } }) {
   const pit = useMemo(() => pitPose(geometry, twin ? (index === 0 ? -SLOT_ALONG : SLOT_ALONG) : 0), [geometry, twin, index]);
   const gltf = useGLTF(url);
   const scene = useMemo(() => {
@@ -496,7 +522,7 @@ function Machine({ url, getState, geometry, camMode, glass, equipped, paint, wor
 }
 
 /** Pit box: textured deck and the charger in use (its look and lights follow the pit crew's work). */
-function PitBox({ geometry, getState, charger }: { geometry: ReturnType<typeof courseGeometry>; getState: () => SimState | null; charger: ChargerSpec }) {
+function PitBox({ geometry, getState, charger }: { geometry: TrackGeometry; getState: () => SimState | null; charger: ChargerSpec }) {
   const pit = useMemo(() => pitPose(geometry), [geometry]);
   const deck = useTexture(asset("/textures/pit-deck.webp"));
   useMemo(() => (deck.colorSpace = THREE.SRGBColorSpace), [deck]);
@@ -621,7 +647,7 @@ function PitBox({ geometry, getState, charger }: { geometry: ReturnType<typeof c
     </group>
   );
 }
-function OverviewCamera({ geometry, active }: { geometry: ReturnType<typeof courseGeometry>; active: boolean }) {
+function OverviewCamera({ geometry, active }: { geometry: TrackGeometry; active: boolean }) {
   const { camera, size: view } = useThree();
   const aspect = view.width / Math.max(1, view.height);
   const target = useMemo(() => {
