@@ -190,7 +190,9 @@ docs/         ドキュメント
   - アイコン: 原本 `assets/source/icons/app-icon-master.png`（Codex）→ `public/icons/*`、`app/icon.png`、`app/apple-icon.png`、`app/favicon.ico`（RGBA 必須）
   - マニフェストは `public/manifest.webmanifest`（相対 URL）。`app/manifest.ts` は使わない（export には force-static が必要だが、dev の cacheComponents と衝突する）
   - **変更後は dev と `STATIC_EXPORT=1` ビルドの両方で確認すること**（片方だけだと Pages のビルドが落ちる）
-  - Service Worker（オフライン対応）は未実装
+  - Service Worker（2026-12-01）: `public/sw.js`（本番だけ登録）。`/_next/static` はキャッシュ優先、モデル・画像・音はキャッシュから即出して裏で更新、ページはネット優先（オフラインならキャッシュ）。中身を変えて古いキャッシュを捨てたいときは sw.js の `VERSION` を上げる
+  - 先読み `components/app/FastLoad.tsx`: レース画面以外にいる間、手が空いたらレース画面のコード・選んだマシンのモデル・会場の小物とテクスチャを3本ずつ低優先で読む（省データ・2G では読まない）。サイトは /study-car-race-tycoon/ の下にあるので、パスは BASE_PATH を外して比べること
+  - 未対応: 3Dモデル（GLB）の圧縮（meshopt など。圧縮ツールの導入が必要）
 - 2026-11-30 **コース5本**（SIM_VERSION=2）
   - 調査: タミヤ公式・海外販売店のページ（レーン幅115mm、壁60mm、ジュニアサーキット3.06×1.44m、20°バンク、ウェーブ、ウォッシュボード5/10mm、立体レーンチェンジ、スロープ）。特定の公式コースは写していない
   - `game/circuits/course.ts` に区間を追加: corner の `bankDeg`、`wave`（style washboard）、`jump`、`lanechange`。`expandSegments` で基本の部品に展開して、計算と描画の両方で使う
