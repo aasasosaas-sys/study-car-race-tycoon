@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { newProfile } from "@/game/player/profile";
-import { applyResearch, doResearch, RESEARCH } from "@/game/research/tree";
+import { applyResearch, doResearch, LEVEL_RESEARCH, RESEARCH, researchLevel, teamBonus } from "@/game/research/tree";
 import { exchangeMachine, exchangeMedals, machineMedalPrice } from "@/game/shop/medals";
 import { buildMachine } from "@/game/parts/build";
 import { MACHINE_001 } from "@/game/machines/catalog";
@@ -44,5 +44,34 @@ describe("medal exchange", () => {
     const m = exchangeMachine(p, "machine-002");
     expect(m.ok && m.profile.machinesOwned.includes("machine-002")).toBe(true);
     expect(exchangeMachine(p, "machine-032").ok).toBe(false); // 9 medals
+  });
+});
+
+describe("more research", () => {
+  it("repeatable research levels up, costs more each level and stops at the max", () => {
+    let p = { ...newProfile(), wallet: { coins: 0, researchTenths: 100_000, medals: 0 } };
+    const base = buildMachine(MACHINE_001, STARTER_PARTS);
+    for (let i = 0; i < 3; i++) {
+      const r = doResearch(p, "r-lv-motor");
+      expect(r.ok).toBe(true);
+      if (r.ok) p = r.profile;
+    }
+    expect(researchLevel(p.research, "r-lv-motor")).toBe(3);
+    expect(p.wallet.researchTenths).toBe(100_000 - (200 + 300 + 400));
+    expect(buildMachine(MACHINE_001, STARTER_PARTS, p.research).motor.noLoadRpm).toBeCloseTo(base.motor.noLoadRpm * 1.012);
+    const lr = LEVEL_RESEARCH.find((x) => x.id === "r-lv-weight")!;
+    for (let i = 0; i < lr.maxLevel; i++) {
+      const r = doResearch(p, lr.id);
+      if (r.ok) p = r.profile;
+    }
+    expect(doResearch(p, lr.id).ok).toBe(false);
+  });
+
+  it("team research raises the lap prize, research points and pit charging", () => {
+    expect(teamBonus([])).toEqual({ lapPrize: 1, researchGain: 1, pitCharge: 1 });
+    const b = teamBonus(["r-team-1", "r-team-2", "r-team-3", "r-lv-prize", "r-lv-prize"]);
+    expect(b.lapPrize).toBeCloseTo(1.05 * 1.04);
+    expect(b.pitCharge).toBeCloseTo(1.1);
+    expect(b.researchGain).toBeCloseTo(1.1);
   });
 });

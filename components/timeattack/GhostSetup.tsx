@@ -33,7 +33,7 @@ export default function GhostSetup({ look, machine }: { look: GhostLook | undefi
             加工 穴{drills}・削り{sands}・塗り{paints}
           </span>
         )}
-        {l.research && <span>研究 {l.research.length}/{RESEARCH.length}</span>}
+        {l.research && <span>研究 {RESEARCH.filter((r) => l.research!.includes(r.id)).length}/{RESEARCH.length}</span>}
       </div>
       {Object.keys(equipped).length > 0 ? (
         <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5">

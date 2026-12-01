@@ -55,6 +55,8 @@ export interface SimSetup {
   spares?: BatteryState[];
   /** the second machine of a 2台交代ステーション */
   relay?: { machine: MachineSpec; battery: BatteryState };
+  /** Pit charging current multiplier from research (1 = none) */
+  chargeBoost?: number;
   /** Motor temperature at the start [°C] */
   motorTempC?: number;
   /** Record 1 Hz telemetry samples (batch results); live views can turn this off */
@@ -230,7 +232,8 @@ export function createSimulator(setup: SimSetup): Simulator {
   let G = m.gearRatio;
   let r = m.tireRadius;
   const record = setup.recordSamples ?? true;
-  const charger = activeCharger(setup.facilities);
+  const baseCharger = activeCharger(setup.facilities);
+  const charger = setup.chargeBoost && setup.chargeBoost !== 1 ? { ...baseCharger, amps: baseCharger.amps * setup.chargeBoost } : baseCharger;
   const packSpec = setup.machine.battery;
   let spares = sparesFor(charger, setup.spares ?? []);
   const twin = charger.twin && !!setup.relay;

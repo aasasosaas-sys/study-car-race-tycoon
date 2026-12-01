@@ -9,6 +9,7 @@ import { fitEquipment } from "./parts/compat";
 import { batteryAt, pitAt, type Profile } from "./player/profile";
 import { activeCharger } from "./pit/chargers";
 import type { SimSetup } from "./simulation/run";
+import { teamBonus } from "./research/tree";
 
 export function getMachine(id: string): MachineSpec {
   return machineSpecFor(id);
@@ -17,6 +18,11 @@ export function getMachine(id: string): MachineSpec {
 /** The player's machine with equipped parts applied. */
 export function machineFor(p: Profile): MachineSpec {
   return buildMachine(getMachine(p.machineId), fitEquipment(p.parts?.equipped ?? {}, p.machineId, p.parts?.owned ?? {}).equipped, p.research);
+}
+
+/** The profile as a running session sees it (the research of its start; later research counts next time). */
+export function sessionProfile<P extends Profile>(p: P, log: { research?: string[] } | null | undefined): P {
+  return log?.research ? { ...p, research: log.research } : p;
 }
 
 export function getCourse(id: string): Course {
@@ -31,7 +37,7 @@ export function relayMachineFor(p: Profile): MachineSpec | null {
 }
 
 /** Battery, charger, spare packs and relay machine for a session starting at `at` (live view and confirmation). */
-export function pitSetup(p: Profile, machine: MachineSpec, at: number): Pick<SimSetup, "battery" | "facilities" | "spares" | "relay"> {
+export function pitSetup(p: Profile, machine: MachineSpec, at: number): Pick<SimSetup, "battery" | "facilities" | "spares" | "relay" | "chargeBoost"> {
   const relay = relayMachineFor(p);
   const { spares, relayBattery } = pitAt(machine.battery, relay?.battery ?? null, p, at);
   return {
@@ -39,5 +45,6 @@ export function pitSetup(p: Profile, machine: MachineSpec, at: number): Pick<Sim
     facilities: p.facilities,
     spares,
     relay: relay ? { machine: relay, battery: relayBattery } : undefined,
+    chargeBoost: teamBonus(p.research).pitCharge,
   };
 }

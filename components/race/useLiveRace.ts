@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef } from "react";
-import { getCourse, machineFor, pitSetup } from "@/game/catalog";
+import { getCourse, machineFor, pitSetup, sessionProfile } from "@/game/catalog";
 import type { Profile } from "@/game/player/profile";
 import { createSimulator, feedLive, type SimState, type Simulator } from "@/game/simulation/run";
 import { buildIntervals, type StudySessionLog } from "@/game/study/timer";
@@ -25,7 +25,7 @@ export function useLiveRace(active: StudySessionLog | null, profile: Profile) {
       return null;
     }
     if (!simRef.current || simRef.current.id !== a.id) {
-      const p = profileRef.current;
+      const p = sessionProfile(profileRef.current, a);
       const machine = machineFor(p);
       simRef.current = {
         id: a.id,

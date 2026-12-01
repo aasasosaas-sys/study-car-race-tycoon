@@ -27,6 +27,8 @@ export interface StudySessionLog {
   mode: TimerMode;
   pomodoro?: PomodoroConfig;
   events: StudyEvent[];
+  /** research done when the session started: the run uses these, research bought meanwhile counts from the next session */
+  research?: string[];
 }
 
 /** 勉強中か休憩中かの区間 */

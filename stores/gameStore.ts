@@ -7,7 +7,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";
 import { del, get, set } from "idb-keyval";
-import { getCourse, machineFor } from "@/game/catalog";
+import { getCourse, machineFor, sessionProfile } from "@/game/catalog";
 import { COURSES } from "@/game/circuits/catalog";
 import { addTimeAttack } from "@/game/timeattack/records";
 import type { TaResult } from "@/game/timeattack/run";
@@ -106,7 +106,7 @@ export const useGame = create<GameState>()(
       lastOutcome: null,
       start: (mode, pomodoro = DEFAULT_POMODORO) => {
         if (getState().active) return;
-        setState({ active: { id: newId(), mode, pomodoro: mode === "pomodoro" ? pomodoro : undefined, events: [{ type: "start", at: Date.now() }] }, lastOutcome: null });
+        setState({ active: { id: newId(), mode, pomodoro: mode === "pomodoro" ? pomodoro : undefined, events: [{ type: "start", at: Date.now() }], research: [...(getState().profile.research ?? [])] }, lastOutcome: null });
       },
       pause: () => {
         const a = getState().active;
@@ -127,7 +127,7 @@ export const useGame = create<GameState>()(
         const { active, profile } = getState();
         if (!active) return;
         const now = Date.now();
-        const out = confirmSession({ profile, log: active, now, machine: machineFor(profile), course: getCourse(profile.courseId) });
+        const out = confirmSession({ profile, log: active, now, machine: machineFor(sessionProfile(profile, active)), course: getCourse(profile.courseId) });
         setState({
           profile: out.profile,
           active: null,
@@ -172,7 +172,13 @@ export const useGame = create<GameState>()(
         return null;
       },
       // research changes the machine: locked while a session runs (live race and result must match)
-      research: (id) => (getState().active ? "走行中は研究できません。勉強を終了してから研究してください" : applyShop(doResearch(getState().profile, id))),
+      // research can be done while studying: the running session keeps the research it started with
+      // (snapshotted here for sessions started before snapshots existed), so the live race and the result still match
+      research: (id) => {
+        const a = getState().active;
+        if (a && !a.research) setState({ active: { ...a, research: [...(getState().profile.research ?? [])] } });
+        return applyShop(doResearch(getState().profile, id));
+      },
       exchangeMedals: (itemId) => {
         const r = exchangeMedals(getState().profile, itemId);
         if (!r.ok) return { error: r.error };

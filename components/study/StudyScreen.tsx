@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useGame } from "@/stores/gameStore";
-import { getCourse, machineFor, relayMachineFor } from "@/game/catalog";
+import { getCourse, machineFor, relayMachineFor, sessionProfile } from "@/game/catalog";
 import { activeCharger } from "@/game/pit/chargers";
 import { courseGeometry } from "@/game/circuits/geometry";
 import { useRaceAudio } from "@/audio/useRaceAudio";
@@ -65,11 +65,11 @@ export default function StudyScreen() {
   const modelUrl = asset(machineModelUrl(profile.machineId, g.raceLod));
   const soundOn = useSoundSettings();
   const setSoundOn = useSettings((x) => x.setSoundOn);
-  const machine = useMemo(() => machineFor(profile), [profile]);
+  const machine = useMemo(() => machineFor(sessionProfile(profile, active)), [profile, active]);
   const geometry = useMemo(() => courseGeometry(course), [course]);
   const fitted = useMemo(() => fitEquipment(profile.parts.equipped, profile.machineId, profile.parts.owned).equipped, [profile.parts.equipped, profile.parts.owned, profile.machineId]);
   const charger = activeCharger(profile.facilities);
-  const relayId = relayMachineFor(profile) ? profile.pit.relayMachineId : null;
+  const relayId = relayMachineFor(sessionProfile(profile, active)) ? profile.pit.relayMachineId : null;
   const relay = useMemo(
     () =>
       relayId

@@ -9,7 +9,8 @@ import { lapPrize } from "../economy/coursePrize";
 import type { Course } from "../circuits/course";
 import type { MachineSpec } from "../machines/types";
 import type { Profile, SessionRecord } from "../player/profile";
-import { pitSetup } from "../catalog";
+import { pitSetup, sessionProfile } from "../catalog";
+import { teamBonus } from "../research/tree";
 import { simulate, type SimResult } from "../simulation/run";
 import { buildIntervals, validateEvents, type StudySessionLog } from "../study/timer";
 
@@ -65,13 +66,16 @@ export function confirmSession(params: {
     machine,
     course,
     intervals,
-    ...pitSetup(profile, machine, startedAt),
+    ...pitSetup(sessionProfile(profile, log), machine, startedAt),
     recordSamples: false,
   });
 
-  // every lap actually run while studying pays coins on top (more per lap on longer / harder courses)
-  const prize = lapPrize(course, sim.laps);
-  const wallet = { ...profile.wallet, coins: profile.wallet.coins + reward.coins + prize.coins, researchTenths: profile.wallet.researchTenths + reward.researchTenths };
+  // every lap actually run while studying pays coins on top (more per lap on longer / harder courses);
+  // team research (as of the session start) raises the lap prize and the research points
+  const bonus = teamBonus(sessionProfile(profile, log).research);
+  const prize = lapPrize(course, sim.laps, bonus.lapPrize);
+  const researchTenths = Math.floor(reward.researchTenths * bonus.researchGain + 1e-9);
+  const wallet = { ...profile.wallet, coins: profile.wallet.coins + reward.coins + prize.coins, researchTenths: profile.wallet.researchTenths + researchTenths };
   const inventory = { ...profile.inventory };
   const unlockedLabels: string[] = [];
   for (const id of reward.dailyUnlocked) {
@@ -101,7 +105,7 @@ export function confirmSession(params: {
     prizeLaps: prize.laps,
     coinsPerLap: prize.perLap,
     courseId: course.id,
-    researchTenths: reward.researchTenths,
+    researchTenths,
     unlocked: [...reward.dailyUnlocked, ...reward.lifetimeUnlocked],
     simVersion: sim.simVersion,
   };

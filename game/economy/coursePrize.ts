@@ -54,9 +54,9 @@ export interface CoursePrize {
   perLap: number;
 }
 
-/** Prize for the laps actually run in the session: laps × coins per lap (rounded down at the end). */
-export function lapPrize(course: Course & { prizeMultiplier?: number }, laps: number): CoursePrize {
-  const perLap = coinsPerLap(course);
+/** Prize for the laps actually run in the session: laps × coins per lap (rounded down at the end). `bonus` from research. */
+export function lapPrize(course: Course & { prizeMultiplier?: number }, laps: number, bonus = 1): CoursePrize {
+  const perLap = coinsPerLap(course) * bonus;
   const n = Math.max(0, Math.floor(laps));
   return { coins: Math.floor(n * perLap + 1e-9), multiplier: prizeMultiplier(course), laps: n, perLap };
 }
