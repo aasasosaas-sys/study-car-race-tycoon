@@ -1,0 +1,31 @@
+{
+  "id": "box-material",
+  "category": "ui-icon",
+  "purpose": "Closed material box shown in the box-opening animation (shop / inventory).",
+  "request": "assets/requests/boxes/box-material.json",
+  "license": "Generated with OpenAI image generation (Codex CLI $imagegen) under the user's ChatGPT subscription; usage subject to OpenAI terms",
+  "revisions": [
+    {
+      "version": 1,
+      "status": "ok",
+      "created_at": "2026-12-01T10:25:35+09:00",
+      "finished_at": "2026-12-01T10:26:21+09:00",
+      "tool": "Codex CLI (codex-cli 0.172.0) $imagegen built-in image_gen",
+      "request_hash": "cc4f469c3fcb8da6",
+      "prompt": "Subject: a closed rugged supply crate for model-car materials, brushed gunmetal metal with carbon-fibre side panels, steel latches, a small blue glowing status light strip, viewed from a 3/4 front angle slightly from above, whole crate visible with margin around it.\n\nStyle: single game menu icon, glossy 3D-rendered object centered on a plain dark navy (#0a0c11) background, blue rim light, simple bold silhouette readable at 64 px, no text, no frame, square 1:1.\n\nVisual direction for every asset of this game: near-future, industrial, precise, premium. Dark garage atmosphere, blue and white accent lighting, carbon fiber, machined metal, metallic paint. Original designs only: no real brands, logos, trademarks or text unless explicitly requested. No watermark.",
+      "revise_note": null,
+      "raw": "assets/source/generated/box-material/v1.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "exit_code": 0
+    }
+  ],
+  "final": {
+    "path": "public/images/boxes/box-material.webp",
+    "from_version": 1,
+    "approved_at": "2026-12-01T10:26:21+09:00",
+    "bytes": 37174
+  }
+}

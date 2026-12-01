@@ -1,0 +1,8 @@
+{
+  "id": "box-parts",
+  "category": "ui-icon",
+  "purpose": "Closed parts box shown in the box-opening animation (shop / inventory).",
+  "style": "ui-icon",
+  "prompt": "Subject: a closed high-tech parts case for a miniature 4WD racing car, glossy metallic blue shell with white accents, chrome latches, a hexagon emblem on the lid, cyan light seams glowing along the lid edge, viewed from a 3/4 front angle slightly from above, whole case visible with margin around it.",
+  "final": { "path": "public/images/boxes/box-parts.webp", "size": 512, "format": "webp", "square": true }
+}

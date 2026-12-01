@@ -9,7 +9,7 @@ import { createJSONStorage, persist, type StateStorage } from "zustand/middlewar
 import { del, get, set } from "idb-keyval";
 import { getCourse, machineFor } from "@/game/catalog";
 import { buyCharger, buyFacility, buyMachine, selectCharger, setRelayMachine, buyPart, equipPart, openInventoryBox, selectMachine, type ShopResult } from "@/game/shop/actions";
-import type { BoxId } from "@/game/economy/boxes";
+import type { BoxId, BoxReward } from "@/game/economy/boxes";
 import { migrateProfile, newProfile, type Profile, type SessionRecord } from "@/game/player/profile";
 import { confirmSession } from "@/game/session/confirm";
 import { selectCourse } from "@/game/circuits/unlock";
@@ -57,7 +57,7 @@ interface GameState {
   buyMachine: (id: string) => string | null;
   selectMachine: (id: string) => string | null;
   selectCourse: (id: string) => string | null;
-  openBox: (box: BoxId) => { label?: string; error?: string };
+  openBox: (box: BoxId) => { label?: string; error?: string; reward?: BoxReward };
   saveCourse: (args: { id?: string; name: string; layout: Segment[]; autoClose: boolean }) => string | null;
   deleteCourse: (id: string) => string | null;
   buyMod: (machineId: string, mod: keyof typeof MOD_LIMITS, level: number) => string | null;
@@ -169,7 +169,7 @@ export const useGame = create<GameState>()(
         const r = openInventoryBox(getState().profile, box);
         if (!r.ok) return { error: r.error };
         setState({ profile: r.profile });
-        return { label: r.label };
+        return { label: r.label, reward: r.reward };
       },
       };
     },

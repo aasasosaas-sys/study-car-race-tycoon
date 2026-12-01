@@ -1,0 +1,8 @@
+{
+  "id": "box-open",
+  "category": "ui-icon",
+  "purpose": "The moment a box bursts open in the box-opening animation (shown over the closed box, then fades).",
+  "style": "ui-icon",
+  "prompt": "Subject: an open high-tech case seen from a 3/4 front angle slightly from above, its lid thrown open, an intense burst of white-blue light and radiating light rays shooting up out of the case, small glowing particles flying, the case lower half visible in metallic blue, no object inside visible (only light).",
+  "final": { "path": "public/images/boxes/box-open.webp", "size": 512, "format": "webp", "square": true }
+}

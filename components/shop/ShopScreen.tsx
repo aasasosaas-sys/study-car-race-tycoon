@@ -10,7 +10,8 @@ import { buildMachine } from "@/game/parts/build";
 import LazyImg from "@/components/ui/LazyImg";
 import { useBenches, type BenchJob } from "@/components/ui/useBenches";
 import { CATEGORY_LABEL, PARTS, type Part, type PartCategory } from "@/game/parts/catalog";
-import { BOX_LABEL, type BoxId } from "@/game/economy/boxes";
+import { BOX_LABEL, type BoxId, type BoxReward } from "@/game/economy/boxes";
+import BoxOpening, { BOX_IMAGE } from "@/components/shop/BoxOpening";
 import { LINEUP, machineSpecFor, machineThumbnail } from "@/game/machines/lineup";
 import { asset } from "@/lib/assetPath";
 import { previewMachineSound } from "@/audio/preview";
@@ -36,6 +37,7 @@ export default function ShopScreen() {
   const { hydrated, profile, active, buy, equip, openBox, buyMachine, selectMachine } = useGame();
   const [cat, setCat] = useState<PartCategory | "machine" | "charger">("machine");
   const [message, setMessage] = useState<string | null>(null);
+  const [opening, setOpening] = useState<{ box: BoxId; reward: BoxReward; label: string } | null>(null);
   useSoundSettings();
   const course = useMemo(() => getCourse(profile.courseId), [profile.courseId]);
   const base = useMemo(() => getMachine(profile.machineId), [profile.machineId]);
@@ -61,6 +63,11 @@ export default function ShopScreen() {
 
   const say = (err: string | null, ok: string) => setMessage(err ?? ok);
   const boxes = (Object.keys(BOX_LABEL) as BoxId[]).filter((b) => (profile.inventory[b] ?? 0) > 0);
+  const open = (b: BoxId) => {
+    const r = openBox(b);
+    if (r.error || !r.reward) setMessage(r.error ?? null);
+    else setOpening({ box: b, reward: r.reward, label: r.label ?? "" });
+  };
 
   return (
     <div className="min-h-screen-tab bg-[#0a0c11] pb-24 text-zinc-100">
@@ -74,6 +81,24 @@ export default function ShopScreen() {
             <div className="font-mono text-xl font-semibold text-amber-300">{profile.wallet.coins.toLocaleString()}</div>
           </div>
         </header>
+
+        {/* boxes first: tap one to open it (with the opening show) */}
+        {boxes.length > 0 && (
+          <section className="rounded-2xl border border-fuchsia-400/30 bg-gradient-to-br from-fuchsia-500/15 to-[#0c0f16] p-3">
+            <div className="mb-2 text-xs font-semibold tracking-widest text-fuchsia-200">持ち物の箱 — タップで開ける</div>
+            <div className="grid grid-cols-3 gap-2">
+              {boxes.map((b) => (
+                <button key={b} onClick={() => open(b)} className="flex flex-col items-center gap-1 rounded-xl bg-black/30 p-2 transition active:scale-95">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={asset(BOX_IMAGE[b])} alt="" className="h-20 w-20 object-contain [mask-image:radial-gradient(circle,black_55%,transparent_72%)] sm:h-24 sm:w-24" onError={(e) => (e.currentTarget.style.visibility = "hidden")} />
+                  <div className="text-xs font-semibold">{BOX_LABEL[b]}</div>
+                  <div className="rounded-full bg-fuchsia-500 px-2 py-0.5 text-[10px] font-bold text-black">×{profile.inventory[b]} 開ける</div>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
 
         <section className="rounded-2xl bg-gradient-to-br from-[#121a2b] to-[#0c0f16] p-4">
           <div className="text-xs tracking-widest text-sky-300">CURRENT SETUP</div>
@@ -110,26 +135,6 @@ export default function ShopScreen() {
           </div>
         )}
         {active && <div className="rounded-xl bg-amber-500/15 px-3 py-2 text-sm text-amber-100">走行中のため、購入はできますが交換は勉強の終了後になります。</div>}
-
-        {boxes.length > 0 && (
-          <section className="rounded-2xl bg-white/5 p-3">
-            <div className="mb-2 text-xs text-zinc-400">持ち物の箱</div>
-            <div className="flex flex-wrap gap-2">
-              {boxes.map((b) => (
-                <button
-                  key={b}
-                  onClick={() => {
-                    const r = openBox(b);
-                    setMessage(r.error ?? `${BOX_LABEL[b]}を開けた！ → ${r.label}`);
-                  }}
-                  className="rounded-lg bg-fuchsia-500/20 px-3 py-2 text-sm"
-                >
-                  🎁 {BOX_LABEL[b]} ×{profile.inventory[b]} を開ける
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
 
         <nav className="flex gap-1 overflow-x-auto">
           <button onClick={() => setCat("machine")} className={`shrink-0 rounded-full px-4 py-1.5 text-sm ${cat === "machine" ? "bg-sky-500 text-black" : "bg-white/10"}`}>
@@ -262,6 +267,20 @@ export default function ShopScreen() {
 
         {cat === "charger" && <ChargerSection say={say} />}
       </div>
+      {opening && (
+        <BoxOpening
+          key={`${opening.box}-${profile.rngCounter}`}
+          box={opening.box}
+          reward={opening.reward}
+          label={opening.label}
+          remaining={profile.inventory[opening.box] ?? 0}
+          onAgain={() => open(opening.box)}
+          onClose={() => {
+            setMessage(`${BOX_LABEL[opening.box]}を開けた！ → ${opening.label}`);
+            setOpening(null);
+          }}
+        />
+      )}
     </div>
   );
 }

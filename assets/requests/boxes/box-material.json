@@ -1,0 +1,8 @@
+{
+  "id": "box-material",
+  "category": "ui-icon",
+  "purpose": "Closed material box shown in the box-opening animation (shop / inventory).",
+  "style": "ui-icon",
+  "prompt": "Subject: a closed rugged supply crate for model-car materials, brushed gunmetal metal with carbon-fibre side panels, steel latches, a small blue glowing status light strip, viewed from a 3/4 front angle slightly from above, whole crate visible with margin around it.",
+  "final": { "path": "public/images/boxes/box-material.webp", "size": 512, "format": "webp", "square": true }
+}

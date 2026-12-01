@@ -32,6 +32,8 @@ import FrameLimiter from "@/components/three/FrameLimiter";
 import MotorSwap from "@/three/machines/MotorSwap";
 import { machineMotion } from "@/three/machines/motion";
 import LoadingScreen from "@/components/ui/LoadingScreen";
+import PartsSwapPanel from "@/components/garage/PartsSwapPanel";
+import { machineModelId } from "@/game/machines/lineup";
 import { ULTRA_ENABLED } from "@/lib/features";
 
 const ROOT_NAME = "Machine_001";
@@ -261,6 +263,14 @@ export default function GarageViewer() {
   const entry = MACHINE_MODELS[machineIdx];
   const game = useGame();
   const [showParts, setShowParts] = useState(true);
+  const [swap, setSwap] = useState(false);
+  // open on the machine you race with (and go back to it for swapping its parts)
+  const raceModelIdx = Math.max(0, MACHINE_MODELS.findIndex((m) => m.id === machineModelId(game.profile.machineId)));
+  const [synced, setSynced] = useState(false);
+  if (game.hydrated && !synced) {
+    setSynced(true);
+    setMachineIdx(raceModelIdx);
+  }
   const equipped = useMemo(
     () => (showParts && game.hydrated ? fitEquipment(game.profile.parts.equipped, entry.id, game.profile.parts.owned).equipped : null),
     [showParts, game.hydrated, game.profile.parts.equipped, game.profile.parts.owned, entry.id],
@@ -391,6 +401,21 @@ export default function GarageViewer() {
 
       <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
         <div className="mx-auto flex max-w-3xl flex-col gap-2 rounded-2xl bg-black/60 p-3 text-sm backdrop-blur">
+          {swap ? (
+            <PartsSwapPanel onClose={() => setSwap(false)} />
+          ) : (
+          <>
+          <button
+            onClick={() => {
+              setSelected(null);
+              setShowParts(true);
+              setMachineIdx(raceModelIdx);
+              setSwap(true);
+            }}
+            className="self-start rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 px-4 py-2 text-sm font-bold shadow-lg shadow-blue-900/40"
+          >
+            🔧 パーツ交換
+          </button>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-zinc-400">塗装</span>
             {PAINT_SWATCHES.map((s) => (
@@ -449,6 +474,8 @@ export default function GarageViewer() {
             ))}
           </div>
           <div className="text-[11px] text-zinc-500">ドラッグで回転・ピンチ/ホイールで拡大縮小・タップでパーツ選択</div>
+          </>
+          )}
         </div>
       </div>
     </div>

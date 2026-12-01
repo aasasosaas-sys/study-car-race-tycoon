@@ -1,0 +1,31 @@
+{
+  "id": "box-parts",
+  "category": "ui-icon",
+  "purpose": "Closed parts box shown in the box-opening animation (shop / inventory).",
+  "request": "assets/requests/boxes/box-parts.json",
+  "license": "Generated with OpenAI image generation (Codex CLI $imagegen) under the user's ChatGPT subscription; usage subject to OpenAI terms",
+  "revisions": [
+    {
+      "version": 1,
+      "status": "ok",
+      "created_at": "2026-12-01T10:27:03+09:00",
+      "finished_at": "2026-12-01T10:27:52+09:00",
+      "tool": "Codex CLI (codex-cli 0.172.0) $imagegen built-in image_gen",
+      "request_hash": "a9e6f1ada906ecdc",
+      "prompt": "Subject: a closed high-tech parts case for a miniature 4WD racing car, glossy metallic blue shell with white accents, chrome latches, a hexagon emblem on the lid, cyan light seams glowing along the lid edge, viewed from a 3/4 front angle slightly from above, whole case visible with margin around it.\n\nStyle: single game menu icon, glossy 3D-rendered object centered on a plain dark navy (#0a0c11) background, blue rim light, simple bold silhouette readable at 64 px, no text, no frame, square 1:1.\n\nVisual direction for every asset of this game: near-future, industrial, precise, premium. Dark garage atmosphere, blue and white accent lighting, carbon fiber, machined metal, metallic paint. Original designs only: no real brands, logos, trademarks or text unless explicitly requested. No watermark.",
+      "revise_note": null,
+      "raw": "assets/source/generated/box-parts/v1.png",
+      "size": [
+        1254,
+        1254
+      ],
+      "exit_code": 0
+    }
+  ],
+  "final": {
+    "path": "public/images/boxes/box-parts.webp",
+    "from_version": 1,
+    "approved_at": "2026-12-01T10:27:52+09:00",
+    "bytes": 42312
+  }
+}

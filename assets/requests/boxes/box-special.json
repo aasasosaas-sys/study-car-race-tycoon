@@ -1,0 +1,8 @@
+{
+  "id": "box-special",
+  "category": "ui-icon",
+  "purpose": "Closed special parts box shown in the box-opening animation (rare reward).",
+  "style": "ui-icon",
+  "prompt": "Subject: a closed premium treasure-like parts case, deep violet metallic shell with gold trim and gold corner guards, ornate gold latch, magenta and gold light leaking from the lid seams, tiny sparkles around it, viewed from a 3/4 front angle slightly from above, whole case visible with margin around it.",
+  "final": { "path": "public/images/boxes/box-special.webp", "size": 512, "format": "webp", "square": true }
+}
