@@ -153,13 +153,18 @@ const BENCH_STRAIGHT: Course = { id: "bench-straight", name: "直線", segments:
 /** Standing start on the flat straight: mean acceleration over the first 0.5 s and the top speed within 12 s. */
 export function straightTest(m: MachineSpec): { topSpeed: number; accel: number } {
   const sim = createSimulator({ machine: m, course: BENCH_STRAIGHT, battery: { soc: 1, wear: 0 }, facilities: { charger: "charger-basic" }, recordSamples: false });
-  let accel = 0;
-  let top = 0;
-  for (let ms = 10; ms <= 12_000; ms += 10) {
-    sim.advance("study", ms - 10, ms);
-    const st = sim.state();
-    top = Math.max(top, st.v);
-    if (ms === 500) accel = st.v / 0.5;
+  sim.advance("study", 0, 500);
+  const accel = sim.state().v / 0.5;
+  // then in 0.25 s steps until the speed stops rising (≈ top speed), at most 12 s
+  let top = sim.state().v;
+  let lastSecond = top;
+  for (let ms = 750; ms <= 12_000; ms += 250) {
+    sim.advance("study", ms - 250, ms);
+    top = Math.max(top, sim.state().v);
+    if (ms % 1000 === 0) {
+      if (top - lastSecond < top * 0.002) break;
+      lastSecond = top;
+    }
   }
   return { topSpeed: top, accel };
 }

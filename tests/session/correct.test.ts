@@ -34,7 +34,9 @@ describe("trimLog (correct before confirming)", () => {
 });
 
 describe("correctRecord (after confirming)", () => {
-  const long = () => confirmSession({ ...args, profile: newProfile(), log: log("c", [["start", 0], ["end", 130]]), now: T0 + 130 * MIN });
+  // one 130 min session, computed once (the race of 2 hours takes a while on slow CI machines)
+  let cached: ReturnType<typeof confirmSession> | null = null;
+  const long = () => (cached ??= confirmSession({ ...args, profile: newProfile(), log: log("c", [["start", 0], ["end", 130]]), now: T0 + 130 * MIN }));
 
   it("only shortens, and takes back what the extra time earned", () => {
     const o = long();
