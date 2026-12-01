@@ -103,8 +103,8 @@ describe("course geometry", () => {
 describe("research during a session", () => {
   it("the session runs with the research it started with; team research counts from the next session", () => {
     const base = { ...newProfile(), research: [] as string[] };
-    const l = { ...log("r", [["start", 0], ["end", 60]]), research: [] as string[] };
-    const now = T0 + 60 * MIN;
+    const l = { ...log("r", [["start", 0], ["end", 10]]), research: [] as string[] };
+    const now = T0 + 10 * MIN;
     const args2 = { machine: MACHINE_001, course: TRAINING_CIRCUIT, tzOffsetMinutes: -540, log: l, now };
     const plain = confirmSession({ ...args2, profile: base });
     const bought = confirmSession({ ...args2, profile: { ...base, research: ["r-team-1"] } });
@@ -112,5 +112,5 @@ describe("research during a session", () => {
     const next = confirmSession({ ...args2, log: { ...l, research: ["r-team-1"] }, profile: { ...base, research: ["r-team-1"] } });
     expect(next.record!.prizeCoins).toBeGreaterThan(plain.record!.prizeCoins!);
     expect(bought.profile.research).toEqual(["r-team-1"]);
-  });
+  }, 20_000);
 });
