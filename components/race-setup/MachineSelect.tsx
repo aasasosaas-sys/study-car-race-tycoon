@@ -155,8 +155,8 @@ export default function MachineSelect({ onBack, onRace }: { onBack: () => void; 
         <div className="mt-2 border-t border-white/10 pt-2 text-[11px] text-zinc-400">
           {bench ? (
             <div className="flex flex-wrap gap-x-3">
-              {bench.bestLapS && <span>試走ラップ {bench.bestLapS.toFixed(2)}秒</span>}
-              <span>最高 {(bench.topSpeed * 3.6).toFixed(1)}km/h</span>
+              <span>最高 {(bench.straightTopSpeed * 3.6).toFixed(1)}km/h</span>
+              <span>加速 {bench.accel.toFixed(1)}m/s²</span>
               <span>電池 {Math.round(bench.batteryMinutes)}分</span>
             </div>
           ) : (

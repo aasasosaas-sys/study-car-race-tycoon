@@ -114,8 +114,8 @@ export default function ResearchScreen() {
                       <div className="mt-2 text-[11px] text-zinc-400">
                         {results.before && results.after ? (
                           <span>
-                            いまのマシン（{course.name}）: 最高速 {(results.before.topSpeed * 3.6).toFixed(1)} → <b className={tone(results.after.topSpeed - results.before.topSpeed)}>{(results.after.topSpeed * 3.6).toFixed(1)} km/h</b>
-                            {results.before.bestLapS && results.after.bestLapS && <> ／ ラップ {results.before.bestLapS.toFixed(2)} → <b className={tone(results.before.bestLapS - results.after.bestLapS)}>{results.after.bestLapS.toFixed(2)} 秒</b></>}
+                            いまのマシン: 最高速 {(results.before.straightTopSpeed * 3.6).toFixed(1)} → <b className={tone(results.after.straightTopSpeed - results.before.straightTopSpeed)}>{(results.after.straightTopSpeed * 3.6).toFixed(1)} km/h</b>
+                            {" "}／ 加速 {results.before.accel.toFixed(1)} → <b className={tone(results.after.accel - results.before.accel)}>{results.after.accel.toFixed(1)} m/s²</b>
                             {" "}／ 電池 {Math.round(results.before.batteryMinutes)} → <b className={tone(results.after.batteryMinutes - results.before.batteryMinutes)}>{Math.round(results.after.batteryMinutes)} 分</b>
                           </span>
                         ) : (
@@ -162,7 +162,8 @@ export default function ResearchScreen() {
                       <div className="mt-2 text-[11px] text-zinc-400">
                         {results.before && results.after ? (
                           <span>
-                            次のレベル（{course.name}）: 最高速 {(results.before.topSpeed * 3.6).toFixed(1)} → <b className={tone(results.after.topSpeed - results.before.topSpeed)}>{(results.after.topSpeed * 3.6).toFixed(1)} km/h</b>
+                            次のレベル: 最高速 {(results.before.straightTopSpeed * 3.6).toFixed(1)} → <b className={tone(results.after.straightTopSpeed - results.before.straightTopSpeed)}>{(results.after.straightTopSpeed * 3.6).toFixed(1)} km/h</b>
+                            {" "}／ 加速 {results.before.accel.toFixed(1)} → <b className={tone(results.after.accel - results.before.accel)}>{results.after.accel.toFixed(1)} m/s²</b>
                             {" "}／ 電池 {Math.round(results.before.batteryMinutes)} → <b className={tone(results.after.batteryMinutes - results.before.batteryMinutes)}>{Math.round(results.after.batteryMinutes)} 分</b>
                           </span>
                         ) : (

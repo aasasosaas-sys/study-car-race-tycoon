@@ -1,7 +1,7 @@
 /** Assemble a MachineSpec from a base machine + equipped parts, and quick performance bench. */
 import type { Course } from "../circuits/course";
 import type { MachineSpec } from "../machines/types";
-import { simulate } from "../simulation/run";
+import { createSimulator, simulate } from "../simulation/run";
 import { getPart, STARTER_PARTS, type PartCategory } from "./catalog";
 import { applyResearch } from "../research/tree";
 import { damperKind, massDampersOf } from "./dampers";
@@ -131,7 +131,12 @@ export function buildMachine(base: MachineSpec, equipped: Partial<Equipped>, res
 }
 
 export interface BenchResult {
+  /** highest speed on the course of the test run [m/s] (sound previews) */
   topSpeed: number;
+  /** top speed on a long flat straight [m/s]: the same for every course (what the screens show) */
+  straightTopSpeed: number;
+  /** acceleration from a standing start on a flat straight: mean over the first 0.5 s [m/s²] (the same for every course) */
+  accel: number;
   bestLapS: number | null;
   /** Estimated continuous running time on a full battery [min] */
   batteryMinutes: number;
@@ -142,13 +147,33 @@ export interface BenchResult {
   courseOuts: number;
 }
 
-/** 3-minute test run on the course (≈9k steps, a few ms). */
+/** a long flat straight: speed and acceleration that do not depend on the course */
+const BENCH_STRAIGHT: Course = { id: "bench-straight", name: "直線", segments: [{ kind: "straight", length: 60 }] };
+
+/** Standing start on the flat straight: mean acceleration over the first 0.5 s and the top speed within 12 s. */
+export function straightTest(m: MachineSpec): { topSpeed: number; accel: number } {
+  const sim = createSimulator({ machine: m, course: BENCH_STRAIGHT, battery: { soc: 1, wear: 0 }, facilities: { charger: "charger-basic" }, recordSamples: false });
+  let accel = 0;
+  let top = 0;
+  for (let ms = 10; ms <= 12_000; ms += 10) {
+    sim.advance("study", ms - 10, ms);
+    const st = sim.state();
+    top = Math.max(top, st.v);
+    if (ms === 500) accel = st.v / 0.5;
+  }
+  return { topSpeed: top, accel };
+}
+
+/** 3-minute test run on the course (≈9k steps, a few ms) + the straight test. */
 export function benchMachine(m: MachineSpec, course: Course): BenchResult {
+  const st = straightTest(m);
   const r = simulate({ machine: m, course, intervals: [{ kind: "study", start: 0, end: 180_000 }], battery: { soc: 1, wear: 0 }, facilities: { autoPitCharger: false }, recordSamples: false });
   const usedSoc = 1 - r.battery.soc;
   const batteryMinutes = usedSoc > 0 ? Math.min(999, (3 / usedSoc) * 0.92) : 999;
   return {
     topSpeed: r.maxSpeed,
+    straightTopSpeed: st.topSpeed,
+    accel: st.accel,
     bestLapS: r.bestLapS,
     batteryMinutes,
     cornerRisk: r.courseOuts > 0 ? Math.max(1.01, r.peakRisk) : r.peakRisk,

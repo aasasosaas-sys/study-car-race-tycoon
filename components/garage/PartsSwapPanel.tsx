@@ -95,9 +95,9 @@ export default function PartsSwapPanel({ onClose }: { onClose: () => void }) {
                 ) : !fit.ok ? (
                   <span className="text-rose-300">付けられない</span>
                 ) : b && now ? (
-                  <span className={b.topSpeed >= now.topSpeed ? "text-emerald-300" : "text-rose-300"}>
-                    {b.topSpeed >= now.topSpeed ? "+" : ""}
-                    {((b.topSpeed - now.topSpeed) * 3.6).toFixed(1)}km/h
+                  <span className={b.straightTopSpeed >= now.straightTopSpeed ? "text-emerald-300" : "text-rose-300"}>
+                    {b.straightTopSpeed >= now.straightTopSpeed ? "+" : ""}
+                    {((b.straightTopSpeed - now.straightTopSpeed) * 3.6).toFixed(1)}km/h
                   </span>
                 ) : (
                   <span className="text-zinc-500">計算中…</span>

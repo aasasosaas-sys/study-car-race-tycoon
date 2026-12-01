@@ -104,8 +104,8 @@ export default function ShopScreen() {
         <section className="rounded-2xl bg-gradient-to-br from-[#121a2b] to-[#0c0f16] p-4">
           <div className="text-xs tracking-widest text-sky-300">CURRENT SETUP</div>
           <div className="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-            <Metric label="最高速度" value={current ? `${(current.topSpeed * 3.6).toFixed(1)} km/h` : "計算中…"} />
-            <Metric label="ベストラップ" value={!current ? "計算中…" : current.bestLapS ? `${current.bestLapS.toFixed(2)} 秒` : "—"} />
+            <Metric label="最高速度" value={current ? `${(current.straightTopSpeed * 3.6).toFixed(1)} km/h` : "計算中…"} />
+            <Metric label="加速力" value={current ? `${current.accel.toFixed(1)} m/s²` : "計算中…"} />
             <Metric label="電池の持ち" value={current ? `約 ${Math.round(current.batteryMinutes)} 分` : "計算中…"} />
             <Metric label="重さ" value={current ? `${Math.round(current.massG)} g` : "計算中…"} />
           </div>
@@ -126,7 +126,7 @@ export default function ShopScreen() {
             })}
           </div>
           <div className="mt-2 text-[11px] text-zinc-500">
-            {entry.name}（{CHASSIS_LABEL[entry.chassis]}・タイヤ {entry.maxTireMm}mm まで）／数値は「{course.name}」で3分間試走した結果（シミュレーション）
+            {entry.name}（{CHASSIS_LABEL[entry.chassis]}・タイヤ {entry.maxTireMm}mm まで）／最高速度と加速力は平らな直線で測った値（どのコースでも同じ）、電池の持ちは「{course.name}」で3分間試走した結果（シミュレーション）
           </div>
         </section>
 
@@ -184,8 +184,8 @@ export default function ShopScreen() {
                     </div>
                     {b && (
                       <div className="mt-2 flex flex-wrap gap-x-3 text-[11px] text-zinc-400">
-                        <span>最高速 {(b.topSpeed * 3.6).toFixed(1)}km/h</span>
-                        {b.bestLapS && <span>ラップ {b.bestLapS.toFixed(2)}秒</span>}
+                        <span>最高速 {(b.straightTopSpeed * 3.6).toFixed(1)}km/h</span>
+                        <span>加速 {b.accel.toFixed(1)}m/s²</span>
                         <span>電池 {Math.round(b.batteryMinutes)}分</span>
                         <span>{Math.round(b.massG)}g</span>
                       </div>
@@ -255,8 +255,8 @@ export default function ShopScreen() {
                 {!b && !equipped && fit.ok && <div className="mt-2 text-[11px] text-zinc-600">性能を計算中…</div>}
                 {b && current && !equipped && (
                   <div className="mt-2 flex flex-wrap gap-x-3 text-[11px] text-zinc-400">
-                    <span>最高速 {fmtDelta((b.topSpeed - current.topSpeed) * 3.6, 1, "km/h") ?? "±0"}</span>
-                    {b.bestLapS && current.bestLapS && <span>ラップ {fmtDelta(b.bestLapS - current.bestLapS, 2, "秒", false) ?? "±0"}</span>}
+                    <span>最高速 {fmtDelta((b.straightTopSpeed - current.straightTopSpeed) * 3.6, 1, "km/h") ?? "±0"}</span>
+                    <span>加速 {fmtDelta(b.accel - current.accel, 1, "m/s²") ?? "±0"}</span>
                     <span>電池 {fmtDelta(b.batteryMinutes - current.batteryMinutes, 0, "分") ?? "±0"}</span>
                   </div>
                 )}
