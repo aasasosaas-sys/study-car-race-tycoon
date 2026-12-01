@@ -494,6 +494,7 @@ function Machine({ url, getState, geometry, camMode, glass, equipped, paint, wor
     if (ghost) {
       g.visible = true;
       motion.step(dt, { v: st?.v ?? 0, gearRatio: drive?.gearRatio ?? 4, tireRadius: drive?.tireRadius ?? 0.013, cornering: st?.mode === "run" ? turn : 0, airborne: !!st?.airborne, lift: st?.mode === "run" ? st.lift : 0 });
+      machining.current?.update();
       return;
     }
     if (!mine) {

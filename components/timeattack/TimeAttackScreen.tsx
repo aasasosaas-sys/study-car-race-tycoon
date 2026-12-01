@@ -85,6 +85,8 @@ export default function TimeAttackScreen() {
   const [submitNote, setSubmitNote] = useState<string | null>(null);
   const [wasBest, setWasBest] = useState(false);
   const startAt = useRef(0);
+  /** the current run has been saved (after it was watched to the end) */
+  const saved = useRef(true);
   /** time since "start" was pressed [ms], for the HUD (the 3D view reads the clock itself every frame) */
   const [clockMs, setClockMs] = useState(0);
 
@@ -115,16 +117,6 @@ export default function TimeAttackScreen() {
   const elapsed = () => performance.now() - startAt.current - COUNTDOWN_MS;
   const myState = useCallback(() => (run ? traceState(run.trace, Math.max(0, elapsed()), lapLength) : null), [run, lapLength]);
 
-  // HUD refresh while playing; the result screen once everyone is over the line
-  useEffect(() => {
-    if (phase !== "play") return;
-    const id = window.setInterval(() => {
-      setClockMs(performance.now() - startAt.current);
-      const end = Math.max(run?.totalMs ?? 0, ...opponents.map((o) => o.totalMs), run?.totalMs == null ? 60_000 : 0);
-      if (elapsed() > end + 1500) setPhase("done");
-    }, 100);
-    return () => window.clearInterval(id);
-  }, [phase, run, opponents]);
 
   useRaceAudio({ enabled: hydrated && soundOn && phase === "play", getState: myState, machine, equipped: profile.parts.equipped, geometry, near: camMode !== "overview" ? 1 : 0.55 });
 
@@ -136,11 +128,18 @@ export default function TimeAttackScreen() {
 
   const start = () => {
     const r = runTimeAttack(machine, course);
+    saved.current = false;
     setRun(r);
     setSubmitNote(null);
     setWasBest(false);
     play();
-    // every run goes into the records (best, laps, runs) in the save data
+  };
+
+  /**
+   * Called once the run has been watched to the end (never earlier: the time is not shown or saved before the
+   * machine crosses the line). Every run goes into the records; a best is kept as a ghost here and online.
+   */
+  function saveRun(r: TaResult) {
     const best = recordTimeAttack(courseId, r, profile.machineId);
     setWasBest(best);
     if (r.totalMs == null) return;
@@ -164,7 +163,26 @@ export default function TimeAttackScreen() {
         .then((x) => setSubmitNote(x.best ? "オンラインの自己ベストを更新しました（みんなのゴーストとして保存されます）" : `オンラインの自己ベストは ${fmtMs(x.totalMs)} 秒のままです`))
         .catch(() => setSubmitNote("オンラインには登録できませんでした（あとで走り直すと登録されます）"));
     else setSubmitNote("ログインすると記録が保存され、全国のプレイヤーがあなたのゴーストと勝負できます");
-  };
+  }
+
+  // HUD refresh while playing; the result screen once everyone is over the line
+  useEffect(() => {
+    if (phase !== "play") return;
+    const id = window.setInterval(() => {
+      setClockMs(performance.now() - startAt.current);
+      const end = Math.max(run?.totalMs ?? 0, ...opponents.map((o) => o.totalMs), run?.totalMs == null ? 60_000 : 0);
+      if (elapsed() > end + 1500) {
+        if (run && !saved.current) {
+          saved.current = true;
+          saveRun(run);
+        }
+        setPhase("done");
+      }
+    }, 100);
+    return () => window.clearInterval(id);
+    // saveRun reads the current profile / course; the interval is rebuilt when they change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, run, opponents, profile, courseId, userId]);
 
   const has = (key: string) => opponents.some((o) => o.key === key);
   const toggle = (o: Opponent) => setOpponents((list) => (list.some((x) => x.key === o.key) ? list.filter((x) => x.key !== o.key) : list.length >= MAX_GHOSTS ? list : [...list, o]));
@@ -445,11 +463,6 @@ export default function TimeAttackScreen() {
         </div>
       )}
 
-      {phase === "play" && (
-        <button onClick={() => setPhase("done")} className="absolute bottom-3 right-3 rounded-lg bg-black/60 px-3 py-1.5 text-xs backdrop-blur">
-          結果へ
-        </button>
-      )}
 
       {phase === "done" && run && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">

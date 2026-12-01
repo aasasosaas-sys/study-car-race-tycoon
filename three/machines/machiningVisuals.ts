@@ -122,6 +122,7 @@ export function applyMachining(root: THREE.Object3D, work: MachineWork | undefin
   const decalGroup = new THREE.Group();
   decalGroup.name = "MachiningDecals";
   root.add(decalGroup);
+  const shell = root.getObjectByName("Body") ?? null;
   const texSoft = radialTexture(true);
   const texHard = radialTexture(false);
   const matFor = (soft: boolean, sand: boolean) => {
@@ -193,6 +194,8 @@ export function applyMachining(root: THREE.Object3D, work: MachineWork | undefin
     }
   };
   const update = () => {
+    // the paint / sanding marks sit on the body shell: hidden with it ("ボディなし")
+    decalGroup.visible = shell ? shell.visible : true;
     root.updateMatrixWorld(true);
     holes.forEach((h, i) => {
       const w = h.p.clone().applyMatrix4(root.matrixWorld);
