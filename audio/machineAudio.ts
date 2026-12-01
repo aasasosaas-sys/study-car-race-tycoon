@@ -7,6 +7,7 @@
  * section sounds (washboard rattle, wave bumps, jump landing, course-out crash).
  */
 import { playClank } from "./damperClank";
+import { CornerVoice } from "./cornerSounds";
 import type { SimState } from "../game/simulation/run";
 import type { Section } from "../game/circuits/geometry";
 import { noiseBuffer } from "./context";
@@ -82,6 +83,7 @@ export class MachineAudio {
   private washAm: GainNode;
   private washGain: GainNode;
 
+  private corner: CornerVoice;
   private last: { mode?: SimState["mode"]; lap: number; hump: number; flying: boolean; landed: boolean; sectionStart: number; motorF: number; beepAt: number; dHits: number; clankAt: number } = {
     lap: -1,
     hump: -1,
@@ -98,6 +100,7 @@ export class MachineAudio {
     this.ctx = ctx;
     this.bus = this.gain(0);
     this.bus.connect(out);
+    this.corner = new CornerVoice(ctx, this.bus);
     this.bus.gain.setTargetAtTime(1, ctx.currentTime, 0.2);
     const noise = () => {
       const s = ctx.createBufferSource();
@@ -304,6 +307,7 @@ export class MachineAudio {
     this.to(this.rollerGain.gain, p.roller.gain * side * near, 0.06);
     this.to(this.balls.frequency, Math.max(40, f.roller * 7));
     this.to(this.ballsGain.gain, p.roller.kind === "whir" ? 0.05 * side * near : p.roller.kind === "ring" ? 0.025 * side * near : 0, 0.06);
+    this.corner.update(cornering, v, section?.radius ?? 0.5, state.s, near);
 
     // brake sponge on slopes, humps, ramps and climbing corners
     const braking = running && state.brakeOn && !!p.brake;
@@ -409,6 +413,7 @@ export class MachineAudio {
     this.bus.gain.cancelScheduledValues(t);
     this.bus.gain.setTargetAtTime(0, t, 0.08);
     setTimeout(() => {
+      this.corner.dispose();
       this.sources.forEach((s) => {
         try {
           s.stop();

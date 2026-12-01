@@ -14,6 +14,7 @@ import type { Section } from "../game/circuits/geometry";
 import { voiceFrequencies, type SoundProfile } from "./profiles";
 import type { MachineGeometry } from "./machineAudio";
 import { playClank } from "./damperClank";
+import { CornerVoice } from "./cornerSounds";
 import { asset } from "@/lib/assetPath";
 
 export interface LoopSet {
@@ -151,6 +152,7 @@ export class SampleMachineAudio {
   private disposed = false;
   private wasAir = false;
   private last = { lap: -1, mode: "" as SimState["mode"] | "", hump: -1, sectionStart: -1, landed: true, beepAt: 0, motorRps: 0, dHits: 0, clankAt: 0 };
+  private corner: CornerVoice;
   readonly ready: Promise<void>;
 
   constructor(ctx: AudioContext, out: AudioNode, manifest: SampleManifest, profile: SoundProfile, geo: MachineGeometry) {
@@ -173,6 +175,7 @@ export class SampleMachineAudio {
     this.motorEq = new BiquadFilterNode(ctx, { type: "peaking", frequency: 2000, Q: 1.2, gain: 4 });
     this.motorDrive = ctx.createWaveShaper();
     this.tireLow = new BiquadFilterNode(ctx, { type: "lowpass", frequency: 4000, Q: 0.7 });
+    this.corner = new CornerVoice(ctx, this.bus);
     this.ready = this.build();
   }
 
@@ -244,6 +247,7 @@ export class SampleMachineAudio {
     };
     const changed = JSON.stringify(next) !== JSON.stringify(this.partIds);
     this.partIds = next;
+    this.corner.setRollerSoft(/rubber|ゴム/.test(next.roller) ? 1 : /ring/.test(next.roller) ? 0.4 : 0);
     this.tireLow.frequency.value = 1500 + profile.tire.brightness * 2.5;
     if (changed) void this.rebuildPartLayers();
   }
@@ -324,7 +328,9 @@ export class SampleMachineAudio {
     const ground = running && !airborne;
     this.layers.tire?.set(Math.max(0.2, v), ground ? this.profile.tire.gain * 1.6 * Math.min(1, v / 4) : 0);
     const corner = ground && section?.kind === "corner" ? Math.min(1.2, (v * v) / 9) : 0;
-    this.layers.roller?.set(Math.max(0.2, v), this.profile.roller.gain * 1.8 * corner, 0.06);
+    this.layers.roller?.set(Math.max(0.2, v), this.profile.roller.gain * 1.2 * corner, 0.06);
+    // the wall: rollers hitting it on entry, scraping along it, clicking over the piece joints
+    this.corner.update(ground && section?.kind === "corner", v, section?.radius ?? 0.5, state.s, 1.3);
     const wash = ground && section?.kind === "wave" && section.style === "washboard";
     this.layers.wash?.set(Math.max(0.2, v), wash ? 0.9 * Math.min(1, v / 3.5) : 0, 0.03);
     const braking = running && state.brakeOn && !!this.profile.brake;
@@ -358,6 +364,7 @@ export class SampleMachineAudio {
     this.bus.gain.setTargetAtTime(0, t, 0.1);
     setTimeout(() => {
       Object.values(this.layers).forEach((l) => l?.stop());
+      this.corner.dispose();
       try {
         this.ambience?.stop();
       } catch {

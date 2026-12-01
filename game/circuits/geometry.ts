@@ -39,6 +39,8 @@ export interface Section {
   wavelength?: number;
   launch?: boolean;
   bankDeg?: number;
+  /** corner radius [m] */
+  radius?: number;
 }
 
 export interface CourseGeometry {
@@ -113,6 +115,7 @@ export function courseGeometry(course: Course): CourseGeometry {
       digital: piece.kind === "corner" ? piece.digital : undefined,
       riseM: piece.kind === "corner" ? piece.riseM : undefined,
       bankDeg: piece.kind === "corner" ? piece.bankDeg : undefined,
+      radius: piece.kind === "corner" ? piece.radius : undefined,
     });
     const end = advance(pose, piece, len);
     pose = piece.kind === "wave" ? { ...end, z: pose.z, pitch: 0 } : end;
