@@ -301,7 +301,7 @@ export default function GarageViewer() {
   }, [selected, meta]);
 
   return (
-    <div className="relative h-[100dvh] w-full overflow-hidden bg-[#0a0c11] text-zinc-100">
+    <div className="relative h-screen-tab w-full overflow-hidden bg-[#0a0c11] text-zinc-100">
       <Canvas
         shadows
         dpr={dpr}

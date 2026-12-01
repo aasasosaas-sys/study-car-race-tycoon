@@ -81,7 +81,7 @@ export default function MachineSelect({ onBack, onRace }: { onBack: () => void; 
   const rank = rankOf(entry);
 
   return (
-    <div className="relative h-[100dvh] w-full overflow-hidden bg-[#0a0c11] text-zinc-100">
+    <div className="relative h-screen-tab w-full overflow-hidden bg-[#0a0c11] text-zinc-100">
       <Canvas
         shadows={g.shadows}
         dpr={Math.min(g.maxDpr, 2)}

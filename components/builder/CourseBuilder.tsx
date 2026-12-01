@@ -227,7 +227,7 @@ export default function CourseBuilder() {
   const cur = layout[sel];
 
   return (
-    <div className="min-h-[100dvh] bg-[#0a0c11] pb-24 text-zinc-100">
+    <div className="min-h-screen-tab bg-[#0a0c11] pb-24 text-zinc-100">
       <div className="mx-auto flex max-w-2xl flex-col gap-3 p-4">
         <header className="flex items-center justify-between gap-2">
           <Link href="/" className="rounded-lg bg-white/10 px-3 py-1.5 text-sm">

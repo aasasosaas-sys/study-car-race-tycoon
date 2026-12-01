@@ -126,7 +126,7 @@ export default function CoursesScreen({ pick = false, onPicked }: { pick?: boole
   if (!hydrated) return <LoadingScreen label="セーブデータを読み込み中" />;
 
   return (
-    <div className="min-h-[100dvh] bg-[#0a0c11] pb-16 text-zinc-100">
+    <div className="min-h-screen-tab bg-[#0a0c11] pb-16 text-zinc-100">
       <div className="mx-auto flex max-w-2xl flex-col gap-4 p-4">
         <header className="flex items-center justify-between">
           <Link href="/" className="rounded-lg bg-white/10 px-3 py-1.5 text-sm">

@@ -94,7 +94,7 @@ export default function StudyScreen() {
   const studying = snap.status === "study";
 
   return (
-    <div className="relative flex h-[100dvh] flex-col overflow-hidden bg-[#0a0c11] text-zinc-100">
+    <div className="relative flex h-screen-tab flex-col overflow-hidden bg-[#0a0c11] text-zinc-100">
       <div className="relative min-h-0 flex-1">
         <RaceView course={course} getState={() => tick(Date.now())} modelUrl={modelUrl} camMode={camMode} graphics={g} onFps={g.showFps ? setFps : undefined} equipped={fitted} paint={profile.machineMods?.[profile.machineId]?.paint} work={profile.machineWork?.[profile.machineId]} charger={charger} relay={relay} drive={{ gearRatio: machine.gearRatio, tireRadius: machine.tireRadius }} />
         <ModelProgress />

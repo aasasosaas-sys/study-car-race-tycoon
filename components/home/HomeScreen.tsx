@@ -2,7 +2,7 @@
 
 /**
  * Home: the selected machine on a lit plinth in the garage, a big "start race" banner, the menu,
- * wallet and study stats, and a bottom tab bar. The whole screen takes the machine's theme colour
+ * wallet and study stats (the bottom tab bar is shared: components/ui/TabBar.tsx). The whole screen takes the machine's theme colour
  * (its body colour, or the player's paint) through the CSS variable --ac.
  */
 import LoadingScreen from "@/components/ui/LoadingScreen";
@@ -69,7 +69,7 @@ export default function HomeScreen() {
   const raceHref = active ? "/study" : "/race";
 
   return (
-    <div className="min-h-[100dvh] bg-[#070a10] pb-28 text-zinc-100" style={{ "--ac": ac } as CSSProperties}>
+    <div className="min-h-screen-tab bg-[#070a10] pb-6 text-zinc-100" style={{ "--ac": ac } as CSSProperties}>
       {/* theme glow behind everything */}
       <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(ellipse_at_50%_20%,color-mix(in_srgb,var(--ac)_18%,transparent),transparent_60%)] transition-colors duration-700" />
       <div className="relative mx-auto flex max-w-xl flex-col gap-3">
@@ -219,23 +219,6 @@ export default function HomeScreen() {
         </div>
       </div>
 
-      {/* bottom tab bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-[color-mix(in_srgb,var(--ac)_45%,transparent)] bg-[#0a0e16]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur">
-        <div className="mx-auto grid max-w-xl grid-cols-5 text-center text-[11px]">
-          {[
-            ["/", "🏠", "ホーム"],
-            [raceHref, "🏁", "レース"],
-            ["/garage", "🏎", "マシン"],
-            ["/research", "⚗", "研究所"],
-            ["/settings", "⚙", "設定"],
-          ].map(([href, icon, label], i) => (
-            <Link key={label} href={href} className={`flex flex-col items-center gap-0.5 py-2 ${i === 0 ? "text-[var(--ac)] [filter:brightness(1.3)]" : "text-zinc-400"}`}>
-              <span className="text-xl leading-none">{icon}</span>
-              {label}
-            </Link>
-          ))}
-        </div>
-      </nav>
     </div>
   );
 }

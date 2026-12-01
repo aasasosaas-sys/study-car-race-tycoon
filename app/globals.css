@@ -36,3 +36,14 @@ body {
   from { opacity: 0; transform: translate(-50%, 8px); }
   to { opacity: 1; transform: translate(-50%, 0); }
 }
+
+/* bottom tab bar (components/ui/TabBar.tsx): its height, and screen heights that leave room for it */
+:root {
+  --tabbar: calc(3.5rem + env(safe-area-inset-bottom));
+}
+.h-screen-tab {
+  height: calc(100dvh - var(--tabbar));
+}
+.min-h-screen-tab {
+  min-height: calc(100dvh - var(--tabbar));
+}

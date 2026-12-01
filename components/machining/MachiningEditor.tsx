@@ -149,7 +149,7 @@ export default function MachiningEditor() {
   const massG = totalMass(spec) * 1000;
 
   return (
-    <div className="relative flex h-[100dvh] flex-col overflow-hidden bg-[#0a0c11] text-zinc-100">
+    <div className="relative flex h-screen-tab flex-col overflow-hidden bg-[#0a0c11] text-zinc-100">
       <div className="relative min-h-0 flex-1">
         <Canvas key={`${machineId}-${rebuild}`} dpr={[1, g.maxDpr]} camera={{ position: [0.22, 0.16, 0.24], fov: 40, near: 0.005, far: 10 }} gl={{ antialias: true, toneMapping: THREE.AgXToneMapping }}>
           <color attach="background" args={["#0d1118"]} />
