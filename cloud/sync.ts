@@ -8,8 +8,9 @@
  * - Each upload carries a revision; an upload only succeeds against the revision this device last saw
  *   (optimistic lock), so two devices never silently overwrite each other.
  * - On sign-in, focus or a failed upload the remote save is compared with the local one:
- *   only the cloud changed → take it; only this device changed → upload; both changed (or first time on
- *   this device and they differ) → ask the player which one to keep.
+ *   only the cloud changed → take it; only this device changed → upload; both changed → the cloud wins
+ *   (while signed in the cloud save is the main one). The player is asked only once: the first time this
+ *   device is linked to the account while it already has its own, different progress.
  * - The public player card (circuit_players: name, machine, total study time) is updated with each upload,
  *   for friends / online features later.
  */
@@ -250,7 +251,11 @@ export async function reconcile() {
         applyRemote(uid, row);
       } else if (remoteChanged && localChanged) {
         if (fingerprint(row.data) === localHash) writeMeta(uid, { rev: row.rev, hash: localHash });
-        else {
+        else if (meta) {
+          // this device has synced with the account before: the cloud save is the main one, take it
+          applyRemote(uid, row);
+          set({ message: "ほかの端末で進んだクラウドのセーブに合わせました" });
+        } else {
           pendingRemote = row;
           set({
             status: "conflict",
