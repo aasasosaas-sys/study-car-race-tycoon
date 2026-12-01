@@ -9,6 +9,7 @@ import LoadingScreen from "@/components/ui/LoadingScreen";
 import Link from "next/link";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useGame } from "@/stores/gameStore";
+import RecentRuns from "./RecentRuns";
 import { formatDuration } from "@/game/study/timer";
 import { dayKey } from "@/game/economy/rewards";
 import { lineupEntry, machineColor, machineDisplayName, machineHero } from "@/game/machines/lineup";
@@ -202,20 +203,7 @@ export default function HomeScreen() {
 
           <Chamfer inner="p-3">
             <div className="mb-2 text-xs text-zinc-400">最近の走行</div>
-            {profile.history.length === 0 ? (
-              <div className="text-sm text-zinc-500">まだ記録がありません。レースを始めると、勉強した時間だけマシンが走ります。</div>
-            ) : (
-              <ul className="divide-y divide-white/5 text-sm">
-                {profile.history.slice(0, 5).map((h) => (
-                  <li key={h.id} className="flex justify-between py-1.5">
-                    <span className="text-zinc-400">{new Date(h.endedAt).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
-                    <span className="font-mono">{formatDuration(h.studyMs, false)}</span>
-                    <span>{h.laps}周</span>
-                    <span className="text-amber-300">+{h.coins}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <RecentRuns />
           </Chamfer>
         </div>
       </div>

@@ -4,6 +4,7 @@ import LoadingScreen from "@/components/ui/LoadingScreen";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import StudyTimeEditor from "./StudyTimeEditor";
 import { useGame } from "@/stores/gameStore";
 import { getCourse, machineFor, relayMachineFor, sessionProfile } from "@/game/catalog";
 import { activeCharger } from "@/game/pit/chargers";
@@ -52,6 +53,8 @@ function useNow(intervalMs: number) {
 export default function StudyScreen() {
   const { hydrated, profile, active, lastOutcome, start, pause, resume, end, dismissOutcome } = useGame();
   const [mode, setMode] = useState<TimerMode>("free");
+  // ending: ask whether the time is right (a timer left running can be shortened before the result)
+  const [ending, setEnding] = useState<null | "ask" | "edit">(null);
   const [camMode, setCamMode] = useState<CameraMode>("chase");
   const follow = camMode !== "overview";
   const now = useNow(250);
@@ -173,13 +176,45 @@ export default function StudyScreen() {
                   休憩する
                 </button>
               )}
-              <button onClick={end} className="flex-1 rounded-xl bg-rose-500/90 py-3 font-semibold">
+              <button onClick={() => setEnding("ask")} className="flex-1 rounded-xl bg-rose-500/90 py-3 font-semibold">
                 終了して結果へ
               </button>
             </div>
           )}
         </div>
       </div>
+
+      {ending && active && (
+        <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-label="勉強を終了">
+          <div className="w-full max-w-sm rounded-2xl bg-[#11151d] p-5 shadow-xl">
+            <div className="mb-2 text-lg font-semibold">勉強を終了しますか？</div>
+            {ending === "ask" ? (
+              <div className="flex flex-col gap-2">
+                <div className="text-sm text-zinc-300">
+                  今回の勉強時間 <span className="font-mono">{formatDuration(snap.studyMs)}</span>
+                </div>
+                <button onClick={() => { setEnding(null); end(); }} className="rounded-xl bg-rose-500/90 py-2.5 font-semibold">
+                  この時間で終了
+                </button>
+                <button onClick={() => setEnding("edit")} className="rounded-xl bg-white/10 py-2.5 text-sm">
+                  付けっぱなしだった（時間を直して終了）
+                </button>
+                <button onClick={() => setEnding(null)} className="py-1 text-xs text-zinc-400">
+                  まだ続ける
+                </button>
+              </div>
+            ) : (
+              <StudyTimeEditor
+                currentMs={snap.studyMs}
+                confirmLabel="この時間で終了"
+                note="直した時間のところで終了したことになり、走行・周回・報酬もその時間で計算されます。"
+                onCancel={() => setEnding("ask")}
+                onSubmit={(ms) => { setEnding(null); end(ms); }}
+              />
+            )}
+          </div>
+        </div>
+      )}
 
       {lastOutcome && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/70 p-4">

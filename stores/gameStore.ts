@@ -15,6 +15,7 @@ import { buyCharger, buyFacility, buyMachine, selectCharger, setRelayMachine, bu
 import type { BoxId, BoxReward } from "@/game/economy/boxes";
 import { migrateProfile, newProfile, type Profile, type SessionRecord } from "@/game/player/profile";
 import { confirmSession } from "@/game/session/confirm";
+import { correctRecord, trimLog } from "@/game/session/correct";
 import { selectCourse } from "@/game/circuits/unlock";
 import { buyMod, createCustomMachine, deleteCustomCourse, saveCustomCourse, setLook, undoWork, workBatch, workOnMachine } from "@/game/custom/actions";
 import type { WorkOp } from "@/game/custom/machining";
@@ -51,7 +52,10 @@ interface GameState {
   start: (mode: TimerMode, pomodoro?: PomodoroConfig) => void;
   pause: () => void;
   resume: () => void;
-  end: () => void;
+  /** end the session; `studyMs`: the real study time if the timer was left running (only shorter) */
+  end: (studyMs?: number) => void;
+  /** shorten a past record's study time (takes back what the extra time earned); returns a message */
+  correctRecord: (id: string, studyMs: number) => string;
   dismissOutcome: () => void;
   buy: (partId: string) => string | null;
   equip: (partId: string) => string | null;
@@ -123,16 +127,28 @@ export const useGame = create<GameState>()(
         if (t !== "pause" && a.mode !== "pomodoro") return;
         setState({ active: { ...a, events: [...a.events, { type: "resume", at: Date.now() }] } });
       },
-      end: () => {
-        const { active, profile } = getState();
-        if (!active) return;
+      end: (studyMs) => {
+        const { active: running, profile } = getState();
+        if (!running) return;
         const now = Date.now();
+        const active = studyMs !== undefined ? trimLog(running, studyMs, now) : running;
         const out = confirmSession({ profile, log: active, now, machine: machineFor(sessionProfile(profile, active)), course: getCourse(profile.courseId) });
         setState({
           profile: out.profile,
           active: null,
           lastOutcome: out.record ? { record: out.record, unlockedLabels: out.unlockedLabels } : null,
         });
+      },
+      correctRecord: (id, studyMs) => {
+        const r = correctRecord(getState().profile, id, studyMs);
+        if (!r.ok) return r.error;
+        setState({ profile: r.profile });
+        const bits = [`コイン −${r.coinsBack}`];
+        if (r.researchBack > 0) bits.push(`研究pt −${(r.researchBack / 10).toFixed(1)}`);
+        if (r.revoked.length) bits.push(`${r.revoked.join("・")}を返却`);
+        let msg = `直しました（${bits.join("、")}）`;
+        if (r.alreadyUsed.length) msg += `。${r.alreadyUsed.join("・")}は使用済みのためそのままです`;
+        return msg;
       },
       dismissOutcome: () => setState({ lastOutcome: null }),
       buy: (partId) => applyShop(buyPart(getState().profile, partId)),

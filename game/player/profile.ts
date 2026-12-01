@@ -39,6 +39,8 @@ export interface SessionRecord {
   researchTenths: number;
   unlocked: string[];
   simVersion: number;
+  /** the study time before the player corrected it (game/session/correct.ts) */
+  correctedFromMs?: number;
 }
 
 export interface Profile {
