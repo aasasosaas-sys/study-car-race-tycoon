@@ -1,22 +1,25 @@
 /**
- * The mass damper clack: a metal weight slamming down its bolt onto the stop. Synthesised (modal):
- *  - a hard click (the metal-on-metal contact),
- *  - a few inharmonic ringing modes of the weight (bell-like, short — the stop deadens it),
- *  - a low knock of the chassis/bumper taking the hit,
- *  - the two weights of a set land a few ms apart, slightly detuned (the "ka-chak").
- * Heavier weights ring lower and longer; the ball-link block is duller. Buffers are made once per voice.
+ * The mass damper rattle ("kacha-kacha"): a metal weight slapping onto its stop on the bolt.
+ * Matched to a recording of real mass dampers shaken by hand:
+ *  - each hit is a short, bright click (energy 3–12 kHz, gone ~20 ms after the hit), not a ringing bell;
+ *  - the weight bounces on the stop: 3–8 micro-impacts about 1–1.5 ms apart, each weaker than the last;
+ *  - a few high, very short resonances of the weight and bolt (~4 / 5.6 / 7.6 / 9.2 / 10.5 / 12 kHz)
+ *    and a duller one of the plastic bumper (~1.8 kHz);
+ *  - the two weights of a set land a few ms apart and are slightly detuned (the "ka-cha").
+ * Heavier weights sit a little lower and ring a touch longer; the ball-link block is duller and bounces less.
+ * `renderClank` is pure (no Web Audio) so it can be checked offline (scripts/audio/clank-compare.ts).
  */
 import { getPart } from "../game/parts/catalog";
 import { damperKind } from "../game/parts/dampers";
 
 export interface DamperVoice {
-  /** fundamental of the ringing [Hz] */
+  /** lowest resonance [Hz] */
   pitch: number;
-  /** ring time constant [s] */
+  /** resonance time scale [s] */
   ring: number;
-  /** low knock level 0..1 */
-  knock: number;
-  /** brightness of the click 0..1 */
+  /** how many micro-bounces a hit has (average) */
+  bounces: number;
+  /** brightness of the contact noise 0..1 */
   click: number;
 }
 
@@ -26,63 +29,79 @@ export function damperVoice(id: string | undefined): DamperVoice | null {
   const kind = damperKind(p.id);
   if (kind === "none" || kind === "slide" || kind === "fixed") return null;
   const g = p.massKg * 1000;
-  // heavier weight → lower and longer; brass (light sets) rings brighter than steel blocks
-  const pitch = 3600 / Math.sqrt(Math.max(3, g) / 4);
   return {
-    pitch,
-    ring: kind === "ball" ? 0.035 : 0.05 + g * 0.004,
-    knock: Math.min(1, 0.35 + g / 20),
-    click: kind === "ball" ? 0.4 : 0.8,
+    pitch: 4100 / Math.pow(Math.max(3, g) / 4, 0.18),
+    ring: (kind === "ball" ? 0.0035 : 0.005) * Math.pow(Math.max(3, g) / 4, 0.2),
+    bounces: kind === "ball" ? 2.5 : 5,
+    click: kind === "ball" ? 0.45 : 1,
   };
 }
 
-// inharmonic partials of a short thick metal cylinder (ratios), their levels and decay scales
+// resonances of the weight / bolt: frequency ratio, level, decay scale
 const MODES = [
-  [1, 1, 1],
-  [1.58, 0.7, 0.8],
-  [2.37, 0.55, 0.6],
-  [3.41, 0.35, 0.45],
-  [4.62, 0.22, 0.35],
+  [0.45, 0.35, 0.8],
+  [1, 0.8, 1.2],
+  [1.37, 0.7, 1],
+  [1.86, 1, 0.8],
+  [2.25, 0.8, 0.7],
+  [2.6, 0.7, 0.6],
+  [3.0, 0.75, 0.5],
 ];
 
-const cache = new WeakMap<AudioContext, Map<string, AudioBuffer[]>>();
-
-function render(ctx: AudioContext, v: DamperVoice, seed: number): AudioBuffer {
-  const sr = ctx.sampleRate;
-  const len = Math.floor(sr * (0.03 + v.ring * 5));
-  const buf = ctx.createBuffer(1, len, sr);
-  const d = buf.getChannelData(0);
-  let rnd = seed * 9301 + 49297;
-  const rand = () => ((rnd = (rnd * 9301 + 49297) % 233280) / 233280) * 2 - 1;
-  // two weights: the second lands 2–6 ms later, detuned a little
-  const hits = [
+/** One clack as raw samples (peak about 0.5). Deterministic for a seed. */
+export function renderClank(sr: number, v: DamperVoice, seed: number): Float32Array {
+  const len = Math.floor(sr * 0.06);
+  const d = new Float32Array(len);
+  let rnd = (seed * 7919 + 13) % 233280;
+  const rand = () => (rnd = (rnd * 9301 + 49297) % 233280) / 233280;
+  const weights = [
     { at: 0, det: 1, lvl: 1 },
-    { at: 0.002 + ((seed * 0.37) % 1) * 0.004, det: 1.03 + ((seed * 0.61) % 1) * 0.04, lvl: 0.75 },
+    { at: 0.0015 + rand() * 0.004, det: 1.03 + rand() * 0.05, lvl: 0.7 },
   ];
-  for (const h of hits) {
-    const o = Math.floor(h.at * sr);
-    for (let i = 0; o + i < len; i++) {
-      const t = i / sr;
-      let s = 0;
-      for (const [r, a, k] of MODES) s += a * Math.sin(2 * Math.PI * v.pitch * h.det * r * t + r) * Math.exp(-t / (v.ring * k));
-      // click: very short bright noise burst
-      s += v.click * rand() * Math.exp(-t / 0.0012) * 1.4;
-      // knock of the chassis: low, quickly damped
-      s += v.knock * Math.sin(2 * Math.PI * 230 * t) * Math.exp(-t / 0.012) * 0.9;
-      d[o + i] += s * h.lvl * 0.28;
+  for (const w of weights) {
+    // the bounce train of this weight on its stop
+    const n = Math.max(2, Math.round(v.bounces * (0.6 + rand() * 0.8)));
+    let t0 = w.at;
+    let a = w.lvl;
+    const modes = MODES.map(([r, lv, k]) => ({ f: v.pitch * w.det * r * (0.97 + rand() * 0.06), lv, tau: v.ring * k, ph: rand() * 6.283 }));
+    for (let b = 0; b < n; b++) {
+      const o = Math.floor(t0 * sr);
+      const end = Math.min(len, o + Math.floor(sr * v.ring * 8));
+      for (let i = 0; o + i < end; i++) {
+        const t = i / sr;
+        let s = 0;
+        for (const m of modes) s += m.lv * Math.sin(6.283 * m.f * t + m.ph) * Math.exp(-t / m.tau);
+        // the contact itself: a very short burst of bright noise (most of the 8–12 kHz)
+        s += v.click * (rand() * 2 - 1) * Math.exp(-t / 0.0004) * 2.2;
+        d[o + i] += s * a * 0.22;
+      }
+      t0 += 0.0009 + rand() * 0.0007;
+      a *= 0.62 + rand() * 0.2;
     }
   }
-  // fade in over 0.2 ms (no DC click)
-  for (let i = 0; i < Math.min(len, 10); i++) d[i] *= i / 10;
-  return buf;
+  // fade out the last 5 ms
+  const f = Math.floor(sr * 0.005);
+  for (let i = 0; i < f; i++) d[len - 1 - i] *= i / f;
+  return d;
 }
+
+const cache = new WeakMap<AudioContext, Map<string, AudioBuffer[]>>();
 
 function buffers(ctx: AudioContext, v: DamperVoice): AudioBuffer[] {
   let m = cache.get(ctx);
   if (!m) cache.set(ctx, (m = new Map()));
-  const key = `${v.pitch.toFixed(0)}|${v.ring}|${v.knock}|${v.click}`;
+  const key = `${v.pitch.toFixed(0)}|${v.ring}|${v.bounces}|${v.click}`;
   let list = m.get(key);
-  if (!list) m.set(key, (list = [1, 2, 3, 4].map((s) => render(ctx, v, s))));
+  if (!list)
+    m.set(
+      key,
+      (list = [1, 2, 3, 4, 5, 6].map((s) => {
+        const data = renderClank(ctx.sampleRate, v, s);
+        const buf = ctx.createBuffer(1, data.length, ctx.sampleRate);
+        buf.getChannelData(0).set(data);
+        return buf;
+      })),
+    );
   return list;
 }
 
