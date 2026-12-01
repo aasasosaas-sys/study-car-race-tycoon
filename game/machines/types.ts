@@ -58,12 +58,28 @@ export interface MachineSpec {
   battery: BatterySpec;
   /** Brake strength 0..1 (brake sponges rubbing on slopes, humps and ramps) */
   brake?: number;
-  /** Landing/bounce absorption 0..1 (mass dampers, soft tyres) */
+  /** Landing/bounce absorption 0..1 (soft tyres, research); mass dampers are modelled as moving masses below */
   damper?: number;
+  /** Mass dampers: weights that ride loose on a bolt and slam into their stops (simulated, game/simulation/body.ts) */
+  massDampers?: MassDamperSpec[];
+  /** Sliding damper 0..1: the roller stay gives sideways, which damps the roll on the wall */
+  slideDamper?: number;
   /** Scrape multiplier from a lowered body (1 = stock; higher scrapes more on banks and steep climbs) */
   rideLow?: number;
   /** Body shell strength after machining (1 = intact); a weak shell cracks on hard landings */
   bodyStrength?: number;
+}
+
+/** One mass damper unit (a pair L/R counts as one unit with both weights). */
+export interface MassDamperSpec {
+  /** mount position along the machine [m] (+ front, from the centre) */
+  x: number;
+  /** the moving weight [kg] */
+  massKg: number;
+  /** free play of the weight on its bolt [m] */
+  travel: number;
+  /** bounce of the weight off its stops (0 = dead, 1 = elastic) */
+  restitution: number;
 }
 
 export interface BatteryState {

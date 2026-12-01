@@ -138,14 +138,15 @@ export function MachineModel({ url, paint, paintMaterial, spin, hidden, selected
     };
   }, [scene, selected]);
 
-  // the spin demo turns wheels, gears and rollers (and gives the dampers a little bounce now and then)
+  // the spin demo turns wheels, gears and rollers in slow motion (slow enough that the gear teeth can be
+  // followed by eye, motion.ts) and gives the dampers a little bounce now and then
   const motion = useMemo(() => machineMotion(scene), [scene]);
   const tick = useRef(0);
   useFrame((_, dt) => {
     if (!spin) return;
     tick.current += dt;
     const hop = tick.current % 3 < 0.25;
-    motion.step(dt, { v: 1.2, gearRatio: 4, tireRadius: 0.013, cornering: 1, airborne: hop, lift: hop ? 0.004 : 0 });
+    motion.step(dt, { v: 0.05, gearRatio: 4, tireRadius: 0.013, cornering: 1, airborne: hop, lift: hop ? 0.004 : 0 });
   });
 
   return (

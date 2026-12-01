@@ -13,6 +13,13 @@
  * when a⊥·(h_cg − h_roller) > g⊥·span/2 (bank-corrected); then it rolls (dynamic, it can recover in a
  * short corner) and flies off once the roll exceeds the wall. A machine in the air above a curved part
  * of the track has nothing guiding it and flies off too.
+ *
+ * Mass dampers are separate bodies: each weight slides freely on its bolt (along the chassis' up axis)
+ * between two stops. Only the stops (a stiff, lossy contact) and a little bolt friction connect it to the
+ * chassis. On a landing the chassis stops, the weight keeps falling and hits the lower stop a moment
+ * later, just as the chassis starts to bounce back: the hit cancels the rebound and the energy goes into
+ * the dead collision. Every hit is counted with its speed (for the clack sound and the 3D weights).
+ * Sliding dampers add roll damping (the roller stay gives on the wall).
  */
 import { GRAVITY, AIR_DENSITY } from "../config/sim";
 import { totalMass, type MachineSpec } from "../machines/types";
@@ -69,6 +76,12 @@ export interface BodyState {
   phiDot: number;
   /** profile search hint */
   hint: number;
+  /** mass dampers: offset of each weight on its bolt [m] (0 = middle of the play) and its velocity */
+  du: number[];
+  dw: number[];
+  /** stop hits since the caller last cleared them, and the hardest one's speed [m/s] */
+  dHits: number;
+  dHitV: number;
   /** tyres touching the road last step */
   frontOn: boolean;
   rearOn: boolean;
@@ -99,10 +112,47 @@ export interface BodyParams {
   rollerFriction: number;
   mu: number;
   landSpeed: number;
+  /** chassis mass without the loose damper weights */
+  mBody: number;
+  dampers: DamperParams[];
+  rollZeta: number;
+}
+
+interface DamperParams {
+  x: number;
+  md: number;
+  lo: number;
+  hi: number;
+  ks: number;
+  cs: number;
+  fr: number;
+}
+
+/** stop contact: ~120 Hz on the weight, damping set from the restitution */
+const STOP_HZ = 120;
+
+function damperParams(m: MachineSpec): DamperParams[] {
+  return (m.massDampers ?? []).filter((d) => d.massKg > 0).map((d) => {
+    const ks = d.massKg * (2 * Math.PI * STOP_HZ) ** 2;
+    const e = Math.min(0.95, Math.max(0.02, d.restitution));
+    const L = Math.log(e);
+    const zeta = -L / Math.sqrt(Math.PI ** 2 + L * L);
+    return { x: d.x, md: d.massKg, lo: -d.travel / 2, hi: d.travel / 2, ks, cs: 2 * zeta * Math.sqrt(ks * d.massKg), fr: d.massKg * GRAVITY * 0.08 };
+  });
+}
+
+/** weights resting on their lower stops */
+const restDampers = (bp: BodyParams) => bp.dampers.map((d) => d.lo - (d.md * GRAVITY) / d.ks);
+
+/** all weights at rest on their stops (the cheap 1-D path may take over) */
+export function dampersSettled(b: BodyState, bp: BodyParams): boolean {
+  for (let j = 0; j < bp.dampers.length; j++) if (Math.abs(b.dw[j]) > 0.01 || b.du[j] > bp.dampers[j].lo + 0.0001) return false;
+  return true;
 }
 
 export function bodyParams(m: MachineSpec): BodyParams {
   const mass = totalMass(m);
+  const dampers = damperParams(m);
   const k = (mass / 2) * (2 * Math.PI * BODY.tyreHz) ** 2;
   const zeta = BODY.tyreZeta + BODY.damperZeta * (m.damper ?? 0);
   const c = 2 * zeta * Math.sqrt(k * (mass / 2));
@@ -127,6 +177,9 @@ export function bodyParams(m: MachineSpec): BodyParams {
     mu: BODY.tyreMu,
     // a weakened (heavily drilled / sanded) shell cracks on softer landings
     landSpeed: BODY.landSpeed * (0.55 + 0.45 * (m.bodyStrength ?? 1)),
+    mBody: mass - dampers.reduce((a, d) => a + d.md, 0),
+    dampers,
+    rollZeta: BODY.rollZeta + 0.45 * (m.slideDamper ?? 0),
   };
 }
 
@@ -152,6 +205,10 @@ export function restBody(p: TrackProfile, bp: BodyParams, x: number, v: number):
     scrapeOn: false,
     lift: 0,
     tipRatio: 0,
+    du: restDampers(bp),
+    dw: bp.dampers.map(() => 0),
+    dHits: 0,
+    dHitV: 0,
   };
 }
 
@@ -274,9 +331,48 @@ function microStep(p: TrackProfile, bp: BodyParams, b: BodyState, h: number, env
     Fx -= (drag * b.vx) / sp;
     Fz -= (drag * b.vz) / sp;
   }
-  b.vx += (Fx / bp.m) * h;
-  b.vz += (Fz / bp.m) * h;
-  b.om += (T / bp.I) * h;
+  // mass dampers: the weights push on the chassis only through their stops (and a little bolt friction)
+  const nbx = -st, nbz = ct; // chassis up axis
+  const nd = bp.dampers.length;
+  const Fd = nd ? new Array<number>(nd) : null;
+  for (let j = 0; j < nd; j++) {
+    const d = bp.dampers[j];
+    const u = b.du[j], w = b.dw[j];
+    let F = 0;
+    if (u < d.lo) F = Math.max(0, d.ks * (d.lo - u) - d.cs * w);
+    else if (u > d.hi) F = Math.min(0, -d.ks * (u - d.hi) - d.cs * w);
+    F -= d.fr * Math.tanh(w / 0.02);
+    Fd![j] = F;
+    // the chassis gets the reaction instead of carrying the weight's own weight
+    const fb = -F + d.md * GRAVITY * ct;
+    Fx += fb * nbx;
+    Fz += fb * nbz;
+    T += d.x * fb;
+  }
+  // along the chassis the weights move with it (on the bolt); across, only the chassis itself
+  const Ft = Fx * ct + Fz * st;
+  const Fn = Fx * nbx + Fz * nbz;
+  const at = Ft / bp.m;
+  const an = Fn / bp.mBody;
+  const alpha = T / bp.I;
+  b.vx += (at * ct + an * nbx) * h;
+  b.vz += (at * st + an * nbz) * h;
+  b.om += alpha * h;
+  for (let j = 0; j < nd; j++) {
+    const d = bp.dampers[j];
+    const u0 = b.du[j];
+    b.dw[j] += (Fd![j] / d.md - GRAVITY * ct - an - alpha * d.x) * h;
+    b.du[j] += b.dw[j] * h;
+    const u = b.du[j];
+    // a new hit on a stop
+    if ((u < d.lo && u0 >= d.lo) || (u > d.hi && u0 <= d.hi)) {
+      const sp = Math.abs(b.dw[j]);
+      if (sp > 0.03) {
+        b.dHits++;
+        if (sp > b.dHitV) b.dHitV = sp;
+      }
+    }
+  }
   b.X += b.vx * h;
   b.Z += b.vz * h;
   b.th += b.om * h;
@@ -304,7 +400,7 @@ function microStep(p: TrackProfile, bp: BodyParams, b: BodyState, h: number, env
   b.tipRatio = Math.max(0, ratio);
   const W = BODY.rollOmega;
   const drive = ratio > 1 || b.phi > 0 ? W * W * (ratio - 1) : 0;
-  b.phiDot += (drive - 2 * BODY.rollZeta * W * b.phiDot) * h;
+  b.phiDot += (drive - 2 * bp.rollZeta * W * b.phiDot) * h;
   b.phi += b.phiDot * h;
   if (b.phi < 0) {
     b.phi = 0;

@@ -6,6 +6,7 @@
  * Nodes: Tire_/Wheel_{FL,FR,RL,RR}, Roller_{FL,FR,RL,RR} (children rotate), Motor, Gearbox,
  * Battery_Left/Right. Base tyre diameter 26 mm.
  */
+import { damperKind, massDampersOf } from "../../game/parts/dampers";
 import * as THREE from "three";
 import { getPart } from "@/game/parts/catalog";
 import type { Equipped } from "@/game/parts/build";
@@ -281,22 +282,33 @@ export function applyPartVisuals(scene: THREE.Object3D, equipped: Partial<Equipp
         m.position.copy(pos(x, y, 0.012));
         added.add(m);
       }
-    } else {
+    } else if (damperKind(damper.id) !== "fixed") {
+      // the same units the physics simulates (game/parts/dampers.ts): front + rear pair, or one at the sides
+      const units = massDampersOf(damper);
       const heavy = damper.massKg >= 0.01;
-      const side = damper.id.includes("side");
-      const brass = !heavy;
-      const r = heavy ? 0.0065 : 0.0048;
-      const h = heavy ? 0.009 : damper.id.includes("slim") ? 0.003 : 0.006;
+      const side = damperKind(damper.id) === "side";
+      const ball = damperKind(damper.id) === "ball";
+      const brass = !heavy && !ball;
+      const r = heavy ? 0.0058 : 0.0046;
+      const h = heavy ? 0.008 : damper.id.includes("slim") ? 0.003 : 0.0055;
       const mat = std(brass ? "#c9a227" : "#9aa0a8", 1, 0.25);
-      for (const [y, tag] of [[side ? 0.034 : 0.026, "L"], [side ? -0.034 : -0.026, "R"]] as const) {
-        const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 24), mat);
-        // the weight rides on a bolt: it bobs up and down (motion.ts)
-        m.name = `MassDamper_${tag}`;
-        m.position.copy(pos(side ? 0 : -0.062, y, 0.012 + h / 2));
-        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.0007, 0.0007, h + 0.006, 8), std("#c8ccd2", 1, 0.3));
-        bolt.position.copy(pos(side ? 0 : -0.062, y, 0.012 + h / 2));
-        added.add(bolt, m);
-      }
+      const boltMat = std("#c8ccd2", 1, 0.3);
+      units.forEach((u, i) => {
+        for (const [y, tag] of [[side ? 0.034 : 0.026, "L"], [side ? -0.034 : -0.026, "R"]] as const) {
+          const base = 0.012;
+          const geo = ball ? new THREE.BoxGeometry(r * 2, h, r * 1.6) : new THREE.CylinderGeometry(r, r, h, 24);
+          const m = new THREE.Mesh(geo, mat);
+          // the weight rides loose on its bolt; motion.ts moves it with the simulated offset
+          m.name = `MassDamper_${i}_${tag}`;
+          m.position.copy(pos(u.x, y, base + h / 2));
+          // bolt long enough for the play, with a stop washer on top
+          const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.0007, 0.0007, h + u.travel + 0.004, 8), boltMat);
+          bolt.position.copy(pos(u.x, y, base + (h + u.travel) / 2));
+          const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0019, 0.0019, 0.0006, 12), boltMat);
+          cap.position.copy(pos(u.x, y, base + h + u.travel + 0.0003));
+          added.add(bolt, cap, m);
+        }
+      });
     }
   }
   root.add(added);

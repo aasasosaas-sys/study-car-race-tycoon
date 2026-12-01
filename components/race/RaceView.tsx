@@ -493,7 +493,7 @@ function Machine({ url, getState, geometry, camMode, glass, equipped, paint, wor
     g.rotation.set(roll, heading, pitch, "YZX");
     if (ghost) {
       g.visible = true;
-      motion.step(dt, { v: st?.v ?? 0, gearRatio: drive?.gearRatio ?? 4, tireRadius: drive?.tireRadius ?? 0.013, cornering: st?.mode === "run" ? turn : 0, airborne: !!st?.airborne, lift: st?.mode === "run" ? st.lift : 0 });
+      motion.step(dt, { v: st?.v ?? 0, gearRatio: drive?.gearRatio ?? 4, tireRadius: drive?.tireRadius ?? 0.013, cornering: st?.mode === "run" ? turn : 0, airborne: !!st?.airborne, lift: st?.mode === "run" ? st.lift : 0, damperLift: st?.damperLift });
       machining.current?.update();
       return;
     }
@@ -510,7 +510,7 @@ function Machine({ url, getState, geometry, camMode, glass, equipped, paint, wor
     spatial.up = [camera.up.x, camera.up.y, camera.up.z];
     spatial.fresh = true;
     const v = st?.v ?? 0;
-    motion.step(dt, { v, gearRatio: drive?.gearRatio ?? 4, tireRadius: drive?.tireRadius ?? 0.013, cornering: st?.mode === "run" ? turn : 0, airborne: !!st?.airborne, lift: st?.mode === "run" ? st.lift : 0 });
+    motion.step(dt, { v, gearRatio: drive?.gearRatio ?? 4, tireRadius: drive?.tireRadius ?? 0.013, cornering: st?.mode === "run" ? turn : 0, airborne: !!st?.airborne, lift: st?.mode === "run" ? st.lift : 0, damperLift: st?.damperLift });
     machining.current?.update();
     // on-board view: the camera sits at the nose, so the machine itself is hidden
     g.visible = !(camMode === "onboard" && k < 0.5 && st?.mode !== "course-out");

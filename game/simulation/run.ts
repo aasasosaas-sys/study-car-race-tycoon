@@ -17,7 +17,7 @@ import type { Interval } from "../study/timer";
 import { activeCharger, CAR_SWAP_S, PACK_SWAP_S, sparesFor, type Facilities } from "../pit/chargers";
 import { compileCourse, segmentAt, type CompiledSegment, type Course } from "../circuits/course";
 import { buildProfile, DS, roadAt, type TrackProfile } from "./profile";
-import { BODY, bodyParams, restBody, stepBody, trackSpeed, type BodyState, type OutReason } from "./body";
+import { BODY, bodyParams, dampersSettled, restBody, stepBody, trackSpeed, type BodyState, type OutReason } from "./body";
 import { totalMass, type BatteryState, type MachineSpec } from "../machines/types";
 import { AMBIENT_C, motorOutput, packOcv, stepBattery, stepMotorTemp } from "../physics/powertrain";
 import {
@@ -129,6 +129,11 @@ export interface SimState {
   roll: number;
   airborne: boolean;
   brakeOn: boolean;
+  /** mass damper weights (per unit, same order as MachineSpec.massDampers): height above resting on the lower stop [m] */
+  damperLift?: number[];
+  /** stop hits so far (grows; a change = clack) and the hardest recent hit's speed [m/s] */
+  damperHits?: number;
+  damperHitV?: number;
   lastOut: OutReason | null;
   /** which machine is on the track (0 = main, 1 = relay) */
   car: 0 | 1;
@@ -155,7 +160,10 @@ export function cornerSpeedLimit(m: MachineSpec, radius: number, bank = 0, facto
 
 /** Heavier machines are harder to throw off the track on waves and jumps. */
 function stability(m: MachineSpec): number {
-  return Math.sqrt(totalMass(m) / STABILITY_REF_MASS_KG) * (1 + DAMPER_GAIN * (m.damper ?? 0));
+  // mass dampers (moving weights) count by their share of the machine's mass
+  const md = (m.massDampers ?? []).reduce((a, d) => a + d.massKg, 0);
+  const absorb = Math.min(1, (m.damper ?? 0) + (md / totalMass(m)) * 8);
+  return Math.sqrt(totalMass(m) / STABILITY_REF_MASS_KG) * (1 + DAMPER_GAIN * absorb);
 }
 
 /** Over a hump the wheels leave the track when v²·κ > g; slightly airborne is fine, too much flies off. */
@@ -267,6 +275,8 @@ export function createSimulator(setup: SimSetup): Simulator {
   let tempMax = temp;
   let penalty = 0;
   let stallT = 0;
+  let damperHits = 0;
+  let damperHitV = 0;
   let inPit = false;
   let lapStartT: number | null = null;
   let bestLap: number | null = null;
@@ -414,7 +424,7 @@ export function createSimulator(setup: SimSetup): Simulator {
       // settled on a smooth stretch (constant grade, both tyres down, not tipping): cheap 1-D step;
       // anywhere near a crest, hump, gap, valley or a tipping corner: full body dynamics in 1 ms steps
       const ahead = Math.ceil((Math.max(0, v) * dt * 1.5 + 0.1) / DS);
-      let smoothAhead = body.frontOn && body.rearOn && body.phi === 0 && Math.abs(body.th - here.slope) < 0.02 && Math.abs(body.om) < 0.5 && Math.abs(body.vz - body.vx * Math.tan(here.slope)) < 0.05;
+      let smoothAhead = dampersSettled(body, bp) && body.frontOn && body.rearOn && body.phi === 0 && Math.abs(body.th - here.slope) < 0.02 && Math.abs(body.om) < 0.5 && Math.abs(body.vz - body.vx * Math.tan(here.slope)) < 0.05;
       for (let k = -4; k <= ahead && smoothAhead; k++) if (!prof.smooth[(si0 + k + prof.n) % prof.n]) smoothAhead = false;
       const aLat = v * v * Math.abs(env.kappa);
       if (smoothAhead && aLat * Math.max(0.002, m.cgHeight - BODY.rollerHeight) < 0.85 * GRAVITY * Math.cos(env.bank) * (m.rollerSpan / 2) * env.cornerFactor + GRAVITY * Math.sin(env.bank) * Math.max(0.002, m.cgHeight - BODY.rollerHeight)) {
@@ -431,6 +441,12 @@ export function createSimulator(setup: SimSetup): Simulator {
         body.tipRatio = aLat > 0 ? (aLat * Math.max(0.002, m.cgHeight - BODY.rollerHeight)) / (GRAVITY * (m.rollerSpan / 2)) : 0;
       } else {
         const why = stepBody(prof, bp, body, dt, env);
+        if (body.dHits) {
+          damperHits += body.dHits;
+          damperHitV = body.dHitV;
+          body.dHits = 0;
+          body.dHitV = 0;
+        }
         if (why) outNow(why);
       }
       // lap / position bookkeeping from the horizontal run
@@ -531,6 +547,9 @@ export function createSimulator(setup: SimSetup): Simulator {
       roll: body.phi,
       airborne: !body.frontOn && !body.rearOn,
       brakeOn: body.brakeOn,
+      damperLift: bp.dampers.map((d, j) => Math.max(0, (body.du[j] ?? d.lo) - d.lo)),
+      damperHits,
+      damperHitV,
       lastOut,
       car,
       pitAction: inPit ? pitPlan : null,

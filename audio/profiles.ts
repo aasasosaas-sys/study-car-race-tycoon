@@ -8,6 +8,7 @@
  *   tyre tread   f = wheel rev/s · tread blocks
  *   rollers      f = v / (2π · roller radius)
  */
+import { damperVoice, type DamperVoice } from "./damperClank";
 import type { Equipped } from "../game/parts/build";
 import { getPart } from "../game/parts/catalog";
 
@@ -68,6 +69,8 @@ const BRAKES: Record<string, BrakeVoice> = {
 
 export interface SoundProfile {
   brake: BrakeVoice | null;
+  /** mass damper clack (audio/damperClank.ts) */
+  damper: DamperVoice | null;
   motor: MotorVoice;
   gear: GearVoice;
   tire: TireVoice;
@@ -175,6 +178,7 @@ function voice<T>(table: Record<string, T>, id: string | undefined, fallback: st
 export function soundProfile(equipped: Partial<Equipped>): SoundProfile {
   return {
     brake: equipped.brake && equipped.brake !== "brake-none" ? (BRAKES[equipped.brake] ?? BRAKES["brake-mid"]) : null,
+    damper: damperVoice(equipped.damper),
     motor: voice(MOTORS, equipped.motor, "motor-standard"),
     gear: voice(GEARS, equipped.gear, "gear-4.0"),
     tire: voice(TIRES, equipped.tire, "tire-standard"),

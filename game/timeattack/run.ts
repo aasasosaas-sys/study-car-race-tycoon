@@ -40,6 +40,10 @@ export interface TaTrace {
   co: number[];
   lo: number[];
   air: number[];
+  /** mass dampers (absent in older records): weight height above its stop [0.1 mm, highest unit], hits so far, last hit speed [mm/s] */
+  dl?: number[];
+  dh?: number[];
+  dv?: number[];
 }
 
 export interface TaResult {
@@ -55,7 +59,7 @@ export interface TaResult {
 
 export function runTimeAttack(machine: MachineSpec, course: Course): TaResult {
   const sim = createSimulator({ machine, course, battery: { soc: 1, wear: 0 }, facilities: { autoPitCharger: false }, recordSamples: false });
-  const trace: TaTrace = { dt: TA_DT_MS, s: [], lap: [], m: [], v: [], lift: [], pr: [], r: [], co: [], lo: [], air: [] };
+  const trace: TaTrace = { dt: TA_DT_MS, s: [], lap: [], m: [], v: [], lift: [], pr: [], r: [], co: [], lo: [], air: [], dl: [], dh: [], dv: [] };
   const lapMs: number[] = [];
   let lastLap = 0;
   let lastLapAt = 0;
@@ -73,6 +77,9 @@ export function runTimeAttack(machine: MachineSpec, course: Course): TaResult {
     trace.co.push(st.courseOuts);
     trace.lo.push(Math.max(0, OUTS.indexOf(st.lastOut)));
     trace.air.push(st.airborne ? 1 : 0);
+    trace.dl!.push(Math.round(Math.max(0, ...(st.damperLift ?? [0])) * 10_000));
+    trace.dh!.push(st.damperHits ?? 0);
+    trace.dv!.push(Math.round((st.damperHitV ?? 0) * 1000));
   };
   push(sim.state());
   while (t < TA_LIMIT_MS) {
@@ -138,6 +145,9 @@ export function traceState(tr: TaTrace, tMs: number, lapLength: number): SimStat
     lift: tr.lift[i] / 10_000,
     pitchRel: tr.pr[i] / 1000,
     roll: tr.r[i] / 1000,
+    damperLift: tr.dl ? [tr.dl[i] / 10_000, tr.dl[i] / 10_000] : undefined,
+    damperHits: tr.dh?.[i],
+    damperHitV: tr.dv ? tr.dv[i] / 1000 : undefined,
     airborne: tr.air[i] === 1,
     brakeOn: false,
     lastOut: OUTS[tr.lo[i]] ?? null,

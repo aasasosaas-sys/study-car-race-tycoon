@@ -4,6 +4,7 @@ import type { MachineSpec } from "../machines/types";
 import { simulate } from "../simulation/run";
 import { getPart, STARTER_PARTS, type PartCategory } from "./catalog";
 import { applyResearch } from "../research/tree";
+import { damperKind, massDampersOf } from "./dampers";
 
 export type Equipped = Record<PartCategory, string>;
 
@@ -65,7 +66,12 @@ export function buildMachine(base: MachineSpec, equipped: Partial<Equipped>, res
         extraMass += p.massKg;
         break;
       case "damper":
-        m.damper = p.damper;
+        // mass dampers work by actually moving (simulated weights), slide dampers damp the roll
+        if (damperKind(p.id) === "slide") m.slideDamper = p.damper;
+        else {
+          m.massDampers = massDampersOf(p);
+          m.damper = p.damper;
+        }
         extraMass += p.massKg;
         cgDelta += p.cgDelta;
         break;

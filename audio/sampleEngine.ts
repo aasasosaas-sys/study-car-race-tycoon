@@ -13,6 +13,7 @@ import type { SimState } from "../game/simulation/run";
 import type { Section } from "../game/circuits/geometry";
 import { voiceFrequencies, type SoundProfile } from "./profiles";
 import type { MachineGeometry } from "./machineAudio";
+import { playClank } from "./damperClank";
 import { asset } from "@/lib/assetPath";
 
 export interface LoopSet {
@@ -149,7 +150,7 @@ export class SampleMachineAudio {
   private m: SampleManifest;
   private disposed = false;
   private wasAir = false;
-  private last = { lap: -1, mode: "" as SimState["mode"] | "", hump: -1, sectionStart: -1, landed: true, beepAt: 0, motorRps: 0 };
+  private last = { lap: -1, mode: "" as SimState["mode"] | "", hump: -1, sectionStart: -1, landed: true, beepAt: 0, motorRps: 0, dHits: 0, clankAt: 0 };
   readonly ready: Promise<void>;
 
   constructor(ctx: AudioContext, out: AudioNode, manifest: SampleManifest, profile: SoundProfile, geo: MachineGeometry) {
@@ -303,6 +304,13 @@ export class SampleMachineAudio {
       this.oneShot("whoosh", Math.min(1, v / 5) * 0.6);
     }
     if (!airborne) L2.landed = false;
+    // mass dampers: each new hit of a weight on its stop (from the physics) is a metallic clack
+    const hits = state.damperHits ?? 0;
+    if (running && this.profile.damper && hits > L2.dHits && t >= L2.clankAt) {
+      playClank(this.ctx, this.bus, this.profile.damper, state.damperHitV ?? 0.1, 1.3);
+      L2.clankAt = t + 0.035;
+    }
+    L2.dHits = hits;
 
     const load = Math.min(1, Math.abs(state.current) / 1.6);
     if (running) L2.motorRps = f.motorRps * unload;

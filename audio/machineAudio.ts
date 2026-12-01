@@ -6,6 +6,7 @@
  * gear meshes, tyre rumble from speed, roller noise only while the rollers ride the wall, and
  * section sounds (washboard rattle, wave bumps, jump landing, course-out crash).
  */
+import { playClank } from "./damperClank";
 import type { SimState } from "../game/simulation/run";
 import type { Section } from "../game/circuits/geometry";
 import { noiseBuffer } from "./context";
@@ -81,7 +82,7 @@ export class MachineAudio {
   private washAm: GainNode;
   private washGain: GainNode;
 
-  private last: { mode?: SimState["mode"]; lap: number; hump: number; flying: boolean; landed: boolean; sectionStart: number; motorF: number; beepAt: number } = {
+  private last: { mode?: SimState["mode"]; lap: number; hump: number; flying: boolean; landed: boolean; sectionStart: number; motorF: number; beepAt: number; dHits: number; clankAt: number } = {
     lap: -1,
     hump: -1,
     flying: false,
@@ -89,6 +90,8 @@ export class MachineAudio {
     sectionStart: -1,
     motorF: 0,
     beepAt: 0,
+    dHits: 0,
+    clankAt: 0,
   };
 
   constructor(ctx: AudioContext, out: AudioNode, profile: SoundProfile, geo: MachineGeometry) {
@@ -226,6 +229,14 @@ export class MachineAudio {
     const f = voiceFrequencies(p, v, this.geo.gearRatio, this.geo.tireRadius);
     const now = this.ctx.currentTime;
     const L = this.last;
+
+    // mass dampers: a metallic clack for every hit of a weight on its stop (from the physics)
+    const hits = state.damperHits ?? 0;
+    if (running && p.damper && hits > L.dHits && now >= L.clankAt) {
+      playClank(this.ctx, this.bus, p.damper, state.damperHitV ?? 0.1, near);
+      L.clankAt = now + 0.035;
+    }
+    L.dHits = hits;
 
     // jump: wheels unload in the air → the motor revs up; thud on landing
     let unload = 1;
