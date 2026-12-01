@@ -122,6 +122,8 @@ export interface GhostLook {
   nickname?: string;
   model?: string;
   work?: import("@/game/custom/machining").MachineWork;
+  /** completed research (it changes the machine too) */
+  research?: string[];
 }
 
 export interface Ghost {
@@ -161,4 +163,39 @@ export async function submitGhost(args: { course: string; totalMs: number; lapMs
 /** the national top n (different players) of a course, with their machines and runs (SQL 005) */
 export async function ghostTop(course: string, n = 5): Promise<(Ghost & { me: boolean; rank: number })[]> {
   return (await rpc<{ ghosts: (Ghost & { me: boolean; rank: number })[] }>("circuit_ghost_top", { p_id: uid(), p_token: token(), p_course: course, p_n: n })).ghosts ?? [];
+}
+
+// ---- shared (player-made) courses, friends only (SQL 006) ----
+
+export interface SharedCourse {
+  id: string;
+  localId: string;
+  name: string;
+  data: import("@/game/circuits/course").Course;
+  owner: string;
+  ownerName: string;
+  mine: boolean;
+  updatedAt: string;
+  runners: number;
+  best: number | null;
+}
+
+/** course id used for a shared course everywhere in the game (ghosts, records) */
+export const sharedCourseId = (id: string) => `shared-${id}`;
+
+export async function sharedCourses(): Promise<SharedCourse[]> {
+  return (await rpc<{ courses: SharedCourse[] }>("circuit_courses_shared", { p_id: uid(), p_token: token() })).courses ?? [];
+}
+
+export async function publishCourse(localId: string, name: string, course: import("@/game/circuits/course").Course): Promise<string> {
+  return (await rpc<{ id: string }>("circuit_course_publish", { p_id: uid(), p_token: token(), p_local_id: localId, p_name: name, p_data: course })).id;
+}
+
+export async function unpublishCourse(id: string): Promise<void> {
+  await rpc("circuit_course_unpublish", { p_id: uid(), p_token: token(), p_course: id });
+}
+
+/** ghosts on a shared course: me and my friends (fastest first, with their runs) */
+export async function sharedGhosts(courseId: string): Promise<(Ghost & { me: boolean; rank: number })[]> {
+  return (await rpc<{ ghosts: (Ghost & { me: boolean; rank: number })[] }>("circuit_shared_ghosts", { p_id: uid(), p_token: token(), p_course: courseId })).ghosts ?? [];
 }

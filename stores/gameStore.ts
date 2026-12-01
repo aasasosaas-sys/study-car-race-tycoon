@@ -65,7 +65,7 @@ interface GameState {
   /** a lap battle's course: playable even before it is unlocked by study time */
   selectBattleCourse: (id: string) => string | null;
   /** keep a time-attack run in the records (returns whether it is a new best) */
-  recordTimeAttack: (courseId: string, r: TaResult, machineId: string) => boolean;
+  recordTimeAttack: (courseId: string, r: TaResult, machineId: string, courseName?: string) => boolean;
   openBox: (box: BoxId) => { label?: string; error?: string; reward?: BoxReward };
   saveCourse: (args: { id?: string; name: string; layout: Segment[]; autoClose: boolean }) => string | null;
   deleteCourse: (id: string) => string | null;
@@ -160,8 +160,8 @@ export const useGame = create<GameState>()(
         setState({ profile: r.profile });
         return null;
       },
-      recordTimeAttack: (courseId, r, machineId) => {
-        const out = addTimeAttack(getState().profile, courseId, r, machineId, Date.now());
+      recordTimeAttack: (courseId, r, machineId, courseName) => {
+        const out = addTimeAttack(getState().profile, courseId, r, machineId, Date.now(), courseName);
         setState({ profile: out.profile });
         return out.newBest;
       },

@@ -19,6 +19,8 @@ export interface TaAttempt {
 }
 
 export interface TaRecord {
+  /** course name, kept for courses that are not built in (friends' shared courses) */
+  name?: string;
   best: { totalMs: number; lapMs: number[]; machineId: string; at: number; simVersion: number } | null;
   /** fastest single lap in any run (with the machine it was set with) */
   bestLap: { ms: number; machineId: string; at: number } | null;
@@ -33,13 +35,14 @@ export const TA_HISTORY = 20;
 const empty = (): TaRecord => ({ best: null, bestLap: null, attempts: 0, finishes: 0, history: [] });
 
 /** Adds one time-attack run to the profile's records (pure). */
-export function addTimeAttack(p: Profile, courseId: string, r: TaResult, machineId: string, at: number): { profile: Profile; newBest: boolean } {
+export function addTimeAttack(p: Profile, courseId: string, r: TaResult, machineId: string, at: number, name?: string): { profile: Profile; newBest: boolean } {
   const rec = { ...empty(), ...(p.timeAttack?.[courseId] ?? {}) };
   // a run from another simulation version is not comparable: it starts a fresh best
   const sameRules = !rec.best || rec.best.simVersion === r.simVersion;
   const newBest = r.totalMs != null && (!rec.best || !sameRules || r.totalMs < rec.best.totalMs);
   const fastestLap = r.lapMs.length ? Math.min(...r.lapMs) : null;
   const next: TaRecord = {
+    ...(name ? { name } : {}),
     best: newBest && r.totalMs != null ? { totalMs: r.totalMs, lapMs: r.lapMs, machineId, at, simVersion: r.simVersion } : rec.best,
     bestLap: fastestLap != null && (!rec.bestLap || !sameRules || fastestLap < rec.bestLap.ms) ? { ms: fastestLap, machineId, at } : rec.bestLap,
     attempts: rec.attempts + 1,

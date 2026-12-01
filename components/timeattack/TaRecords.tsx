@@ -21,8 +21,16 @@ export default function TaRecords({ onRun }: { onRun: (courseId: string) => void
   const { profile } = useGame();
   const userId = useCloud((s) => s.userId);
   const records = useMemo(() => profile.timeAttack ?? {}, [profile.timeAttack]);
-  const courses = COURSES.filter((c) => isCourseUnlocked(c, profile) || records[c.id]);
-  const withBest = useMemo(() => Object.entries(records).filter(([, r]) => r.best).map(([id]) => id), [records]);
+  // official courses, then friends' shared courses I have run (by the name kept in the record)
+  const courses: { id: string; name: string; shared: boolean }[] = [
+    ...COURSES.filter((c) => isCourseUnlocked(c, profile) || records[c.id]).map((c) => ({ id: c.id, name: c.name, shared: false })),
+    ...Object.entries(records)
+      .filter(([id]) => id.startsWith("shared-"))
+      .map(([id, r]) => ({ id, name: r.name ?? "投稿コース", shared: true })),
+  ];
+  const courseName = (id: string) => (id.startsWith("shared-") ? (records[id]?.name ?? "投稿コース") : getCourse(id).name);
+  // national ranks only exist for official courses
+  const withBest = useMemo(() => Object.entries(records).filter(([id, r]) => r.best && !id.startsWith("shared-")).map(([id]) => id), [records]);
   const [ranks, setRanks] = useState<Record<string, { rank: number; of: number } | null>>({});
 
   // national rank for the courses I have a time on (one small request per course)
@@ -62,7 +70,10 @@ export default function TaRecords({ onRun }: { onRun: (courseId: string) => void
           <section key={c.id} className={`rounded-2xl border p-3 ${r?.best ? "border-sky-400/30 bg-sky-500/[0.05]" : "border-white/10 bg-white/[0.02]"}`}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <div className="truncate font-semibold">{c.name}</div>
+                <div className="truncate font-semibold">
+                  {c.name}
+                  {c.shared && <span className="ml-1 text-[10px] font-normal text-emerald-300">フレンドの投稿コース</span>}
+                </div>
                 <div className="text-[11px] text-zinc-500">
                   {r ? `挑戦 ${r.attempts}回 ・ 完走 ${r.finishes}回` : "まだ挑戦していません"}
                   {rk && <span className="ml-1 text-amber-300">・ 全国 {rk.rank}位</span>}
@@ -115,7 +126,7 @@ export default function TaRecords({ onRun }: { onRun: (courseId: string) => void
             <div key={`${h.courseId}-${h.at}`} className="flex items-center gap-2 rounded-lg bg-black/20 px-2 py-1.5 text-xs">
               <span className="w-20 shrink-0 text-zinc-500">{when(h.at)}</span>
               <span className="min-w-0 flex-1 truncate">
-                {getCourse(h.courseId).name} ・ {machineDisplayName(h.machineId)}
+                {courseName(h.courseId)} ・ {machineDisplayName(h.machineId)}
               </span>
               <span className={`shrink-0 font-mono ${h.totalMs == null ? "text-rose-300" : h.best ? "font-bold text-amber-300" : ""}`}>
                 {h.totalMs == null ? "完走できず" : fmtMs(h.totalMs)}
