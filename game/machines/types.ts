@@ -64,6 +64,20 @@ export interface MachineSpec {
   massDampers?: MassDamperSpec[];
   /** Sliding damper 0..1: the roller stay gives sideways, which damps the roll on the wall */
   slideDamper?: number;
+  /** Tyre compound (game/parts/traits.ts): grip μ, bounce frequency [Hz] and damping ratio */
+  tyreGrip?: number;
+  tyreHz?: number;
+  tyreZeta?: number;
+  /** Wall contact height of the rollers [m] */
+  rollerHeight?: number;
+  /** Extra roll before riding over the wall (two-stage rollers, stabilisers) [rad] */
+  rollCatch?: number;
+  /** Extra roll damping from the rollers (rubber / plastic rings) */
+  rollDamping?: number;
+  /** Roller down-thrust angle [rad] */
+  rollerThrust?: number;
+  /** How far the roller stays bend in at 3 g of wall load [m] */
+  stayFlex?: number;
   /** Scrape multiplier from a lowered body (1 = stock; higher scrapes more on banks and steep climbs) */
   rideLow?: number;
   /** Body shell strength after machining (1 = intact); a weak shell cracks on hard landings */

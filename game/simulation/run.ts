@@ -17,7 +17,7 @@ import type { Interval } from "../study/timer";
 import { activeCharger, CAR_SWAP_S, PACK_SWAP_S, sparesFor, type Facilities } from "../pit/chargers";
 import { compileCourse, segmentAt, type CompiledSegment, type Course } from "../circuits/course";
 import { buildProfile, DS, roadAt, type TrackProfile } from "./profile";
-import { BODY, bodyParams, dampersSettled, restBody, stepBody, trackSpeed, type BodyState, type OutReason } from "./body";
+import { BODY, bodyParams, dampersSettled, loadedHalfSpan, restBody, rollerHeightOf, scrubDrag, stepBody, trackSpeed, type BodyState, type OutReason } from "./body";
 import { totalMass, type BatteryState, type MachineSpec } from "../machines/types";
 import { AMBIENT_C, motorOutput, packOcv, stepBattery, stepMotorTemp } from "../physics/powertrain";
 import {
@@ -149,8 +149,9 @@ export function cornerSpeedLimit(m: MachineSpec, radius: number, bank = 0, facto
   if (!isFinite(radius)) return Infinity;
   // a reverse bank (negative) tips the machine outward: the limit drops, down to 15 % of a flat corner
   // tipping about the outer roller: a⊥·(h_cg − h_roller) = g⊥·span/2 with the bank folded in (same as the body model)
-  const lever = Math.max(0.002, m.cgHeight - BODY.rollerHeight);
-  const q = ((m.rollerSpan / 2) * factor) / lever;
+  const lever = Math.max(0.002, m.cgHeight - rollerHeightOf(m));
+  // the stays bend in at high load (about 2 g at the limit of a flat corner)
+  const q = (loadedHalfSpan(m, 2 * GRAVITY) * factor) / lever;
   const c = Math.cos(bank), sn = Math.sin(bank);
   const den = c - q * sn;
   if (den <= 0) return Infinity;
@@ -427,18 +428,25 @@ export function createSimulator(setup: SimSetup): Simulator {
       let smoothAhead = dampersSettled(body, bp) && body.frontOn && body.rearOn && body.phi === 0 && Math.abs(body.th - here.slope) < 0.02 && Math.abs(body.om) < 0.5 && Math.abs(body.vz - body.vx * Math.tan(here.slope)) < 0.05;
       for (let k = -4; k <= ahead && smoothAhead; k++) if (!prof.smooth[(si0 + k + prof.n) % prof.n]) smoothAhead = false;
       const aLat = v * v * Math.abs(env.kappa);
-      if (smoothAhead && aLat * Math.max(0.002, m.cgHeight - BODY.rollerHeight) < 0.85 * GRAVITY * Math.cos(env.bank) * (m.rollerSpan / 2) * env.cornerFactor + GRAVITY * Math.sin(env.bank) * Math.max(0.002, m.cgHeight - BODY.rollerHeight)) {
+      const lever = Math.max(0.002, m.cgHeight - rollerHeightOf(m));
+      if (smoothAhead && aLat * lever < 0.85 * GRAVITY * Math.cos(env.bank) * loadedHalfSpan(m, aLat) * env.cornerFactor + GRAVITY * Math.sin(env.bank) * lever) {
         const g = here.slope;
         const normal = mass * GRAVITY * Math.cos(g);
         const resist =
-          m.rollingResistance * normal + mass * GRAVITY * Math.sin(g) + 0.5 * AIR_DENSITY * m.dragArea * v * v + m.bearingLoss * v + m.rollerFriction * mass * v * v * Math.abs(env.kappa) + (env.scrub > 0 ? WASHBOARD_DRAG * mass * v * v * env.scrub : 0);
+          m.rollingResistance * normal +
+          mass * GRAVITY * Math.sin(g) +
+          0.5 * AIR_DENSITY * m.dragArea * v * v +
+          m.bearingLoss * v +
+          m.rollerFriction * mass * v * v * Math.abs(env.kappa) * (1 + (m.rollerThrust ?? 0)) +
+          scrubDrag(m.tyreGrip ?? BODY.tyreMu, normal + mass * aLat * Math.tan(m.rollerThrust ?? 0), env.kappa) +
+          (env.scrub > 0 ? WASHBOARD_DRAG * mass * v * v * env.scrub : 0);
         const v2 = v + ((drive - resist) / mass) * dt;
         const comp = (bp.m * GRAVITY * Math.cos(g)) / (2 * bp.k);
         const xRoad = body.X + (bp.hcg - comp) * Math.sin(g) + Math.max(0, (v + v2) / 2) * Math.cos(g) * dt;
         const keepHint = body.hint;
         body = restBody(prof, bp, xRoad, Math.max(v2, -0.5));
         body.hint = keepHint;
-        body.tipRatio = aLat > 0 ? (aLat * Math.max(0.002, m.cgHeight - BODY.rollerHeight)) / (GRAVITY * (m.rollerSpan / 2)) : 0;
+        body.tipRatio = aLat > 0 ? (aLat * lever) / (GRAVITY * loadedHalfSpan(m, aLat)) : 0;
       } else {
         const why = stepBody(prof, bp, body, dt, env);
         if (body.dHits) {
@@ -478,7 +486,7 @@ export function createSimulator(setup: SimSetup): Simulator {
         }
         lapStartT = clock + dt;
       }
-      peakRisk = Math.max(peakRisk, body.tipRatio * 0.95, body.phi / BODY.rollCrit);
+      peakRisk = Math.max(peakRisk, body.tipRatio * 0.95, body.phi / bp.rollCrit);
       // stuck on a climb or rolling back down it
       stallT = at.slope > 0.03 && v < 0.02 ? stallT + dt : 0;
       if (penalty <= 0 && (stallT > 1 || v < -0.08)) outNow("stall");

@@ -20,6 +20,12 @@
  * later, just as the chassis starts to bounce back: the hit cancels the rebound and the energy goes into
  * the dead collision. Every hit is counted with its speed (for the clack sound and the 3D weights).
  * Sliding dampers add roll damping (the roller stay gives on the wall).
+ *
+ * Tyres, rollers and plates (game/parts/traits.ts): the tyre compound sets grip, stiffness and damping;
+ * with two fixed axles the tyres slide sideways in every corner (scrub drag ∝ grip × load × wheelbase/2R);
+ * the roller contact height is the tipping lever, extra catches (upper rollers, stabilisers) allow more roll
+ * before the machine climbs the wall, rubber rings damp the roll; bending stays narrow the roller span
+ * under load; a down-thrust angle presses the machine onto the track in corners and resists climbing.
  */
 import { GRAVITY, AIR_DENSITY } from "../config/sim";
 import { totalMass, type MachineSpec } from "../machines/types";
@@ -52,7 +58,21 @@ export const BODY = {
   flipAngle: 1.2,
   /** micro step [s] near features; the settled fast path uses the caller's step */
   microDt: 0.001,
+  /** corner scrub of the fixed axles: share of the ideal sliding drag that actually acts (tuning) */
+  scrubK: 0.35,
 };
+
+/** wall contact height of the rollers */
+export const rollerHeightOf = (m: MachineSpec) => m.rollerHeight ?? BODY.rollerHeight;
+
+/** Roller span left on the outside when the stays bend under the wall load (lateral acceleration a⊥). */
+export function loadedHalfSpan(m: { rollerSpan: number; stayFlex?: number }, aPerp: number): number {
+  const bend = (m.stayFlex ?? 0) * Math.min(1.5, Math.max(0, aPerp) / (3 * GRAVITY));
+  return Math.max(0.02, m.rollerSpan / 2 - bend);
+}
+
+/** Corner scrub of the two fixed axles: the tyres slide sideways by about (wheelbase/2)/R per metre. */
+export const scrubDrag = (grip: number, normal: number, kappa: number) => BODY.scrubK * grip * normal * (BODY.wheelbase / 2) * Math.abs(kappa);
 
 export type OutReason = "wall" | "air-corner" | "landing" | "flip" | "gap" | "stall";
 export const OUT_LABEL: Record<OutReason, string> = {
@@ -116,6 +136,10 @@ export interface BodyParams {
   mBody: number;
   dampers: DamperParams[];
   rollZeta: number;
+  rollerH: number;
+  rollCrit: number;
+  thrust: number;
+  stayFlex: number;
 }
 
 interface DamperParams {
@@ -153,8 +177,8 @@ export function dampersSettled(b: BodyState, bp: BodyParams): boolean {
 export function bodyParams(m: MachineSpec): BodyParams {
   const mass = totalMass(m);
   const dampers = damperParams(m);
-  const k = (mass / 2) * (2 * Math.PI * BODY.tyreHz) ** 2;
-  const zeta = BODY.tyreZeta + BODY.damperZeta * (m.damper ?? 0);
+  const k = (mass / 2) * (2 * Math.PI * (m.tyreHz ?? BODY.tyreHz)) ** 2;
+  const zeta = (m.tyreZeta ?? BODY.tyreZeta) + BODY.damperZeta * (m.damper ?? 0);
   const c = 2 * zeta * Math.sqrt(k * (mass / 2));
   const b = m.brake ?? 0;
   const low = m.rideLow ?? 1;
@@ -174,12 +198,17 @@ export function bodyParams(m: MachineSpec): BodyParams {
     rollRes: m.rollingResistance,
     bearingLoss: m.bearingLoss,
     rollerFriction: m.rollerFriction,
-    mu: BODY.tyreMu,
+    mu: m.tyreGrip ?? BODY.tyreMu,
     // a weakened (heavily drilled / sanded) shell cracks on softer landings
     landSpeed: BODY.landSpeed * (0.55 + 0.45 * (m.bodyStrength ?? 1)),
     mBody: mass - dampers.reduce((a, d) => a + d.md, 0),
     dampers,
-    rollZeta: BODY.rollZeta + 0.45 * (m.slideDamper ?? 0),
+    rollZeta: BODY.rollZeta + 0.45 * (m.slideDamper ?? 0) + (m.rollDamping ?? 0),
+    rollerH: rollerHeightOf(m),
+    // tilted rollers also hold the machine down against climbing the wall
+    rollCrit: BODY.rollCrit + (m.rollCatch ?? 0) + 2 * (m.rollerThrust ?? 0),
+    thrust: m.rollerThrust ?? 0,
+    stayFlex: m.stayFlex ?? 0,
   };
 }
 
@@ -325,12 +354,14 @@ function microStep(p: TrackProfile, bp: BodyParams, b: BodyState, h: number, env
   // air drag, wall-roller friction, roughness — along the velocity
   const sp = Math.hypot(b.vx, b.vz);
   if (sp > 1e-6) {
-    const along = Math.abs(env.kappa) > 0 ? bp.rollerFriction * bp.m * sp * sp * Math.abs(env.kappa) : 0;
+    const along = Math.abs(env.kappa) > 0 ? bp.rollerFriction * bp.m * sp * sp * Math.abs(env.kappa) * (1 + bp.thrust) + scrubDrag(bp.mu, nTyre, env.kappa) : 0;
     const rough = env.scrub > 0 ? env.rough * bp.m * sp * sp * env.scrub : 0;
     const drag = bp.drag * sp * sp + along + rough;
     Fx -= (drag * b.vx) / sp;
     Fz -= (drag * b.vz) / sp;
   }
+  // down-thrust: tilted rollers turn part of the wall's push into a push down onto the track
+  if (bp.thrust > 0 && env.kappa !== 0 && b.lift < BODY.wallHeight - bp.rollerH) Fz -= bp.m * sp * sp * Math.abs(env.kappa) * Math.tan(bp.thrust);
   // mass dampers: the weights push on the chassis only through their stops (and a little bolt friction)
   const nbx = -st, nbz = ct; // chassis up axis
   const nd = bp.dampers.length;
@@ -395,8 +426,9 @@ function microStep(p: TrackProfile, bp: BodyParams, b: BodyState, h: number, env
   const beta = env.bank;
   const aPerp = a * Math.cos(beta) - GRAVITY * Math.sin(beta);
   const gPerp = GRAVITY * Math.cos(beta) + a * Math.sin(beta);
-  const lever = Math.max(0.002, bp.hcg - BODY.rollerHeight);
-  const ratio = gPerp > 0 ? (aPerp * lever) / (gPerp * (bp.span / 2) * env.cornerFactor) : 10;
+  const lever = Math.max(0.002, bp.hcg - bp.rollerH);
+  const half = loadedHalfSpan({ rollerSpan: bp.span, stayFlex: bp.stayFlex }, aPerp);
+  const ratio = gPerp > 0 ? (aPerp * lever) / (gPerp * half * env.cornerFactor) : 10;
   b.tipRatio = Math.max(0, ratio);
   const W = BODY.rollOmega;
   const drive = ratio > 1 || b.phi > 0 ? W * W * (ratio - 1) : 0;
@@ -406,7 +438,7 @@ function microStep(p: TrackProfile, bp: BodyParams, b: BodyState, h: number, env
     b.phi = 0;
     if (b.phiDot < 0) b.phiDot = 0;
   }
-  if (b.phi > BODY.rollCrit) return "wall";
-  if (Math.abs(env.kappa) > 0 && b.lift > BODY.wallHeight - BODY.rollerHeight - 0.012) return "air-corner";
+  if (b.phi > bp.rollCrit) return "wall";
+  if (Math.abs(env.kappa) > 0 && b.lift > BODY.wallHeight - bp.rollerH - 0.012) return "air-corner";
   return null;
 }

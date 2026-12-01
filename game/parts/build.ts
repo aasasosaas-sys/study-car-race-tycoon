@@ -5,6 +5,7 @@ import { simulate } from "../simulation/run";
 import { getPart, STARTER_PARTS, type PartCategory } from "./catalog";
 import { applyResearch } from "../research/tree";
 import { damperKind, massDampersOf } from "./dampers";
+import { plateTraits, rollerTraits, tyreTraits } from "./traits";
 
 export type Equipped = Record<PartCategory, string>;
 
@@ -20,7 +21,7 @@ export const MAX_ROLLER_SPAN = 0.105;
 /** `research`: the player's completed research, applied on top of the parts (see game/research/tree.ts). */
 export function buildMachine(base: MachineSpec, equipped: Partial<Equipped>, research?: readonly string[]): MachineSpec {
   const eq = { ...STARTER_PARTS, ...equipped };
-  const m: MachineSpec = { ...base, brake: 0, damper: 0 };
+  const m: MachineSpec = { ...base, brake: 0, damper: 0, massDampers: undefined, slideDamper: undefined };
   const chassisBonus = base.drivetrainEfficiency - 0.7;
   let extraMass = 0;
   let cgDelta = 0;
@@ -28,7 +29,8 @@ export function buildMachine(base: MachineSpec, equipped: Partial<Equipped>, res
   let spanBonus = 0;
   let gearEff = 0.7;
   let bearingEff = 0;
-  let bounce = 0;
+  let rollCatch = 0;
+  let plateEff = 0;
   let bodyStrength = base.bodyStrength ?? 1;
   let resistanceDelta = 0;
   let coolingBonus = 0;
@@ -53,14 +55,24 @@ export function buildMachine(base: MachineSpec, equipped: Partial<Equipped>, res
         m.tireRadius = radius;
         m.rollingResistance = p.rollingResistance;
         extraMass += p.massKg;
-        bounce += p.bounce;
+        // the compound: grip, stiffness and damping are modelled directly (no separate "bounce" number)
+        const t = tyreTraits(p);
+        m.tyreGrip = t.mu;
+        m.tyreHz = t.hz;
+        m.tyreZeta = t.zeta;
         break;
       }
-      case "roller":
+      case "roller": {
         span = p.span;
-        m.rollerFriction = p.friction;
+        const t = rollerTraits(p);
+        // rubber rings grip the wall: more drag in corners (and less bouncing off the wall)
+        m.rollerFriction = t.rollDamping >= 0.2 ? Math.max(p.friction * 1.9, 0.07) : p.friction;
+        m.rollerHeight = t.height;
+        rollCatch += t.catchRoll;
+        m.rollDamping = t.rollDamping;
         extraMass += p.massKg;
         break;
+      }
       case "brake":
         m.brake = p.brake;
         extraMass += p.massKg;
@@ -80,10 +92,16 @@ export function buildMachine(base: MachineSpec, equipped: Partial<Equipped>, res
         bearingEff = p.efficiencyBonus;
         extraMass += p.massKg;
         break;
-      case "plate":
+      case "plate": {
         spanBonus = p.spanBonus;
         extraMass += p.massKg;
+        const t = plateTraits(p);
+        plateEff = t.efficiency;
+        rollCatch += t.catchRoll;
+        m.rollerThrust = t.thrust;
+        m.stayFlex = t.flex;
         break;
+      }
       case "body":
         // a thin polycarbonate shell is lighter (and sits the mass a little lower)
         extraMass += p.massKg;
@@ -101,9 +119,11 @@ export function buildMachine(base: MachineSpec, equipped: Partial<Equipped>, res
   // terminals lower the circuit resistance (spread over the two cells); cooling helps the motor shed heat
   if (resistanceDelta) m.battery = { ...m.battery, cellResistance: Math.max(0.005, m.battery.cellResistance + resistanceDelta / 2) };
   if (coolingBonus) m.motor = { ...m.motor, cooling: m.motor.cooling + coolingBonus };
-  m.drivetrainEfficiency = Math.min(0.92, gearEff + chassisBonus + bearingEff);
+  m.drivetrainEfficiency = Math.min(0.92, gearEff + chassisBonus + bearingEff + plateEff);
+  m.rollCatch = rollCatch;
+  if (m.stayFlex === undefined) m.stayFlex = plateTraits(undefined).flex;
   m.rollerSpan = Math.min(MAX_ROLLER_SPAN, span + spanBonus);
-  m.damper = Math.max(0, Math.min(1, (m.damper ?? 0) + bounce));
+  m.damper = Math.max(0, Math.min(1, m.damper ?? 0));
   m.bodyStrength = bodyStrength;
   m.baseMassKg = base.baseMassKg + extraMass;
   m.cgHeight = base.cgHeight + cgDelta;

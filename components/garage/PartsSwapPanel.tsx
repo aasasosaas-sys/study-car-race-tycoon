@@ -5,6 +5,7 @@
  * part to fit it. Shows the test-run difference against what is fitted now (computed in the bench worker).
  * Buying stays in the shop.
  */
+import { partTraitLabel } from "@/game/parts/traits";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import LazyImg from "@/components/ui/LazyImg";
@@ -87,6 +88,7 @@ export default function PartsSwapPanel({ onClose }: { onClose: () => void }) {
                 <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-white/5 text-[10px] text-zinc-500">{/none/.test(p.id) ? "なし" : "画像準備中"}</div>
               )}
               <div className="line-clamp-2 text-[10px] leading-tight">{p.name}</div>
+              {partTraitLabel(p) && <div className="line-clamp-1 text-[9px] text-sky-200/70">{partTraitLabel(p)}</div>}
               <div className="text-[10px]">
                 {on ? (
                   <span className="text-emerald-300">装着中</span>

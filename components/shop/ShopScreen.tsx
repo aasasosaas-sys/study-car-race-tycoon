@@ -1,5 +1,6 @@
 "use client";
 
+import { partTraitText } from "@/game/parts/traits";
 import LoadingScreen from "@/components/ui/LoadingScreen";
 import ChargerSection from "@/components/shop/ChargerSection";
 import Link from "next/link";
@@ -217,6 +218,7 @@ export default function ShopScreen() {
                       {p.name} {p.rarity !== "common" && <span className="ml-1 text-[10px] uppercase text-sky-300">{p.rarity}</span>}
                     </div>
                     <div className="text-xs text-zinc-400">{p.description}</div>
+                    {partTraitText(p) && <div className="mt-0.5 text-[11px] text-sky-200/80">⚙ {partTraitText(p)}</div>}
                     {!fit.ok && <div className="mt-0.5 text-[11px] text-rose-300">🚫 {fit.reason}</div>}
                     {fit.ok && p.category !== "battery" && (
                       <button
