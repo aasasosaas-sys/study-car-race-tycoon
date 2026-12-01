@@ -75,4 +75,6 @@ $$;
 revoke execute on function public.circuit_push_subscribe(text, text, text, text, text), public.circuit_push_unsubscribe(text, text, text),
   public.circuit_push_targets(text, text), public.circuit_push_drop(text) from public;
 grant execute on function public.circuit_push_subscribe(text, text, text, text, text), public.circuit_push_unsubscribe(text, text, text) to anon, authenticated;
+-- Supabase grants new functions to anon/authenticated by default: take that back for the service-only ones
+revoke execute on function public.circuit_push_targets(text, text), public.circuit_push_drop(text) from anon, authenticated;
 grant execute on function public.circuit_push_targets(text, text), public.circuit_push_drop(text) to service_role;
