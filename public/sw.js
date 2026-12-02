@@ -7,7 +7,7 @@
  * Cross-origin requests (Supabase etc.) are not touched.
  * Push: lap battle notices ("your opponent started studying", cloud/push.ts); a tap opens the battles tab.
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const STATIC = `circuit-static-${VERSION}`;
 const ASSETS = `circuit-assets-${VERSION}`;
 const PAGES = `circuit-pages-${VERSION}`;

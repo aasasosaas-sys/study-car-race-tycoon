@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import StudyTimeEditor from "./StudyTimeEditor";
+import AssetBoundary from "@/components/three/AssetBoundary";
 import PartsSwapPanel from "@/components/garage/PartsSwapPanel";
 import { useGame } from "@/stores/gameStore";
 import { getCourse, machineFor, relayMachineFor, sessionProfile } from "@/game/catalog";
@@ -101,7 +102,9 @@ export default function StudyScreen() {
   return (
     <div className="relative flex h-screen-tab flex-col overflow-hidden bg-[#0a0c11] text-zinc-100">
       <div className="relative min-h-0 flex-1">
-        <RaceView course={course} getState={() => tick(Date.now())} modelUrl={modelUrl} camMode={camMode} graphics={g} onFps={g.showFps ? setFps : undefined} equipped={fitted} paint={profile.machineMods?.[profile.machineId]?.paint} work={profile.machineWork?.[profile.machineId]} charger={charger} relay={relay} drive={{ gearRatio: machine.gearRatio, tireRadius: machine.tireRadius }} />
+        <AssetBoundary fallback={<div className="flex h-full items-center justify-center p-6 text-center text-xs text-zinc-400">この端末では3Dのコース表示を出せませんでした。勉強時間と走行（周回・電池）はこのまま記録されます。</div>}>
+          <RaceView course={course} getState={() => tick(Date.now())} modelUrl={modelUrl} camMode={camMode} graphics={g} onFps={g.showFps ? setFps : undefined} equipped={fitted} paint={profile.machineMods?.[profile.machineId]?.paint} work={profile.machineWork?.[profile.machineId]} charger={charger} relay={relay} drive={{ gearRatio: machine.gearRatio, tireRadius: machine.tireRadius }} />
+        </AssetBoundary>
         <ModelProgress />
         {g.showFps && <div className="pointer-events-none absolute left-3 top-12 rounded bg-black/60 px-2 py-0.5 font-mono text-[11px]">{fps} fps</div>}
         <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between p-3">
