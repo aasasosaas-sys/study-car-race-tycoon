@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment, Lightformer, PerformanceMonitor, useGLTF, useTexture } from "@react-three/drei";
 import { asset } from "@/lib/assetPath";
@@ -742,10 +742,67 @@ export interface RelayMachineView {
   work?: MachineWork;
 }
 
-export default function RaceView({ course, getState, modelUrl, camMode, graphics, onFps, equipped, paint, work, charger, relay, drive, ghosts }: { course: Course; getState: () => SimState | null; modelUrl: string; camMode: CameraMode; graphics: RaceGraphics; onFps?: (fps: number) => void; equipped?: Partial<Equipped>; paint?: string; work?: MachineWork; charger: ChargerSpec; relay?: RelayMachineView | null; drive?: { gearRatio: number; tireRadius: number }; ghosts?: GhostView[] }) {
+/**
+ * Marks one required asset group as loaded. Placed next to the asset inside the same <Suspense>, so it
+ * mounts only once that asset has resolved (or as an <AssetBoundary> fallback when it failed).
+ */
+function LoadedMark({ id, onLoaded }: { id: string; onLoaded: (id: string) => void }) {
+  useEffect(() => onLoaded(id), [id, onLoaded]);
+  return null;
+}
+
+/**
+ * Fires `onReady` once every required asset is in: shaders compiled (async where supported) and two
+ * frames actually drawn, so whatever starts on it (a countdown) starts on a picture, not a blank canvas.
+ */
+function ReadySignal({ required, loaded, onReady }: { required: string[]; loaded: Set<string>; onReady: () => void }) {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
+  const fired = useRef(false);
+  const all = required.every((id) => loaded.has(id));
+  useEffect(() => {
+    if (!all || fired.current) return;
+    let alive = true;
+    let raf = 0;
+    const fire = () => {
+      let frames = 0;
+      const tick = () => {
+        if (!alive) return;
+        if (++frames >= 2) {
+          fired.current = true;
+          onReady();
+        } else raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    };
+    try {
+      gl.compileAsync(scene, camera).then(fire, fire);
+    } catch {
+      fire();
+    }
+    return () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+    };
+  }, [all, gl, scene, camera, onReady]);
+  return null;
+}
+
+export default function RaceView({ course, getState, modelUrl, camMode, graphics, onFps, equipped, paint, work, charger, relay, drive, ghosts, onReady }: { course: Course; getState: () => SimState | null; modelUrl: string; camMode: CameraMode; graphics: RaceGraphics; onFps?: (fps: number) => void; equipped?: Partial<Equipped>; paint?: string; work?: MachineWork; charger: ChargerSpec; relay?: RelayMachineView | null; drive?: { gearRatio: number; tireRadius: number }; ghosts?: GhostView[]; /** called once the track, the machine and every ghost are loaded and drawn */ onReady?: () => void }) {
   const [dpr, setDpr] = useState(graphics.maxDpr);
   useEffect(() => setDpr(graphics.maxDpr), [graphics.maxDpr]);
   const track = useMemo(() => buildTrack(course), [course]);
+  // what has to be on screen before onReady: backdrop, road, walls, the machine and each ghost
+  const ghostKeys = (ghosts ?? []).map((g) => g.key).join("|");
+  const required = useMemo(() => ["backdrop", "road", "walls", "machine", ...(ghostKeys ? ghostKeys.split("|").map((k) => `ghost:${k}`) : [])], [ghostKeys]);
+  const [loaded, setLoaded] = useState<Set<string>>(() => new Set());
+  const markLoaded = useCallback((id: string) => setLoaded((s) => (s.has(id) ? s : new Set(s).add(id))), []);
+  const readyCb = useRef(onReady);
+  useEffect(() => {
+    readyCb.current = onReady;
+  }, [onReady]);
+  const fireReady = useCallback(() => readyCb.current?.(), []);
   useEffect(
     () => () => {
       track.roadGeo.dispose();
@@ -763,9 +820,13 @@ export default function RaceView({ course, getState, modelUrl, camMode, graphics
       {graphics.adaptive && <PerformanceMonitor onDecline={() => setDpr((d) => Math.max(1, d - 0.5))} />}
       {onFps && <FpsProbe onFps={onFps} />}
       {process.env.NODE_ENV === "development" && <DevProbe />}
-      <Suspense fallback={<color attach="background" args={["#0a0c11"]} />}>
-        <HallBackdrop />
-      </Suspense>
+      {onReady && <ReadySignal required={required} loaded={loaded} onReady={fireReady} />}
+      <AssetBoundary fallback={<LoadedMark id="backdrop" onLoaded={markLoaded} />}>
+        <Suspense fallback={<color attach="background" args={["#0a0c11"]} />}>
+          <HallBackdrop />
+          <LoadedMark id="backdrop" onLoaded={markLoaded} />
+        </Suspense>
+      </AssetBoundary>
       <fog attach="fog" args={["#0a0c11", 8, 24]} />
       <Environment resolution={graphics.reflections} frames={1} environmentIntensity={1.1}>
         <Lightformer form="rect" intensity={2.2} position={[0, 3, 0]} rotation-x={Math.PI / 2} scale={[6, 4, 1]} />
@@ -777,12 +838,14 @@ export default function RaceView({ course, getState, modelUrl, camMode, graphics
       <mesh geometry={track.roadGeo}>
         <Suspense fallback={<meshStandardMaterial vertexColors roughness={0.48} side={THREE.DoubleSide} />}>
           <TrackMaterial />
+          <LoadedMark id="road" onLoaded={markLoaded} />
         </Suspense>
       </mesh>
       <Pillars points={track.pillars} />
-      <AssetBoundary>
+      <AssetBoundary fallback={<LoadedMark id="walls" onLoaded={markLoaded} />}>
         <Suspense fallback={null}>
           <TrackWalls track={track} />
+          <LoadedMark id="walls" onLoaded={markLoaded} />
         </Suspense>
       </AssetBoundary>
       <TrackSlab track={track} />
@@ -803,11 +866,13 @@ export default function RaceView({ course, getState, modelUrl, camMode, graphics
       {graphics.shadows && <CachedContactShadows position={[0, 0.0008, 0]} scale={12} blur={1.5} opacity={0.5} far={0.3} resolution={512} />}
       <Suspense fallback={null}>
         <Machine url={modelUrl} getState={getState} geometry={track.geometry} camMode={camMode} glass={graphics.glassTransmission} equipped={equipped} paint={paint} work={work} index={0} twin={!!relay} drive={drive} />
+        <LoadedMark id="machine" onLoaded={markLoaded} />
       </Suspense>
       {ghosts?.map((gh) => (
-        <AssetBoundary key={gh.key}>
+        <AssetBoundary key={gh.key} fallback={<LoadedMark id={`ghost:${gh.key}`} onLoaded={markLoaded} />}>
           <Suspense fallback={null}>
             <Machine url={gh.modelUrl} getState={gh.getState} geometry={track.geometry} camMode={camMode} glass={false} equipped={gh.equipped} paint={gh.paint} work={gh.work} index={1} drive={drive} ghost />
+            <LoadedMark id={`ghost:${gh.key}`} onLoaded={markLoaded} />
           </Suspense>
         </AssetBoundary>
       ))}

@@ -11,6 +11,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import type { CameraMode, GhostView } from "@/components/race/RaceView";
 import LoadingScreen from "@/components/ui/LoadingScreen";
+import { useProgress } from "@react-three/drei";
 import { useGame } from "@/stores/gameStore";
 import { useGraphics } from "@/stores/settingsStore";
 import { useCloud } from "@/cloud/sync";
@@ -219,7 +220,28 @@ export default function TimeAttackScreen() {
   const lapLength = useMemo(() => lapLengthOf(course), [course]);
   const geometry = useMemo(() => courseGeometry(course), [course]);
 
-  const elapsed = () => performance.now() - startAt.current - COUNTDOWN_MS;
+  /** 0 until the 3D view is ready: the countdown and the run start on a drawn picture, not while loading */
+  const elapsed = () =>
+    startAt.current ? performance.now() - startAt.current - COUNTDOWN_MS : -COUNTDOWN_MS;
+  const sceneReady = useRef(false);
+  /** a run was started before the 3D view was ready: it begins when the view reports ready */
+  const waitingRef = useRef(false);
+  const [started, setStarted] = useState(false);
+  const startClock = useCallback(() => {
+    startAt.current = performance.now();
+    setClockMs(0);
+    setStarted(true);
+  }, []);
+  const onSceneReady = useCallback(() => {
+    sceneReady.current = true;
+    if (waitingRef.current) {
+      waitingRef.current = false;
+      startClock();
+    }
+  }, [startClock]);
+  const { active: loadActive, progress: rawProgress } = useProgress();
+  // downloads done but shaders still compiling: a full bar, not an empty one
+  const loadProgress = loadActive ? rawProgress : 100;
   const myState = useCallback(
     () =>
       run ? traceState(run.trace, Math.max(0, elapsed()), lapLength) : null,
@@ -227,7 +249,7 @@ export default function TimeAttackScreen() {
   );
 
   useRaceAudio({
-    enabled: hydrated && soundOn && phase === "play",
+    enabled: hydrated && soundOn && phase === "play" && started,
     getState: myState,
     machine,
     equipped: profile.parts.equipped,
@@ -236,10 +258,21 @@ export default function TimeAttackScreen() {
   });
 
   const play = () => {
-    startAt.current = performance.now();
+    startAt.current = 0;
     setClockMs(0);
+    setStarted(false);
     setPhase("play");
+    // the 3D view is still up from the last run (retry from the result): start right away
+    if (sceneReady.current) startClock();
+    else waitingRef.current = true;
   };
+  // the 3D view goes away on the pick screen; the next run waits for it again
+  useEffect(() => {
+    if (phase === "pick") {
+      sceneReady.current = false;
+      waitingRef.current = false;
+    }
+  }, [phase]);
 
   const start = () => {
     const r = runTimeAttack(machine, course);
@@ -319,7 +352,7 @@ export default function TimeAttackScreen() {
 
   // HUD refresh while playing; the result screen once everyone is over the line
   useEffect(() => {
-    if (phase !== "play") return;
+    if (phase !== "play" || !started) return;
     const id = window.setInterval(() => {
       setClockMs(performance.now() - startAt.current);
       const end = Math.max(
@@ -338,7 +371,7 @@ export default function TimeAttackScreen() {
     return () => window.clearInterval(id);
     // saveRun reads the current profile / course; the interval is rebuilt when they change
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, run, opponents, profile, courseId, userId]);
+  }, [phase, started, run, opponents, profile, courseId, userId]);
 
   const has = (key: string) => opponents.some((o) => o.key === key);
   const toggle = (o: Opponent) =>
@@ -706,12 +739,13 @@ export default function TimeAttackScreen() {
   }
 
   // ---- playing / result ----
-  const t = Math.max(0, clockMs - COUNTDOWN_MS);
+  const t = started ? Math.max(0, clockMs - COUNTDOWN_MS) : 0;
   const me = run ? traceState(run.trace, t, lapLength) : null;
   const finished = run?.totalMs != null && t >= run.totalMs;
   const shownTime = run?.totalMs != null ? Math.min(t, run.totalMs) : t;
   const lapNow = Math.min(TA_LAPS, (me?.lap ?? 0) + (finished ? 0 : 1));
-  const counting = phase === "play" && clockMs < COUNTDOWN_MS;
+  const counting = phase === "play" && started && clockMs < COUNTDOWN_MS;
+  const preparing = phase === "play" && !started;
   const doneLaps = run
     ? run.lapMs.filter(
         (_, i) => run.lapMs.slice(0, i + 1).reduce((a, b) => a + b, 0) <= t,
@@ -719,7 +753,8 @@ export default function TimeAttackScreen() {
     : [];
   const ghostViews: GhostView[] = opponents.map((o) => ({
     key: o.key,
-    modelUrl: asset(machineModelUrl(o.model, g.raceLod)),
+    // see-through ghosts use the lightest model: up to 5 of them load before the start
+    modelUrl: asset(machineModelUrl(o.model, 2)),
     getState: () => traceState(o.trace, Math.max(0, elapsed()), lapLength),
     equipped: o.look.equipped,
     paint: o.look.paint,
@@ -770,6 +805,7 @@ export default function TimeAttackScreen() {
         charger={activeCharger(profile.facilities)}
         drive={{ gearRatio: machine.gearRatio, tireRadius: machine.tireRadius }}
         ghosts={ghostViews}
+        onReady={onSceneReady}
       />
 
       {/* HUD */}
@@ -844,6 +880,13 @@ export default function TimeAttackScreen() {
           )}
         </div>
       </div>
+      {preparing && (
+        <LoadingScreen
+          overlay
+          progress={loadProgress}
+          label={opponents.length ? `マシンとゴースト${opponents.length}台を準備中` : "コースとマシンを準備中"}
+        />
+      )}
       {counting && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="animate-[popin_0.3s_ease-out_both] text-6xl font-black italic text-white drop-shadow-[0_0_20px_rgba(56,189,248,0.8)]">

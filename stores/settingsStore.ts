@@ -51,12 +51,22 @@ export const PRESET_LABEL: Record<QualityPreset, string> = {
 
 export function isLikelyMobile(): boolean {
   if (typeof window === "undefined") return false;
-  return window.matchMedia("(max-width: 768px)").matches || /iPhone|iPad|Android/i.test(navigator.userAgent);
+  // iPadOS reports itself as a Mac ("Macintosh"); a touch screen gives it away
+  const iPadAsMac = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+  return window.matchMedia("(max-width: 768px)").matches || iPadAsMac || /iPhone|iPad|Android/i.test(navigator.userAgent);
+}
+
+/** A PC with little memory or few cores (e.g. a budget laptop): treated like a phone. */
+function isLowEndPc(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  const cores = navigator.hardwareConcurrency;
+  return (mem != null && mem <= 4) || (cores != null && cores <= 4);
 }
 
 /** What "auto" resolves to on this device. */
 export function autoPreset(): Exclude<QualityPreset, "auto"> {
-  return isLikelyMobile() ? "medium" : "high";
+  return isLikelyMobile() || isLowEndPc() ? "medium" : "high";
 }
 
 interface SettingsState {
